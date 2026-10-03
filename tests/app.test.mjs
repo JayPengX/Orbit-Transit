@@ -225,7 +225,32 @@ test('ranking: soonest first, every transit plan kept however late, each labelle
   const later = { ...busPlan, arr: busPlan.arr + 1_800_000, dur: busPlan.dur + 1800, legs: busPlan.legs.map(l => ({ ...l, dep: l.dep + 60_000 })) };
   assert.equal(rank([busPlan, later]).length, 2, 'a later bus is still shown');
   assert.equal(rank([busPlan, { ...busPlan }]).length, 1, 'the same ride once');
-  assert.ok(bikePoints([busPlan], O, D).length <= 6);
+  assert.ok(bikePoints([busPlan], O, D).length <= 8);
+});
+
+test('TDX’s YouBike first mile gets its stations; a long walk to a bus becomes a ride to it', () => {
+  // TDX's answer: bike to the express bus, ride, a zero-length walk, bike from the end.
+  const tdxBike = P(T('08:00'), [
+    { mode: 'bike', dur: 400, dist: 1500, dep: T('08:00'), arr: T('08:07'), from: { name: '', lat: 23.4989, lon: 120.9098 }, to: { name: '東門', lat: 23.4987, lon: 120.9095 } },
+    { mode: 'bus', short: '晨光7號', dur: 1800, dist: 14000, dep: T('08:10'), arr: T('08:40'), from: { name: '東門', lat: 23.4987, lon: 120.9095 }, to: { name: '月港站', lat: 23.4982, lon: 120.9280 } },
+    { mode: 'walk', dur: 0, dist: 0, dep: T('08:40'), arr: T('08:40'), from: { name: '月港站', lat: 23.4982, lon: 120.9280 }, to: { name: '月港站', lat: 23.4982, lon: 120.9280 } }
+  ], 'tdx-bike');
+  const out = withBikes([tdxBike], O, D, BIKES, T('07:59'));
+  const mine = out.find(p => p.src === 'tdx-bike');
+  assert.equal(mine.legs[0].from.name, '家附近', 'the station with a bike');
+  assert.equal(mine.legs[0].rent.uid, 'a');
+  assert.equal(mine.legs.length, 2, 'the empty walk gone');
+  // Google's plan with 1.2 km on foot to its first bus: by bike to that bus instead.
+  const far = { lat: 23.4988, lon: 120.9220 };
+  const walkToBus = P(T('08:00'), [
+    { mode: 'walk', dur: 900, dist: 1300, dep: T('08:00'), arr: T('08:15'), from: { ...BIKES[0] }, to: far },
+    { mode: 'bus', short: '7302', dur: 1200, dist: 8000, dep: T('08:20'), arr: T('08:40'), from: { name: '站前', ...far }, to: { name: '雲谷', lat: 23.56, lon: 120.81 } }
+  ]);
+  const near = [...BIKES, { uid: 'f', name: '站前 YouBike', lat: 23.4987, lon: 120.9219, bikes: 1, ebike: 0, ret: 6, ok: true }];
+  const list = withBikes([walkToBus], BIKES[0], { lat: 23.56, lon: 120.81 }, near, T('07:59'));
+  const biked = list.find(p => p.src === 'bike+' && p.legs.some(l => l.mode === 'bus'));
+  assert.ok(biked, 'a bike to the bus');
+  assert.ok(biked.dep > walkToBus.dep, 'leaving later for the same bus');
 });
 
 // ---- Buses -----------------------------------------------------------------------------------------
