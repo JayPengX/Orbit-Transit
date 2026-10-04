@@ -740,3 +740,20 @@ test('a stop’s timetable an hour a row; any day of the coming week', async () 
   assert.deepEqual(stopTimes(sched, { stopUID: 'S1', dir: 0 }, '2026-10-04', 0).times, ['08:00'], 'a Sunday');
   assert.deepEqual(stopTimes(sched, { stopUID: 'S1', dir: 0 }, '2026-10-05', 1).times, ['06:00'], 'the Monday after');
 });
+
+test('a pinned ride: on and off, and the way back by itself from wherever you are nearer', async () => {
+  const { rideNow } = await import('../public/lib/tab-go.mjs');
+  const { cleanItem } = await import('../public/lib/store.mjs');
+  const it = cleanItem({ id: 'i1', city: 'Hsinchu', routeUID: 'HSZ3330', route: '藍1', dir: 0, stopUID: 'A0', stop: '月港火車站', headsign: '星河火車站', lat: 23.4984, lon: 120.9284, off: { stopUID: 'B0', stop: '星河火車站', lat: 23.4605, lon: 120.8907 }, n: 12, back: { dir: 1, stopUID: 'B1', stop: '星河火車站', headsign: '月港火車站', lat: 23.4604, lon: 120.8906, off: { stopUID: 'A1', stop: '月港火車站', lat: 23.4983, lon: 120.9283 } } });
+  assert.equal(it.off.stop, '星河火車站');
+  assert.equal(it.back.off.stopUID, 'A1');
+  const home = { lat: 23.498, lon: 120.928 };
+  const work = { lat: 23.461, lon: 120.891 };
+  assert.equal(rideNow(it, home).stopUID, 'A0', 'near where you get on: that way');
+  const back = rideNow(it, work);
+  assert.deepEqual([back.stopUID, back.off.stop, back.back], ['B1', '月港火車站', true], 'near where you got off: the way back');
+  assert.equal(rideNow(it, work, true).stopUID, 'A0', '⇄ turns it round');
+  const alone = cleanItem({ routeUID: 'HSZ3330', stopUID: 'A0', stop: '月港火車站' });
+  assert.equal(rideNow(alone, work).stopUID, 'A0', 'a stop pinned alone stays');
+  assert.equal(alone.off, undefined);
+});
