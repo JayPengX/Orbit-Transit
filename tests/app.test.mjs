@@ -1417,3 +1417,19 @@ test('paceOf: before setting out, from where you are: leaving at the planned tim
   // ~2.5 km away (44 min): gone even leaving now.
   assert.deepEqual(at({ lat: 23.4966, lon: 120.9530 }), { text: '從這裡趕不上 06:50 的車了', tone: 'bad' });
 });
+
+test("YouBike: the station to leave it at is the one that makes the whole way quickest from where you took it (楓林 → 示範公園: 示範公園 on the way, not 示範國中 past it, a few metres nearer the door)", () => {
+  const st = (uid, name, lat, lon, n = 10) => ({ uid, name, lat, lon, bikes: n, ebike: 2, ret: n, ok: true });
+  const bikes = [st('lj', '臺鐵楓林車站', 23.49223, 120.86105), st('g41', '示範公園', 23.48386, 120.8829), st('cg', '示範國中', 23.48128, 120.88403)];
+  const home = { lat: 23.48386, lon: 120.8829 };
+  // Nearest the door, with nothing else known: 示範國中.
+  assert.equal(returnNear(home, bikes).uid, 'cg');
+  // From 楓林: 示範公園.
+  assert.equal(returnNear(home, bikes, { from: bikes[0] }).uid, 'g41');
+  const legs = bikeTrip({ lat: 23.4922, lon: 120.8610 }, home, bikes, 0);
+  assert.equal(legs.find(l => l.mode === 'bike').to.name, '示範公園');
+  // From the north (示範國中 is on the way then): 示範國中.
+  assert.equal(returnNear(home, bikes, { from: { lat: 23.4700, lon: 120.8880 } }).uid, 'cg');
+  // A station with its last dock is worth a minute less.
+  assert.equal(returnNear(home, [bikes[0], { ...bikes[1], ret: 1 }, bikes[2]], { from: bikes[0] }).uid, 'cg');
+});
