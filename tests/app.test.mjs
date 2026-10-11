@@ -1519,3 +1519,29 @@ test('a stop’s sides by the way its buses go: two signs on one side are one si
   // One side only: one.
   assert.equal(stopSides([st('a', 23.5, 121, 'S', []), st('b', 23.4998, 121, 'S', [])]).length, 1);
 });
+
+test('a YouBike station out of bikes or docks while on the way: the ride moved to another, the walk with it', async () => {
+  const { moveRide } = await import('../public/lib/nav.mjs');
+  const A = { name: 'A', lat: 23.5, lon: 120.93 };
+  const S = { name: '站1', lat: 23.499, lon: 120.929 };
+  const T = { name: '站2', lat: 23.48, lon: 120.91 };
+  const B = { name: 'B', lat: 23.479, lon: 120.909 };
+  const plan = () => ({ dur: 1200, arr: 2_000_000, legs: [{ mode: 'walk', from: A, to: S, dur: 120 }, { mode: 'bike', from: S, to: T, dur: 900, poly: 'x' }, { mode: 'walk', from: T, to: B, dur: 180 }] });
+  const p = plan();
+  const S2 = { name: '站3', lat: 23.4985, lon: 120.9275, uid: 's3' };
+  assert.equal(moveRide(p, 1, 'rent', S2), true);
+  assert.equal(p.legs[0].to.name, '站3');
+  assert.equal(p.legs[1].from.name, '站3');
+  assert.equal(p.legs[1].poly, undefined);
+  // No docks at 站2: left at 站4, and walked from there.
+  const T2 = { name: '站4', lat: 23.4805, lon: 120.9115 };
+  assert.equal(moveRide(p, 1, 'return', T2), true);
+  assert.equal(p.legs[1].to.name, '站4');
+  assert.equal(p.legs[2].from.name, '站4');
+  assert.equal(p.legs.length, 3);
+  // A ride that ended where you were going (no walk after): a walk added.
+  const q = { legs: [{ mode: 'bike', from: S, to: T, dur: 900 }] };
+  moveRide(q, 0, 'return', T2);
+  assert.deepEqual(q.legs.map(l => [l.mode, l.from.name, l.to.name]), [['bike', '站1', '站4'], ['walk', '站4', '站2']]);
+  assert.equal(moveRide(q, 1, 'rent', S2), false);
+});
