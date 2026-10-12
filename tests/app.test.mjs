@@ -1815,3 +1815,35 @@ test("on a bus round a loop (晨光7號支 by 高鐵月港站), on its road but 
   // No road known: the stops' line, as before.
   assert.ok(offRide(stops, onRoad, routeCum(stops), 0, null) > 250);
 });
+
+test("常用行程: the way back once you're in the far end's part of the trip (示範公園 → 示範高中, at 雲谷 station), and always from the trip's own start or end, not from where you are", async () => {
+  const { tripNow } = await import('../public/lib/tab-go.mjs');
+  const home = { name: '示範公園', lat: 23.48386, lon: 120.8829 };
+  const school = { name: '示範高中', lat: 23.567, lon: 120.8118 };
+  const t = cleanSaved({ id: 'z1', name: '上學', from: home, to: school, time: '', days: [], back: '' });
+  const noon = twAt('2026-10-13', '12:00');
+  // At 雲谷 station (~1 km from school, 11 km from home): the way back, from school.
+  const back = tripNow(t, { lat: 23.5618, lon: 120.8053 }, noon);
+  assert.equal(back.to.name, '示範公園');
+  assert.equal(back.from.name, '示範高中');
+  // At home's door: forward, from where you are.
+  const fwd = tripNow(t, { lat: 23.48128, lon: 120.88403 }, noon);
+  assert.equal(fwd.to.name, '示範高中');
+  assert.equal(fwd.from, null);
+  // In between, 2 km from home (星河): forward, from home, not from where you are.
+  const mid = tripNow(t, { lat: 23.4698, lon: 120.8960 }, noon);
+  assert.equal(mid.to.name, '示範高中');
+  assert.equal(mid.from.name, '示範公園');
+});
+
+test('a metro ride’s stops, for the map: its line’s stations between where it boards and gets off, in order, either way along the line', async () => {
+  const { metroStops } = await import('../public/lib/metro.mjs');
+  const st = (id, name, lat, lon) => ({ key: `metro:TRTC:${id}`, id, name, lat, lon });
+  const S = [st('BL10', '龍山寺', 25.0353, 121.4999), st('BL11', '西門', 25.0421, 121.5082), st('BL12', '台北車站', 25.0463, 121.5174), st('BL13', '善導寺', 25.0447, 121.5232)];
+  const load = async () => ({ sys: 'TRTC', stations: S, lines: [{ id: 'BL', name: '板南線', seq: S.map(s => s.key), paths: [] }] });
+  const r = await metroStops({ mode: 'metro', name: '板南線', from: { lat: 25.0354, lon: 121.5 }, to: { lat: 25.0447, lon: 121.5231 } }, { load });
+  assert.deepEqual(r.stops.map(s => s.name), ['龍山寺', '西門', '台北車站', '善導寺']);
+  const back = await metroStops({ mode: 'metro', name: '板南線', from: { lat: 25.0463, lon: 121.5174 }, to: { lat: 25.0421, lon: 121.5082 } }, { load });
+  assert.deepEqual(back.stops.map(s => s.name), ['台北車站', '西門']);
+  assert.equal(await metroStops({ mode: 'metro', from: { lat: 23.5, lon: 121 }, to: { lat: 23.49, lon: 121 } }, { load }), null, 'no metro there');
+});
