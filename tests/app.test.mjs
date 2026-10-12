@@ -9,7 +9,7 @@ import { sameRoute, liveTimes, adjustPlan, rideTime, officialLeg } from '../publ
 import { etaText, etaOf, findRoutes, parseStops, etaMap, stopTimes, runsOn, stopSides } from '../public/lib/bus.mjs';
 import { mergeBikes, bikeName, bikeLevel } from '../public/lib/bike.mjs';
 import { emptyData, encodeData, decodeData, mergeData, cleanData, remember, trainKey, move, cleanSaved, cleanPin, cleanPrefs, modeList, cleanEnd, cleanPlace } from '../public/lib/store.mjs';
-import { navNotices, navTimes, paceOf, gmapsLink, legEnd, rideName, wayText, boardHtml, leftText, tripAt, retimeRide, lateBy, onTimeWay, offerText } from '../public/lib/nav.mjs';
+import { navNotices, navTimes, paceOf, gmapsLink, legEnd, rideName, wayText, boardHtml, leftText, tripAt, retimeRide, lateBy, onTimeWay, offerText, stageView } from '../public/lib/nav.mjs';
 import { busWhere, busAhead, trainWhere, nextStop, countText, trainFor, routeCum, alongRoute, ridePace, aheadByPace } from '../public/lib/navlive.mjs';
 import { decodeGoogle, decodeFlexible, tw, twAt, minsText, distText, meters, addDays } from '../public/lib/util.mjs';
 import { cityFromAddress, cityAt, cityOf } from '../public/lib/city.mjs';
@@ -1753,4 +1753,29 @@ test('a route’s stops: a bus between two stops is where a stop’s live time d
   assert.equal(busBetween([v(600), v(30)], 1), false);
   // The stop before has none on its way (gone by): between.
   assert.equal(busBetween([{ status: 3, sec: null }, v(200)], 1), true);
+});
+
+test('navigating, the map shows the stage you are at: a bike ride close up (never the whole trip), waiting the bus and where it goes, on board the rest of the ride', () => {
+  const P = (name, lat, lon) => ({ name, lat, lon });
+  const park = P('示範公園', 23.48386, 120.8829), ny = P('示範科技大學(楓林校區)', 23.48713, 120.87669), st = P('示範路口', 23.4875, 120.8762), hs = P('示範高中', 23.5667, 120.8121);
+  const plan = { legs: [
+    { mode: 'walk', from: P('', 23.48128, 120.88403), to: park },
+    { mode: 'bike', from: park, to: ny },
+    { mode: 'walk', from: ny, to: st },
+    { mode: 'bus', from: st, to: hs, path: [[23.4875, 120.8762], [23.51, 120.86], [23.53, 120.84], [23.55, 120.82], [23.5667, 120.8121]] },
+    { mode: 'walk', from: hs, to: P('示範高中', 23.567, 120.8118) }
+  ] };
+  const path = l => l.path || [[l.from.lat, l.from.lon], [l.to.lat, l.to.lon]];
+  const span = pts => meters(Math.min(...pts.map(p => p.lat)), Math.min(...pts.map(p => p.lon)), Math.max(...pts.map(p => p.lat)), Math.max(...pts.map(p => p.lon)));
+  const bike = stageView(plan, 1, 'before', P('', 23.4842, 120.8815), path);
+  assert.ok(span(bike) < 1500, `the ride close up: ${Math.round(span(bike))} m`);
+  assert.ok(!bike.some(p => p.lat < 24.8), 'not on to 雲谷');
+  const walk = stageView(plan, 2, 'before', P('', 23.4871, 120.8767), path);
+  assert.ok(walk.some(p => p.lat === st.lat && p.lon === st.lon), 'a walk: on to the stop');
+  assert.ok(span(walk) >= 350, 'never closer than a street or two');
+  const wait = stageView(plan, 3, 'before', P('', 23.4875, 120.8763), path);
+  assert.ok(wait.some(p => p.lat < 24.74), 'waiting: where the bus goes');
+  const on = stageView(plan, 3, 'on', P('', 23.5299, 120.8399), path);
+  assert.ok(!on.some(p => p.lat > 24.8), 'on board: from you on, not where you got on');
+  assert.ok(on.some(p => p.lat < 24.74), 'to your stop');
 });
