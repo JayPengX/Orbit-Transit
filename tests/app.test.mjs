@@ -1625,3 +1625,19 @@ test('the same first train, then on to 北月港 and back up to 星河, with the
   assert.ok(out.find(p => p.legs[1].to.name === '星河').weak);
   assert.ok(!out.find(p => p.legs[1].to.name === '楓林').weak);
 });
+
+test('a bus then another bus is set aside whenever a way without one is there, and never labelled 最快抵達', () => {
+  const o = { lat: 23.567, lon: 120.812 };
+  const d = { lat: 23.48386, lon: 120.8829 };
+  const S = (name, lat, lon) => ({ name, lat, lon });
+  const bus = (short, from, to, dep, arr) => ({ mode: 'bus', short, from, to, dep: T(dep), arr: T(arr), dur: (T(arr) - T(dep)) / 1000 });
+  const chain = finish({ legs: [bus('5673', S('示範高中', 23.567, 120.812), S('監理站', 23.51, 120.89), '16:52', '17:20'), bus('5614', S('台肥五廠', 23.508, 120.888), S('上泉州厝', 23.483, 120.884), '17:30', '17:48')] });
+  const one = finish({ legs: [bus('晨光7號支', S('示範高中', 23.567, 120.812), S('縣政府', 23.4735, 120.8872), '17:15', '18:05')] });
+  const out = rank([chain, one], { now: T('16:45'), o, d });
+  const c = out.find(p => p.legs.length === 2);
+  assert.ok(c.weak, 'set aside, though there sooner');
+  assert.ok(!c.tags.includes('最快抵達'));
+  assert.ok(!out.find(p => p.legs.length === 1).weak);
+  // Nothing else: shown.
+  assert.ok(!rank([chain], { now: T('16:45'), o, d })[0].weak);
+});
