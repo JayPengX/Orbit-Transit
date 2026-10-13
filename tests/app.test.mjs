@@ -1205,8 +1205,8 @@ test('navigating, live: when you’ll be at the train from where you are (early,
     { mode: 'tra', short: '區間 1247', dur: 600, dep: at(10), arr: at(20), from: { name: '星河', lat: 23.4608, lon: 120.8907 }, to: { name: '月港', lat: 23.4984, lon: 120.9284 } },
     { mode: 'walk', dur: 120, dep: at(20), arr: at(22), from: { lat: 23.4984, lon: 120.9284 }, to: { lat: 23.4982, lon: 120.9347 } }
   ] });
-  // 400 m from the station, two minutes in: there in ~7, the train in 8.
-  const near = { lat: 24.8392 - 0.0036, lon: 121.0093 };
+  // 470 m from the station, two minutes in: there in ~7 (at 5 km/h), the train in 8.
+  const near = { lat: 24.8392 - 0.0042, lon: 121.0093 };
   const a = navTimes(plan, 0, 'before', near, new Map(), at(2));
   assert.ok(a.ready.get(1) > at(7) && a.ready.get(1) < at(10));
   assert.equal(a.eta, at(22));
