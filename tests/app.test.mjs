@@ -1313,12 +1313,15 @@ test("gmapsLink: from Google's own 你的位置; to Google's place when there's 
   assert.equal(a.get('destination'), '星城');
   assert.equal(a.get('destination_place_id'), gid);
   assert.equal(a.get('travelmode'), 'bicycling');
-  assert.equal(a.get('dir_action'), 'navigate');
+  assert.equal(a.has('dir_action'), false, 'opened to look over and start, walking as cycling');
   const b = new URL(gmapsLink({ name: '路邊', lat: 23.49, lon: 120.93 }, 'walking')).searchParams;
   assert.equal(b.has('origin'), false);
   assert.equal(b.get('destination'), '23.49,120.93');
   assert.equal(b.has('destination_place_id'), false);
   assert.equal(b.get('travelmode'), 'walking');
+  assert.equal(b.has('dir_action'), false);
+  // A step not yours yet: from its own start.
+  assert.equal(new URL(gmapsLink({ name: '路邊', lat: 23.49, lon: 120.93 }, 'walking', { lat: 23.5, lon: 120.94 })).searchParams.get('origin'), '23.5,120.94');
   // A bad id is never sent.
   assert.equal(new URL(gmapsLink({ name: 'x', lat: 23.49, lon: 120.93, gid: 'no good!' }, 'walking')).searchParams.has('destination_place_id'), false);
 });
@@ -1913,6 +1916,8 @@ test('Apple Maps for a walk or a ride (我的 → 導航 App): walking or cyclin
   assert.equal(a.searchParams.get('destination'), '23.48386,120.8829');
   assert.equal(a.searchParams.get('mode'), 'cycling');
   assert.equal(a.searchParams.get('destination-name'), '示範公園');
+  assert.equal(a.searchParams.has('source'), false);
+  assert.equal(new URL(appleMapsLink(to, 'walking', { lat: 23.5, lon: 120.89 })).searchParams.get('source'), '23.5,120.89');
   assert.equal(new URL(appleMapsLink(to, 'walking')).searchParams.get('mode'), 'walking');
   let app = 'google';
   useMapsApp(() => app);
