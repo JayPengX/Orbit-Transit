@@ -2114,3 +2114,22 @@ test('a trip with stops: one YouBike kept is recommended over buses, unless a st
   assert.equal(keepWins(keep, [q('walk', 0, 10), q('walk', 10, 25)]), true);
   assert.equal(keepWins(null, []), false);
 });
+
+test('one YouBike the whole trip with TPASS’s free half hour: kept through close stops, swapped at a stop’s dock before the rental passes 30 minutes', () => {
+  const st = (uid, lat, lon) => ({ uid, name: uid, lat, lon, bikes: 5, ebike: 0, ret: 5, open: true });
+  const T = Date.parse('2026-10-15T12:00:00Z');
+  const bikes = [st('A', 23.4970, 120.9300), st('M', 23.4899, 120.9049), st('Z', 23.4869, 120.8949)];
+  const o = { name: '', lat: 23.4974, lon: 120.9298 };
+  const places = [{ name: '一', lat: 23.4960, lon: 120.9280 }, { name: '二', lat: 23.4900, lon: 120.9050 }, { name: '家', lat: 23.4870, lon: 120.8950 }];
+  // Rides of minutes, no stay: one bike, parked at each stop.
+  const k = keepBike(o, places, bikes, T, { swap: true });
+  assert.deepEqual(k.flatMap(q => q.legs.filter(l => l.mode === 'bike').map(l => l.rent?.uid || (l.kept ? 'kept' : '?'))), ['A', 'kept', 'kept']);
+  // On it at 二 since 25 minutes ago (a long stay at 一): returned at M by 二, another taken there.
+  const h = keepBike(places[1], places.slice(2), bikes, T, { have: true, swap: true, since: T - 25 * 60_000 });
+  const rides = h[0].legs.filter(l => l.mode === 'bike');
+  assert.equal(rides[0].ret.uid, 'M');
+  assert.equal(rides[1].rent.uid, 'M');
+  assert.equal(h[0].rentAt, rides[1].dep);
+  // Without TPASS: kept, whatever the stay.
+  assert.ok(keepBike(places[1], places.slice(2), bikes, T, { have: true, since: T - 25 * 60_000 })[0].legs[0].kept);
+});
