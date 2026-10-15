@@ -154,6 +154,10 @@ Each falls back to TDX's own search when the packs can't be had.
      way whose bus or train crosses it, or riding the whole way (40 minutes
      at most), gets there within 20 minutes (月港站 → 示範公園: the 星河 train
      and a ride, not to 白鷺 and a ride over 示範溪);
+     but one such way by train and one by bus stay listed under the
+     recommendations (never one) when they get there sooner than the
+     recommendations of their kind (示範高中 → 示範公園: the train to 青嵐
+     and a 25′ ride, 18:54, under the 楓林線's 19:04);
    - **the same last train from another first one**: out no earlier, there
      no later, less bother (the 楓林線 to 青嵐 for the 1804, not 星河 and a
      change at 北月港 for it);
