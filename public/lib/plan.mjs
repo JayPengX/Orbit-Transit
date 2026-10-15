@@ -526,7 +526,17 @@ export const ridesSig = p =>
 // A pinned recommendation's way, whatever the day's train numbers and each
 // planner's names for things (晨光7號 / 晨光7, 星河車站 / 星河): the buses
 // and metro by their line, the trains by where you get on and off.
-const norm = x => String(x || '').replace(/\s+/g, '').replace(/[號线線]/g, '').replace(/[（(].*$/, '').replace(/^高鐵/, '').replace(/(火車站|車站|站)$/, '').replace(/台/g, '臺').toUpperCase();
+// (Each name worked out once: the ranking compares every plan with every other.)
+const normed = new Map();
+const norm = x => {
+  const k = String(x || '');
+  let v = normed.get(k);
+  if (v === undefined) {
+    if (normed.size > 2000) normed.clear();
+    normed.set(k, (v = k.replace(/\s+/g, '').replace(/[號线線]/g, '').replace(/[（(].*$/, '').replace(/^高鐵/, '').replace(/(火車站|車站|站)$/, '').replace(/台/g, '臺').toUpperCase()));
+  }
+  return v;
+};
 // A station however a source writes it: 星河火車站, 臺鐵星河車站 and 星河 are one.
 const station = n => norm(n).replace(/^(臺鐵|高鐵)/, '').replace(/(火車站|車站|站)$/, '') || norm(n);
 // A plan's rides, a train changed for another train one ride (雲谷 → 月港
