@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { traStations, hsrStations, traTrips, hsrTrips, network, links, journeys, earliest, directs, tags, traFare, hsrFare } from '../public/lib/rail.mjs';
+import { swapDocks, rentalPush } from '../public/lib/rental.mjs';
 import { withBikes, bikeOnly, bikeToRail, bikeFromRail, rentNear, returnNear, rank, bikePoints, railPlans, allowed, swapRides, bikeTrip, score, finish, inOrder, sameWay, chainOn, keepBike, keepWins } from '../public/lib/plan.mjs';
 import { coverage, fareOf, tpassOf, passOk, inPass, routeOnPass, bikeSwap } from '../public/lib/tpass.mjs';
 import { sameRoute, liveTimes, adjustPlan, rideTime, officialLeg } from '../public/lib/live.mjs';
@@ -657,6 +658,12 @@ test('by a departure time: a plan that has you leave before it sinks out; riding
   // By an arrival time: what arrives late goes, what arrives before stays.
   const arr = rank([early, after], { now: T('06:30'), by: 'arrive', deadline: T('06:30'), clock: T('05:00'), o, d });
   assert.deepEqual(arr.map(p => p.legs[0].short), ['YouBike']);
+  // Nothing gets there by the time any more (07:21 for 08:00): the soonest
+  // there from now first, never the one leaving latest (16:20, a 上學 trip).
+  const soonL = finish({ legs: [leg('bus', '晨光7號', '07:45', '08:35')] });
+  const lateL = finish({ legs: [leg('tra', '區間 1828', '16:20', '17:15')] });
+  const out = rank([lateL, soonL], { now: T('08:00'), by: 'arrive', deadline: T('08:00'), clock: T('07:21'), o, d });
+  assert.equal(out[0].legs[0].short, '晨光7號');
   // 55 minutes on a bike against 50 by bus with a change: the bus first.
   const ride = finish({ legs: [leg('bike', 'YouBike', '06:05', '07:00')] });
   const mid = { name: '雲谷', lat: 23.523, lon: 120.847 };
@@ -2113,4 +2120,36 @@ test('a trip with stops: one YouBike kept is recommended over buses, unless a st
   assert.equal(keepWins(keep, [q('walk', 0, 6), q('walk', 6, 14)]), false);
   assert.equal(keepWins(keep, [q('walk', 0, 10), q('walk', 10, 25)]), true);
   assert.equal(keepWins(null, []), false);
+});
+
+test('one YouBike the whole trip with TPASS’s free half hour: kept through close stops, swapped at a stop’s dock before the rental passes 30 minutes', () => {
+  const st = (uid, lat, lon) => ({ uid, name: uid, lat, lon, bikes: 5, ebike: 0, ret: 5, open: true });
+  const T = Date.parse('2026-10-15T12:00:00Z');
+  const bikes = [st('A', 23.4970, 120.9300), st('M', 23.4899, 120.9049), st('Z', 23.4869, 120.8949)];
+  const o = { name: '', lat: 23.4974, lon: 120.9298 };
+  const places = [{ name: '一', lat: 23.4960, lon: 120.9280 }, { name: '二', lat: 23.4900, lon: 120.9050 }, { name: '家', lat: 23.4870, lon: 120.8950 }];
+  // Rides of minutes, no stay: one bike, parked at each stop.
+  const k = keepBike(o, places, bikes, T, { swap: true });
+  assert.deepEqual(k.flatMap(q => q.legs.filter(l => l.mode === 'bike').map(l => l.rent?.uid || (l.kept ? 'kept' : '?'))), ['A', 'kept', 'kept']);
+  // On it at 二 since 25 minutes ago (a long stay at 一): returned at M by 二, another taken there.
+  const h = keepBike(places[1], places.slice(2), bikes, T, { have: true, swap: true, since: T - 25 * 60_000 });
+  const rides = h[0].legs.filter(l => l.mode === 'bike');
+  assert.equal(rides[0].ret.uid, 'M');
+  assert.equal(rides[1].rent.uid, 'M');
+  assert.equal(h[0].rentAt, rides[1].dep);
+  // Without TPASS: kept, whatever the stay.
+  assert.ok(keepBike(places[1], places.slice(2), bikes, T, { have: true, since: T - 25 * 60_000 })[0].legs[0].kept);
+});
+
+test('a YouBike rental timed: with TPASS a notice at 25 minutes; where to return it and take another, a dock and a bike there, the way you’re going first', () => {
+  const T = Date.now();
+  assert.deepEqual(rentalPush({ at: T }, true).map(x => x.at), [T + 25 * 60_000]);
+  assert.deepEqual(rentalPush({ at: T }, false), []);
+  assert.deepEqual(rentalPush({ at: T - 40 * 60_000 }, true), []);
+  const st = (uid, lat, lon, x = {}) => ({ uid, name: uid, lat, lon, bikes: 3, ebike: 0, ret: 3, ok: true, ...x });
+  const here = { lat: 23.5000, lon: 120.9300 };
+  const bikes = [st('behind', 23.5010, 120.9300), st('ahead', 23.4989, 120.9300), st('full', 23.4999, 120.9300, { ret: 0 }), st('empty', 23.4998, 120.9300, { bikes: 0 }), st('far', 23.4800, 120.9300)];
+  assert.deepEqual(swapDocks(here, bikes).map(x => x.s.uid), ['behind', 'ahead']);
+  assert.deepEqual(swapDocks(here, bikes, { toward: { lat: 23.49, lon: 120.93 } }).map(x => x.s.uid), ['ahead', 'behind']);
+  assert.deepEqual(swapDocks(null, bikes), []);
 });
