@@ -1222,6 +1222,24 @@ test('what’s near a point from the packs: the cells say which packs, a 公路�
   await assert.rejects(etaStops([{ uid: 'X9', scope: 'Hsinchu' }], { ask: async () => { throw new Error('down'); } }), 'a failed read is a failure, not no buses');
 });
 
+test('a bus stop’s card reads its signs’ stops, one basic ask a city at the live speed (never TDX’s advanced read a station), each bus with its sign', async () => {
+  const { stationEta } = await import('../public/lib/near.mjs');
+  const north = { uid: 'HSZ0', name: '火車站', stops: [{ stopUID: 'HSZ6330', routeUID: 'HSZ3332', route: '81' }, { stopUID: 'THB6330', routeUID: 'THB8539', route: '7302' }] };
+  const south = { uid: 'HSZ7', name: '火車站', stops: [{ stopUID: 'HSZ6337', routeUID: 'HSZ3332', route: '81' }] };
+  const asked = [];
+  const ask = async path => {
+    asked.push(path);
+    return path.includes('InterCity') ? [{ StopUID: 'THB6330', RouteUID: 'THB8539', RouteName: { Zh_tw: '7302' }, Direction: 1, EstimateTime: 300 }] : [{ StopUID: 'HSZ6330', RouteUID: 'HSZ3332', RouteName: { Zh_tw: '81' }, Direction: 0, EstimateTime: 60 }, { StopUID: 'HSZ6337', RouteUID: 'HSZ3332', RouteName: { Zh_tw: '81' }, Direction: 1, EstimateTime: 600 }];
+  };
+  const rows = await stationEta([north, south], { ask });
+  assert.equal(asked.length, 2, 'one ask a city');
+  assert.ok(asked.every(p => p.startsWith('basic/v2/Bus/EstimatedTimeOfArrival/')));
+  assert.ok(asked.some(p => p.startsWith('basic/v2/Bus/EstimatedTimeOfArrival/City/Hsinchu?') && p.includes("StopUID eq 'HSZ6330' or StopUID eq 'HSZ6337'")));
+  assert.deepEqual(rows.map(r => `${r.route}|${r.dir}|${r.city}|${r.st.uid}`).sort(), ['7302|1|InterCity|HSZ0', '81|0|Hsinchu|HSZ0', '81|1|Hsinchu|HSZ7']);
+  await stationEta([north, south], { ask });
+  assert.equal(asked.length, 2, 'read again only at the live speed');
+});
+
 test('navigating, live: when you’ll be at the train from where you are (early, only just, late), when you’re there; a bus by when it really comes', () => {
   const t0 = Date.UTC(2026, 9, 5, 12);
   const at = m => t0 + m * 60_000;
