@@ -2280,3 +2280,92 @@ test('one rule for names: a station however written (月港火車站 finds 月�
   // Pinned as the old rule wrote it (no numerals read): still the same way.
   assert.equal(pinSig('bus:快捷八|tra:星河>月港'), pickSig(q) + '|tra:星河>月港');
 });
+
+test("the pass's copy with every list full still fits what the Worker takes (200,000 characters: at 100,000 a full one was refused, and lost without a word)", async () => {
+  const { encodeData, MAX_GROUPS, MAX_ITEMS, MAX_SAVED, MAX_PINS, MAX_PLACES } = await import('../public/lib/store.mjs');
+  const stop = n => ({ stopUID: 'HSZ' + (300000 + n), stop: '月港轉運站(銀杏路二段)', lat: 23.498388, lon: 120.928411 });
+  const item = n => ({ id: 'i' + n.toString(36).padStart(8, 'x'), city: 'HsinchuCounty', routeUID: 'HSQ' + (5000 + n), route: '晨光7號支', dir: 0, stopUID: 'HSQ' + (200000 + n), stop: '星河市公所(示範九路)', headsign: '示範高中→月港高鐵站', lat: 23.472655, lon: 120.887155, off: stop(n), n: 12, back: { ...stop(n + 1), dir: 1, headsign: '月港高鐵站→示範高中', off: stop(n + 2) } });
+  const text = encodeData({
+    groups: Array.from({ length: MAX_GROUPS }, (_, g) => ({ id: 'g' + g, name: '上學路線', items: Array.from({ length: MAX_ITEMS }, (_, i) => item(g * 100 + i)) })),
+    places: Array.from({ length: MAX_PLACES }, (_, i) => ({ id: 'p' + i, name: '新竹縣政府第二辦公大樓', icon: 'work', lat: 23.48, lon: 120.89, address: '999新竹縣星河市月光六路10號', gid: 'ChIJ' + 'x'.repeat(23) })),
+    saved: Array.from({ length: MAX_SAVED }, (_, i) => ({ id: 's' + i, name: '家 → 學校', from: { name: '家', lat: 23.5, lon: 120.9 }, to: { name: '示範高中', lat: 23.57, lon: 120.81 }, time: '07:10', by: 'arrive', days: [1, 2, 3, 4, 5], back: '17:00', alt: [{ days: [5], time: '07:00', back: '16:00' }], picks: Array.from({ length: 6 }, (_, k) => `bus:晨光7號支|tra:青嵐>月港|metro:板南線${k}`) })),
+    pins: Array.from({ length: MAX_PINS }, (_, i) => ({ id: 'n' + i, kind: 'trainNo', sys: 'tra', no: '9931', type: '區間', dep: '07:10', from: { sys: 'tra', id: '1194', name: '青嵐' }, to: { sys: 'tra', id: '1210', name: '月港' } })),
+    t: 1
+  });
+  assert.ok(text.length > 100_000, 'the case that was refused');
+  assert.ok(text.length <= 200_000, `${text.length}`);
+});
+
+test("the metro after midnight: tonight's last trains (00:05, 00:20), then the morning's first, never tomorrow night's", async () => {
+  const { upcoming } = await import('../public/lib/metro.mjs');
+  const { hm } = await import('../public/lib/util.mjs');
+  const all = Object.fromEntries(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(d => [d, true]));
+  const row = { DestinationStationName: { Zh_tw: '南港展覽館' }, LineID: 'BL', Direction: 0, ServiceDay: all, Timetables: ['06:00', '06:06', '23:50', '00:05', '00:20'].map(t => ({ DepartureTime: t })) };
+  assert.deepEqual(upcoming([row], Date.parse('2026-10-19T23:45:00+08:00'), 3)[0].times.map(hm), ['23:50', '00:05', '00:20']);
+  assert.deepEqual(upcoming([row], Date.parse('2026-10-20T00:02:00+08:00'), 3)[0].times.map(hm), ['00:05', '00:20', '06:00']);
+  // A night that began on a day the line doesn't run: none of its after-midnight trains.
+  const weekdays = { ...all, Sunday: false };
+  assert.deepEqual(upcoming([{ ...row, ServiceDay: weekdays }], Date.parse('2026-10-19T00:02:00+08:00'), 3)[0].times.map(hm), ['06:00', '06:06', '23:50']);
+});
+
+test('by an arrival time, each plan catches its own bus (the 09:00 for 09:30), never every one pulled to the first bus from now', async () => {
+  const { withBikes, finish } = await import('../public/lib/plan.mjs');
+  const { adjustPlan } = await import('../public/lib/live.mjs');
+  const { twAt, hm } = await import('../public/lib/util.mjs');
+  const T = x => twAt('2026-10-19', x);
+  const o = { name: 'home', lat: 23.5, lon: 120.9 };
+  const stop = { name: '站牌', lat: 23.4982, lon: 120.9 };
+  const d = { name: 'school', lat: 23.56, lon: 120.81 };
+  const plan = finish({ src: 'google', legs: [{ mode: 'walk', from: o, to: stop, dep: T('08:56'), arr: T('08:59'), dur: 180, dist: 250 }, { mode: 'bus', short: '7302', name: '7302', from: stop, to: d, dep: T('09:00'), arr: T('09:25'), dur: 1500, route: { uid: 'HSQ8539', dir: 0 } }] });
+  const row = sec => ({ RouteUID: 'HSQ8539', RouteName: { Zh_tw: '7302' }, Direction: 0, StopStatus: 0, EstimateTime: sec, DataTime: new Date(T('07:30')).toISOString() });
+  const adj = await adjustPlan(plan, T('07:30'), { near: async () => [row(360), row(80 * 60)] });
+  const out = withBikes([adj], o, d, [], T('09:30'), { modes: { bus: true, bike: false }, by: 'arrive', deadline: T('09:30'), clock: T('07:30') });
+  assert.deepEqual(out.map(p => hm(p.legs[1].dep)), ['09:00']);
+});
+
+test('a bus with live times keeps its later departures on its card (each later bus that bus, never caught again as the first)', async () => {
+  const { moreBuses, withBikes, finish } = await import('../public/lib/plan.mjs');
+  const { twAt, hm } = await import('../public/lib/util.mjs');
+  const T = x => twAt('2026-10-19', x);
+  const o = { name: 'home', lat: 23.5, lon: 120.9 };
+  const stop = { name: '站牌', lat: 23.498, lon: 120.9 };
+  const d = { name: 'school', lat: 23.56, lon: 120.81 };
+  const seen = [T('08:06'), T('08:21'), T('08:36')].map(at => ({ at, planned: false, last: false }));
+  const plan = finish({ src: 'google', live: true, legs: [{ mode: 'walk', from: o, to: stop, dep: T('08:02'), arr: T('08:05'), dur: 180, dist: 250 }, { mode: 'bus', short: '7302', name: '7302', from: stop, to: d, dep: T('08:06'), arr: T('08:36'), dur: 1800, live: { at: T('08:06') }, seen, next: [T('08:21'), T('08:36')] }] });
+  const out = withBikes([plan, ...moreBuses(plan, T('08:00'))], o, d, [], T('08:00'), { modes: { bus: true, bike: false }, clock: T('08:00') });
+  assert.deepEqual(out.map(p => hm(p.legs[1].dep)).sort(), ['08:06', '08:21', '08:36']);
+});
+
+test('a bus’s later buses are its own route’s (晨光7號支 at a stop 晨光7號 shares never shows 晨光7號’s)', async () => {
+  const { laterBuses } = await import('../public/lib/live.mjs');
+  const now = Date.parse('2026-10-19T07:00:00+08:00');
+  const row = (uid, name, sec) => ({ RouteUID: uid, RouteName: { Zh_tw: name }, Direction: 0, StopStatus: 0, EstimateTime: sec, DataTime: new Date(now).toISOString() });
+  const list = [row('HSQ3212', '晨光7號', 180), row('HSQ3212', '晨光7號', 780), row('HSQ3219', '晨光7號支', 480), row('HSQ3219', '晨光7號支', 2280)];
+  const leg = { mode: 'bus', name: '晨光7號支', short: '晨光7號支', from: { lat: 23.5, lon: 120.9 }, to: { lat: 23.51, lon: 120.85 }, dep: now + 480_000, arr: now + 1_500_000, dur: 1020, route: { uid: 'HSQ3219', dir: 0 } };
+  const out = await laterBuses(list, leg, now + 480_000, { now, stops: async () => [], schedule: async () => [] });
+  assert.deepEqual(out.map(t => (t - now) / 60_000), [38]);
+});
+
+test('there is always a recommendation: a way set aside itself (a bus to a bus) never sets the only other aside', async () => {
+  const { rank, finish } = await import('../public/lib/plan.mjs');
+  const { twAt } = await import('../public/lib/util.mjs');
+  const T = x => twAt('2026-10-19', x);
+  const o = { name: '新竹市', lat: 23.51, lon: 120.94 };
+  const d = { name: '星河', lat: 23.45, lon: 120.88 };
+  const S = { name: '南岸站', lat: 23.485, lon: 120.91 };
+  const N = { name: '北岸站', lat: 23.462, lon: 120.9 };
+  const leg = (mode, short, a, b, dep, arr, x = {}) => ({ mode, short, name: short, from: a, to: b, dep: T(dep), arr: T(arr), dur: (T(arr) - T(dep)) / 1000, dist: 0, ...x });
+  const R = finish({ src: 'g', legs: [leg('bus', '15', o, S, '08:05', '08:20'), leg('bike', 'YouBike', S, d, '08:21', '08:40', { dist: 6000 })] });
+  const Q = finish({ src: 'g', legs: [leg('bus', '7302', o, N, '08:03', '08:25'), leg('bus', '5700', N, d, '08:30', '08:45')] });
+  assert.equal(rank([R, Q], { now: T('08:00'), o, d }).filter(p => p.top).length, 1);
+});
+
+test('a river is between two places only when its course is crossed an odd number of times (a bend cut twice: the same bank, no bridge)', async () => {
+  const { crossed, bridgeExtra } = await import('../public/lib/rivers.mjs');
+  const a = { lat: 23.547, lon: 120.8163 };
+  const b = { lat: 23.5349, lon: 120.8309 };
+  assert.deepEqual(crossed(a, b), []);
+  assert.equal(bridgeExtra(a, b), 0);
+  // Over it once: still there, round by its bridge.
+  assert.deepEqual(crossed({ lat: 23.51, lon: 120.92 }, { lat: 23.46, lon: 120.9 }), ['示範溪']);
+});
