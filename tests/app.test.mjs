@@ -1661,7 +1661,9 @@ test('search results: one row a place (the same name at the same spot, or the sa
     { kind: 'google', id: 'g5', name: '八方雲集', sub: '新竹市示範區' },
     { kind: 'google', id: 'g6', name: '八方雲集', sub: '新竹市示範區' }
   ]);
-  assert.deepEqual(rows.map(r => r.id || r.kind), ['trip', 'g3', 'g4', 'g5', 'g6']);
+  // (The full name kept in the first one's place: 星城購物中心 Big City.)
+  assert.deepEqual(rows.map(r => r.id || r.kind), ['g2', 'g3', 'g4', 'g5', 'g6']);
+  assert.deepEqual(uniqueResults([{ kind: 'geo', id: 'a', name: '星城購物', lat: 23.4904, lon: 120.9252 }, { kind: 'geo', id: 'b', name: 'Big City遠東星城購物中心', lat: 23.4906, lon: 120.9249 }, { kind: 'place', name: '星城', lat: 23.4904, lon: 120.9252 }]).map(r => r.name), ['Big City遠東星城購物中心', '星城']);
   const { shortAddress } = await import('../public/lib/tab-map.mjs');
   assert.equal(shortAddress('新竹市示範區復中里琥珀路229 號4 樓'), '新竹市示範區琥珀路229號4樓');
   assert.equal(shortAddress('新竹市示範區南市里楓葉路323號'), '新竹市示範區楓葉路323號');
