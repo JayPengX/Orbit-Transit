@@ -3,7 +3,7 @@
 
 import { meters } from './util.mjs';
 
-import { en } from './lang.mjs';
+import { en } from '#kit/lang.mjs';
 // [TDX City, 中文, north-to-south order for the pickers]
 export const CITIES = [
   ['Keelung', '基隆市'],
@@ -30,9 +30,9 @@ export const CITIES = [
   ['LienchiangCounty', '連江縣']
 ];
 const cityName = code => CITIES.find(c => c[0] === code)?.[1] || code;
-// 月港 and 嘉義 are a 市 and a 縣 each: those keep it.
+// 新竹 and 嘉義 are a 市 and a 縣 each: those keep it.
 export const cityShort = code =>
-  en ? String(code || '').replace(/County$/, en && /^(Hsinchu|Chiayi)County$/.test(code) ? ' Co.' : '').replace(/([a-z])([A-Z])/g, '$1 $2') : /^(月港|嘉義)/.test(cityName(code)) ? cityName(code) : cityName(code).replace(/[市縣]$/, '');
+  en ? String(code || '').replace(/County$/, en && /^(Hsinchu|Chiayi)County$/.test(code) ? ' Co.' : '').replace(/([a-z])([A-Z])/g, '$1 $2') : /^(新竹|嘉義)/.test(cityName(code)) ? cityName(code) : cityName(code).replace(/[市縣]$/, '');
 const BY_NAME = Object.fromEntries(CITIES.map(([code, name]) => [name, code]));
 // 「台北市」 is written both ways.
 export const cityOf = name => BY_NAME[String(name || '').replace(/台/g, '臺')] || null;
@@ -40,7 +40,7 @@ export const cityOf = name => BY_NAME[String(name || '').replace(/台/g, '臺')]
 // The cities with a public bike system on TDX.
 export const BIKE_CITIES = new Set(['Taipei', 'NewTaipei', 'Taoyuan', 'Hsinchu', 'HsinchuCounty', 'MiaoliCounty', 'Taichung', 'ChanghuaCounty', 'YunlinCounty', 'ChiayiCounty', 'Chiayi', 'Tainan', 'Kaohsiung', 'PingtungCounty', 'TaitungCounty']);
 
-// 「999新竹市示範區銀杏路二段445號」 → 'Hsinchu'.
+// 「300新竹市東區中華路二段445號」 → 'Hsinchu'.
 export function cityFromAddress(addr) {
   const text = String(addr || '').replace(/台/g, '臺');
   let best = null;
@@ -70,8 +70,8 @@ export function cityAt(towns, lat, lon) {
 // TDX's three-letter city codes (ISO 3166-2:TW), as bus stations carry them.
 export const CITY_CODES = { TPE: 'Taipei', NWT: 'NewTaipei', TAO: 'Taoyuan', TXG: 'Taichung', TNN: 'Tainan', KHH: 'Kaohsiung', KEE: 'Keelung', HSZ: 'Hsinchu', HSQ: 'HsinchuCounty', MIA: 'MiaoliCounty', CHA: 'ChanghuaCounty', NAN: 'NantouCounty', YUN: 'YunlinCounty', CYQ: 'ChiayiCounty', CYI: 'Chiayi', PIF: 'PingtungCounty', ILA: 'YilanCounty', HUA: 'HualienCounty', TTT: 'TaitungCounty', KIN: 'KinmenCounty', PEN: 'PenghuCounty', LIE: 'LienchiangCounty' };
 
-// Each city's neighbours: the bus search looks there too (a 星河 rider's
-// 晨光7號 is 新竹縣's, the bus home may be 新竹市's).
+// Each city's neighbours: the bus search looks there too (a 竹北 rider's
+// 快捷8號 is 新竹縣's, the bus home may be 新竹市's).
 export const NEAR_CITIES = {
   Taipei: ['NewTaipei', 'Keelung'], NewTaipei: ['Taipei', 'Keelung', 'Taoyuan'], Keelung: ['Taipei', 'NewTaipei'],
   Taoyuan: ['NewTaipei', 'HsinchuCounty'], HsinchuCounty: ['Hsinchu', 'Taoyuan', 'MiaoliCounty'], Hsinchu: ['HsinchuCounty', 'MiaoliCounty'],
