@@ -2125,7 +2125,7 @@ test('navigating, the map shows the stage you are at: a bike ride close up (neve
   assert.ok(!bike.some(p => p.lat < 24.8), 'not on to 雲谷');
   const walk = stageView(plan, 2, 'before', P('', 23.4871, 120.8767), path);
   assert.ok(walk.some(p => p.lat === st.lat && p.lon === st.lon), 'a walk: on to the stop');
-  assert.ok(span(walk) >= 250, 'never closer than a street or two');
+  assert.ok(span(walk) >= 120, 'never closer than a street (street level: feedback)');
   // The last 120 m home: close up, not framed like a ride (the owner).
   const home = { legs: [{ mode: 'bike', from: park, to: P('示範國中', 23.5028, 120.8819) }, { mode: 'walk', from: P('示範國中', 23.5028, 120.8819), to: P('家', 23.5037, 120.8821) }] };
   const last = stageView(home, 1, 'before', P('', 23.5028, 120.8819), path);
