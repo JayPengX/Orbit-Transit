@@ -24,3 +24,20 @@ test('zoomed in, every mark and the name are back', () => {
   const out = declutter([bike, off, dot, end], 19);
   assert.ok(out.every(x => !/tuck|nolabel/.test(x.cls)));
 });
+
+// A walk's road path to a YouBike station inside a block went on past it and back (楓林, feedback).
+const { meters } = await import('../public/lib/util.mjs');
+const tsrc = src.slice(src.indexOf('export function trimEnds'), src.indexOf('// A trip\'s YouBike stations, where you take'));
+const trimEnds = new Function('meters', tsrc.replace('export function', 'function') + '\nreturn trimEnds;')(meters);
+test('a line that goes on past where it ends, and back, is cut where it stops coming nearer', () => {
+  const stop = { lat: 23.4900, lon: 120.8600 };
+  const station = { lat: 23.4900, lon: 120.8620 };
+  // West along the road to the corner by the station, then on 300 m south past it.
+  const path = [[23.49, 120.86], [23.49, 120.861], [23.4899, 120.8619], [23.491, 120.8619], [23.4927, 120.8618]];
+  const out = trimEnds(path, stop, station);
+  assert.deepEqual(out.at(-1), [station.lat, station.lon]);
+  assert.equal(out.length, 4);
+  // A straight way in is left as it is.
+  const plain = [[23.49, 120.86], [23.49, 120.861], [23.49, 120.8619]];
+  assert.deepEqual(trimEnds(plain, stop, station), plain);
+});
