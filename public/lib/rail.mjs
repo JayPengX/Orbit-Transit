@@ -4,8 +4,8 @@
 // A day's whole timetable (one TDX answer per railway, shared through the
 // proxy) becomes connections, one per train between two stops, sorted by
 // departure; the Connection Scan Algorithm finds the earliest arrival from
-// any start, changing trains wherever that is faster: a 霧溪線 train to 青嵐,
-// the 楓林線 to 楓林, a walk to HSR 月港, the HSR to 台北, without
+// any start, changing trains wherever that is faster: a 內灣線 train to 竹中,
+// the 六家線 to 六家, a walk to HSR 新竹, the HSR to 台北, without
 // anyone having said where to change. Changes cost real minutes (TDX's
 // transfer times where it gives them, else by distance), and the search runs
 // again from just after each first departure so that every option is the
@@ -52,7 +52,7 @@ export function hsrStations(list) {
   }));
 }
 
-// The stations a person means by what they typed (a character or two, 星河,
+// The stations a person means by what they typed (a character or two, 竹北,
 // zhub, Hsinchu): the name or its English starting with it first, then
 // containing it; within each, the bigger station (its class: 特等 0 … 簡易 4)
 // first. 台/臺 and a trailing 站 don't matter.
@@ -103,7 +103,9 @@ function stopTimes(date, list, keyOf) {
   return out;
 }
 
-// TDX v3 TRA DailyTrainTimetable/TrainDate/{date} → trips.
+// TDX v3 TRA DailyTrainTimetable/TrainDate/{date} → trips. (The proxy sends
+// only the fields read here and in hsrTrips: a new one is added to Orbit-Core
+// transit.js tdxTrim too; tests/rail-trim.test.mjs.)
 export function traTrips(j) {
   const date = j?.TrainDate;
   return (j?.TrainTimetables || [])
@@ -158,7 +160,7 @@ function changeMin(st) {
 }
 
 // Walks between systems: any two stations of different railways within
-// 900 m (a 高鐵 station and the 台鐵 station beside it: 楓林 and 月港, 新烏日
+// 900 m (a 高鐵 station and the 台鐵 station beside it: 六家 and 新竹, 新烏日
 // and 台中, 沙崙 and 台南, 新左營 and 左營, 豐富 and 苗栗, the shared
 // halls of 南港, 台北 and 板橋), timed at walking pace plus a margin for
 // gates and stairs; `known` (TDX's own transfer minutes) wins where given.
@@ -300,7 +302,7 @@ export function earliest(net, starts, targets, { use = () => true, maxHours = 30
   }
   // A train is boarded at the first stop it can be reached (the scan's way),
   // which can be past where the train before it already crosses its way: on
-  // to 新莊 for the 楓林 train that calls at 青嵐 nine minutes later, back
+  // to 新莊 for the 六家 train that calls at 竹中 nine minutes later, back
   // through where you'd been. The change is made at the first such stop
   // instead, when there's time for it: the same trains, the same arrival.
   for (let x = 0; x + 1 < legs.length; x++) {
@@ -357,24 +359,24 @@ export function journeys(net, from, to, t, { n = 6, use = () => true } = {}) {
     at = j.dep + 60_000;
   }
   if (starts.length === 1 && targets.length === 1) found.push(...directs(net, starts[0].key, targets[0].key, starts[0].at, { use }));
-  // Each station set out from is a choice of its own (楓林 for the 楓林線,
-  // over riding across 示範溪 to 白鷺 for a train an hour sooner): its own
+  // Each station set out from is a choice of its own (六家 for the 六家線,
+  // over riding across 頭前溪 to 千甲 for a train an hour sooner): its own
   // soonest journey too, however much later it gets in (the ranking weighs it).
-  // The same for each station arrived at (the 楓林線 on to 楓林, or off at
-  // 青嵐, over a train sooner to 白鷺 across 示範溪 from home).
+  // The same for each station arrived at (the 六家線 on to 六家, or off at
+  // 竹中, over a train sooner to 千甲 across 頭前溪 from home).
   const own = new Set();
   const best = () => Math.min(...found.map(f => f.arr));
   // When you set out for it: its first train less the way to that station
   // (`pre`, seconds), so boarding the same train a station further up isn't
-  // 'leaving later' (a 28-minute walk to 晴川 for the train that stopped at 雲谷).
+  // 'leaving later' (a 28-minute walk to 榮華 for the train that stopped at 竹東).
   const pre = new Map(starts.map(s => [s.key, (s.pre || 0) * 1000]));
   const go = j => j.dep - (pre.get(j.legs[0]?.from) || 0);
   const soonest = (ss, ts) => {
     let j = earliest(net, ss, ts, { use });
-    // Leaving as late as still gets in then (the 11:29 from 楓林, not a
-    // 10:29 that waits an hour at 青嵐 for the same train on); by when you
-    // set out, not when the train leaves: the 1813 at 晴川 four minutes
-    // after 雲谷 is no later for someone at 雲谷 who'd ride 11 minutes to it.
+    // Leaving as late as still gets in then (the 11:29 from 六家, not a
+    // 10:29 that waits an hour at 竹中 for the same train on); by when you
+    // set out, not when the train leaves: the 1813 at 榮華 four minutes
+    // after 竹東 is no later for someone at 竹東 who'd ride 11 minutes to it.
     // The same trains boarded elsewhere is no later way of its own: both
     // are kept, and the ranking weighs the walk against the ride.
     let t = j?.dep;
@@ -396,7 +398,7 @@ export function journeys(net, from, to, t, { n = 6, use = () => true } = {}) {
   if (targets.length > 1)
     for (const tg of targets)
       for (const j of soonest(starts, [tg])) if (j.end === tg.key) (found.push(j), own.add(j));
-  // (Where it ends too: the same train on to 楓林 is not the one off at 青嵐.)
+  // (Where it ends too: the same train on to 六家 is not the one off at 竹中.)
   const sig = j => `${j.legs.map(l => (l.walk ? `w:${l.to}` : `${l.trip.id}:${l.from}`)).join('|')}>${j.end}`;
   const seen = new Set();
   const uniq = found.filter(j => !seen.has(sig(j)) && seen.add(sig(j)));
@@ -427,7 +429,7 @@ export function tags(list) {
 // TDX v3 TRA ODFare → the adult one-way price for a train type code.
 export function traFare(j, code) {
   // Each fare comes twice: the short way, and the long way round the island
-  // (星河 → 港南 by 862 km). Only the short one is the trip.
+  // (竹北 → 香山 by 862 km). Only the short one is the trip.
   const all = j?.ODFares || [];
   const km = Math.min(...all.map(f => Number(f.TravelDistance)).filter(Number.isFinite));
   const fares = Number.isFinite(km) ? all.filter(f => !(Number(f.TravelDistance) > km)) : all;
