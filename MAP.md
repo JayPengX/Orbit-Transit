@@ -96,7 +96,7 @@ npm test
 ```
 
 ```bash
-node scripts/live.mjs 雲谷站 示範體育場
+node scripts/live.mjs 月港站 示範大
 ```
 
 ```bash
