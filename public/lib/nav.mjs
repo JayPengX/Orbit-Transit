@@ -951,17 +951,21 @@ export function ownWayNow(plan, now = Date.now()) {
 // Arrived at a stop with places after it: the next stretch as planned, begun
 // now, navigated straight on (Jay 2026-11-19: never out to the plans card and
 // back in). Only while it still holds: planned by this app, the bike kept or
-// returned as it assumed, and its first bus or train still made; else null
-// (planned again, quietly).
+// returned as it assumed; else null (planned again, quietly). Its first bus
+// or train gone: kept all the same, marked `late` (Jay 11-29).
 export function nextStretch(plan, parked, now = Date.now(), v = null) {
   const q = plan.later?.[0];
   if (!q?.legs?.length || !plan.then?.length || (v != null && q.planV !== v)) return null;
   if (parked !== q.legs.some(l => l.kept)) return null;
-  const p = ownWayNow(q, now);
+  let p = ownWayNow(q, now);
   const r = p.legs.findIndex(isRide);
-  if (r > 0 && p.legs[r - 1].arr > p.legs[r].dep) return null;
-  if (r === 0 && p.legs[0].dep < now + 60_000) return null;
-  if (!canNav(p, now)) return null;
+  // Its first ride already gone (stayed longer than planned): the same way, every time moved on to
+  // now, `late` (its first ride then the first departure still made: navCatchUp). Never planned anew.
+  const gone = (r > 0 && p.legs[r - 1].arr > p.legs[r].dep) || (r === 0 && p.legs[0].dep < now + 60_000) || !canNav(p, now);
+  if (gone) {
+    const d = Math.max(0, now - q.dep);
+    p = { ...q, dep: q.dep + d, arr: q.arr + d, legs: q.legs.map(l => ({ ...l, dep: l.dep + d, arr: l.arr + d })), late: true };
+  }
   const later = plan.later.slice(1);
   return { ...p, then: plan.then.slice(1), later: Object.assign(later, plan.later.short != null && plan.later.short > 0 ? { short: plan.later.short - 1 } : {}) };
 }
@@ -1828,6 +1832,22 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     // (To be there by a time and in late now: 最快 offered, the way the card offers it.)
     else if (lateBy(plan, plan.arr) && !miss) askLate(k);
   };
+  // A stretch after a stop begun late (stayed longer than planned): its first ride the first of its
+  // departures still made from here (the walk to it as planned), the route kept, never planned anew
+  // (Jay 11-29: "you already planned it, why do you need to run the process after you reached a stop?").
+  state.catchUp = async () => {
+    const k = rideOf(plan, state.i);
+    const l = plan.legs[k];
+    if (k < state.i || !l) return false;
+    const walk = plan.legs.slice(state.i, k).reduce((n, x) => n + (x.arr - x.dep), 0);
+    const opts = await rideOptions(l, state.info.get(k)).catch(() => []);
+    if (nav !== state) return false;
+    const ready = Date.now() + walk;
+    const o = opts.find(x => x.dep + (x.delay || 0) * 60_000 >= ready);
+    if (!o) return false;
+    if (Math.abs(o.dep - l.dep) >= 60_000) takeOther(k, o, W(`改搭 ${optText(o, l)}`, `Now ${optText(o, l)}`), true);
+    return true;
+  };
   // ---- 出狀況 (trouble.mjs): one card ----
   // `state.trouble`: { kind, k, ride, mode, next, best, taken, key }. Found
   // whole before it shows (下一班 and 最快 both), then only its times move.
@@ -2604,6 +2624,8 @@ export function setNavMin(on) {
 // ride's planned time (a stop past where it was to end, too).
 // 改搭別班 from the ⋯ menu: the ride ahead's departures (none on board).
 export const navPickTimes = () => nav?.pickTimes?.();
+// A stretch begun late: its first ride the first still made (state.catchUp). → true when one was.
+export const navCatchUp = () => nav?.catchUp?.() ?? Promise.resolve(false);
 export const navCanPick = () => Boolean(nav) && !(isRide(nav.plan.legs[nav.i]) && nav.phase === 'on') && rideOf(nav.plan, nav.i) >= nav.i;
 export function navStopAt(k) {
   if (!nav) return null;

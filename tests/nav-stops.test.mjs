@@ -96,8 +96,12 @@ test('arrived at a stop: the next stretch as planned, navigated straight on whil
   assert.deepEqual(q.then, []);
   // A minute late: the walk moves, the bus still made.
   assert.equal(nextStretch(p, false, T(31)).legs[0].arr, T(34));
-  // Too late for its bus: planned again.
-  assert.equal(nextStretch(p, false, T(33)), null);
+  // Too late for its bus: the same way all the same, marked late (its bus the next one made, navCatchUp),
+  // never planned again (Jay 11-29: "you already planned it").
+  const late = nextStretch(p, false, T(33));
+  assert.equal(late.late, true);
+  assert.equal(late.legs[1].short, '5608');
+  assert.ok(late.legs[0].dep >= T(33));
   // The bike kept where the stretch returned it (or the other way): planned again.
   assert.equal(nextStretch(p, true, T(30)), null);
   // Planned by an older app, or not planned yet: planned again.
