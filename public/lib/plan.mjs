@@ -434,6 +434,21 @@ export function wrongWay(p, d) {
 // The same plan twice (two stations' searches finding one train, two planners
 // one ride): once. By every leg's ride and time, so another departure stays.
 export const planKey = p => p.legs.map(l => `${l.mode}:${l.short || l.name || ''}:${l.from?.name || ''}>${l.to?.name || ''}@${Math.round((l.dep || 0) / 60_000)}`).join('|');
+// What a plan's card shows (each ride by its line and time, each walk or YouBike by its minutes):
+// two alike are one to the person, whichever stations the bike ends at (Jay 11-29: "two same route
+// recommended, it's literally the same content", one 1 minute later with 300 m less walking).
+const shownKey = p => p.legs.map(l => (l.mode === 'walk' || l.mode === 'bike' ? `${l.mode}:${Math.round((l.dur || (l.arr - l.dep) / 1000) / 60)}` : `${l.mode}:${l.short || l.name || ''}@${Math.round((l.dep || 0) / 60_000)}`)).join('|');
+// Of plans alike on their cards, the one there first (then the less walking).
+export function unlike(list) {
+  const best = new Map();
+  for (const p of list) {
+    if (!p?.legs?.length) continue;
+    const k = shownKey(p);
+    const b = best.get(k);
+    if (!b || p.arr < b.arr || (p.arr === b.arr && (p.walk || 0) < (b.walk || 0))) best.set(k, p);
+  }
+  return list.filter(p => !p?.legs?.length || best.get(shownKey(p)) === p);
+}
 export function onlyOnce(list) {
   const seen = new Set();
   return list.filter(p => !seen.has(planKey(p)) && seen.add(planKey(p)));
@@ -888,7 +903,7 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   }
   // A plan that can't be done as written (a planner's bus leaving before the
   // walk to it is over, two minutes or more): never shown.
-  plans = plans.filter(p => !p?.legs || inOrder(p));
+  plans = unlike(plans.filter(p => !p?.legs || inOrder(p)));
   // (By an arrival time, `now` is that time: what's gone is what left before the clock's now.)
   // A planner's plan set out a few minutes before the time asked, on the
   // metro only (a train every few minutes): the same, a train later.
