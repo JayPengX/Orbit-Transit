@@ -26,7 +26,7 @@ import { stationEta, bikesAround, etaAround } from './near.mjs';
 import { nearBikes as nearBikeCards } from './near-ui.mjs';
 import { underWay } from './underway.mjs';
 import { keepBranches } from './branch.mjs';
-import { ownWayNow, startNav, pickedPlan, navigating, canNav, NAV_LEAD, savedNav, keepNav, stopNav, forgetNav, mapsLink, mapsName, GOOGLE_ID, busPath, trainStops, navNow, setNavMin, navStopAt, navChangeOff, wayText, stageView, navRetarget, navRest, navStops, navPickTimes, navCanPick, navBranches, navBranch, navBest, navLater, lateShown, nextStretch, navDot } from './nav.mjs';
+import { ownWayNow, startNav, pickedPlan, navigating, canNav, NAV_LEAD, savedNav, keepNav, stopNav, forgetNav, mapsLink, mapsName, GOOGLE_ID, busPath, trainStops, navNow, setNavMin, navStopAt, navChangeOff, wayText, stageView, navRetarget, navRest, navStops, navPickTimes, navCatchUp, navCanPick, navBranches, navBranch, navBest, navLater, lateShown, nextStretch, navDot } from './nav.mjs';
 import { fastest } from './trouble.mjs';
 import { setNavPush, setBikePush, notifyLocal } from './alerts.mjs';
 import { rental, onRental, startRental, endRental, markWarned, rentalPush, swapDocks, FREE_MS, WARN_MS } from './rental.mjs';
@@ -2986,7 +2986,8 @@ async function navigate(p, resume = null, { swap = false } = {}) {
         // when it still holds; else planned from here with no card shown, and
         // navigated as soon as it's found (the card only when nothing is).
         const q = nextStretch(kp, parked, Date.now(), PLAN_V);
-        if (q) return navigate(q, null, { swap: true }).then(() => ctx.status(said));
+        // (Begun late, stayed longer than planned: its first ride the first still made, the route kept.)
+        if (q) return navigate(q, null, { swap: true }).then(() => (q.late ? navCatchUp() : null)).then(() => ctx.status(said));
         ctx.status(W(`已抵達 ${how.arrived}，正在找去 ${next[0].name || '下一站'} 的路…`, `Arrived at ${how.arrived}; finding the way to ${next[0].name || 'the next stop'}…`));
         return plan(null, next[0], { then: next.slice(1), keep: parked, since, go: said, quiet: true });
       }
