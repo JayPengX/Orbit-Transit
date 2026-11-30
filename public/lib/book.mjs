@@ -11,9 +11,11 @@ import { e, tw, meters, dayLabel } from './util.mjs';
 import { W } from '#kit/lang.mjs';
 
 // A ride that can be booked: 高鐵 or 台鐵 (TDX's 臺鐵訂票導訂, approved 11-26) with its train's number, not left yet.
-export const canBook = l => (l?.mode === 'hsr' || l?.mode === 'tra') && /^\d{1,4}$/.test(String(l.train?.no ?? l.no ?? '')) && (l.dep || 0) > Date.now() - 60_000;
+// (Its number: the timetable's, else the one its name ends in, Google's 「區間 1231」.)
+const noOf = l => String(l?.train?.no ?? l?.no ?? /(?:^|\s)(\d{1,4})\s*次?$/.exec(String(l?.short || l?.name || ''))?.[1] ?? '');
+export const canBook = l => (l?.mode === 'hsr' || l?.mode === 'tra') && /^\d{1,4}$/.test(noOf(l)) && (l.dep || 0) > Date.now() - 60_000;
 // (A ride's as its button's data: what openBooking needs.)
-export const bookOf = l => ({ sys: l.mode === 'tra' ? 'tra' : 'hsr', from: l.from, to: l.to, dep: l.dep, no: l.train?.no ?? l.no });
+export const bookOf = l => ({ sys: l.mode === 'tra' ? 'tra' : 'hsr', from: l.from, to: l.to, dep: l.dep, no: noOf(l) });
 // Each railway's words: its name, its app's.
 const RAIL = { hsr: { name: W('高鐵', 'THSR'), app: 'T Express', site: W('高鐵網站', 'THSR website') }, tra: { name: W('台鐵', 'TRA'), app: W('台鐵e訂通', 'TRA e-Booking'), site: W('台鐵網站', 'TRA website') } };
 // Its button: a quiet pill beside the ride (the step's own, as 地圖 beside a walk).

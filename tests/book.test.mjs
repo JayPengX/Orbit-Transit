@@ -44,3 +44,15 @@ test('高鐵訂票: only a 高鐵 ride with its number still to come; its app’
     api.useSession(null);
   }
 });
+
+// Jay 11-29 "where is my 台鐵導訂": 查時刻's trains were all checked as 高鐵's, and a Google plan's
+// 台鐵 ride carries its number only in its name.
+test('台鐵 rides get the booking: by the timetable, by the name, and on 查時刻', async () => {
+  const { canBook, bookHtml } = await import('../public/lib/book.mjs');
+  const { readFileSync } = await import('node:fs');
+  const dep = Date.now() + 3_600_000;
+  assert.equal(canBook({ mode: 'tra', dep, short: '區間 1231' }), true);
+  assert.match(bookHtml({ mode: 'tra', dep, short: '區間 1231' }), /&#34;no&#34;:&#34;1231&#34;/);
+  const train = readFileSync(new URL('../public/lib/tab-train.mjs', import.meta.url), 'utf8');
+  assert.match(train, /canBook\(\{ mode: t\.sys === 'tra' \? 'tra' : 'hsr'/);
+});
