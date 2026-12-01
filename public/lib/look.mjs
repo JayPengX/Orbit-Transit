@@ -100,7 +100,9 @@ export const noticesHtml = items =>
 // Notices as rows: their two words and first line, the whole notice a tap away.
 const firstLine = t => String(t || '').split('\n').find(x => x.trim()) || '';
 // (`open`: each shown whole, in the notice's own sheet.)
-export const saidRows = (list, { open = false } = {}) => `<div class="ot-said">${oneEach(list).map(n => `<details${open ? ' open' : ''} class="ot-said-row${n.effect === 'off' || n.effect === 'part' ? ' off' : ''}"><summary><b>${e(effectLabel(n.effect))}</b><span>${e(firstLine(n.title))}</span></summary><p>${e(n.text)}</p></details>`).join('')}</div>`;
+export const saidRows = (list, { open = false } = {}) => `<div class="ot-said">${oneEach(list).map(n => `<details${open ? ' open' : ''} class="ot-said-row${n.effect === 'off' || n.effect === 'part' ? ' off' : ''}"><summary><b>${e(effectLabel(n.effect))}</b><span>${e(firstLine(n.title))}</span></summary><p>${e(n.text)}</p>${Number.isFinite(n.to) ? `<p class="ot-said-until">${e(W(`公告到 ${untilDay(n.to)} 為止`, `Until ${untilDay(n.to)}`))}</p>` : ''}</details>`).join('')}</div>`;
+// (A notice's end, as the operator filed it (TDX's EndTime): its text often doesn't say, Jay 12-01.)
+const untilDay = ms => { const d = new Date(ms + 8 * 3_600_000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 
 // A trip's own icon (Jay 2026-11-03: never its bus's badge, or it reads as a pinned bus): the
 // saved place it ends at (家, 學校, 公司), else what its name says (回家 and 放學 home, 上學

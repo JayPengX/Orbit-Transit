@@ -290,7 +290,7 @@ export function etaOf(r, now = Date.now()) {
   const ghost = old != null && old > ETA_GHOST;
   const sec = r.EstimateTime == null || ghost ? null : Math.max(0, Math.round(Number(r.EstimateTime) - age));
   const more = ghost ? [] : (r.Estimates || []).map(x => Math.round(Number(x.EstimateTime) - age)).filter(x => Number.isFinite(x) && x !== sec).sort((a, b) => a - b);
-  const raw = { t: now, sec: Number.isFinite(sec) ? sec : null, status: Number(r.StopStatus) || 0, next: r.NextBusTime ? Date.parse(r.NextBusTime) : null, last: r.IsLastBus === true, plate: r.PlateNumb && r.PlateNumb !== '-1' ? r.PlateNumb : '', more, countdown: r.StopCountDown ?? null, old, stale: old != null && old > ETA_STALE && !ghost && Number.isFinite(sec), rt: { uid: r.RouteUID, name: zh(r.RouteName), stop: r.StopUID } };
+  const raw = { t: now, sec: Number.isFinite(sec) ? sec : null, status: Number(r.StopStatus) || 0, next: r.NextBusTime ? Date.parse(r.NextBusTime) : null, last: r.IsLastBus === true, plate: r.PlateNumb && r.PlateNumb !== '-1' ? r.PlateNumb : '', more, countdown: r.StopCountDown ?? null, old, stale: old != null && old > ETA_STALE && !ghost && Number.isFinite(sec), rt: { uid: r.RouteUID, name: zh(r.RouteName), stop: r.StopUID, stopName: zh(r.StopName) } };
   const test = globalThis.ORBIT_TEST?.flags?.busNow;
   if (test) testEta(raw, test);
   return said(raw, now);
@@ -302,13 +302,23 @@ function testEta(raw, kind) {
   if (at == null) return;
   Object.assign(raw, { status: 0, sec: at, more: [at + 900], ...(kind === 'stale' ? { old: 420, stale: true } : { old: 10, stale: false }) });
 }
+// Whether a stop's change notice names this stop: its name (or the name without its brackets, 板橋客運 for
+// 板橋客運(下客站)) in a 停靠 notice's words.
+const bare = x => String(x || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s/g, '');
+export const stopNamed = (notices, name) => {
+  const n = bare(name);
+  const forms = [n, n.replace(/站$/, '')].filter(x => x.length >= 2);
+  return forms.length > 0 && (notices || []).some(x => x.effect === 'stops' && forms.some(f => bare(`${x.title} ${x.text}`).includes(f)));
+};
 // A time with what's known about its route now (asked again at each drawing:
 // the notices and the buses on the road come in after the times do).
 export function said(v, now = Date.now()) {
   const raw = v?.raw || v;
   if (!raw?.rt) return v;
   const st = routeStatus(raw.rt.uid, raw.rt.name, now, raw.rt.stop);
-  const flag = st ? { effect: st.effect, label: st.label } : null;
+  // (A stop's change, 取消停靠板橋客運(下客站): on that stop's row only, by its name in the notice; every
+  // other stop of the route runs as ever, the route's own chip says it. Jay 12-01: 1821's every stop said 停靠異動.)
+  const flag = st && !(st.effect === 'stops' && !stopNamed(st.notices, raw.rt.stopName)) ? { effect: st.effect, label: st.label } : null;
   const onRoad = (raw.status === 0 && raw.sec != null) || raw.more.length > 0;
   if (flag && (flag.effect === 'off' || flag.effect === 'likely') && !onRoad) return { ...raw, raw, sec: null, status: 4, next: null, more: [], flag };
   return { ...raw, raw, flag };
