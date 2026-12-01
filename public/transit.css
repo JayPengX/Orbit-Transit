@@ -6776,3 +6776,5 @@ html[lang='en'] .ot-sn-tap {
 }
 /* 換條分支: a branch that gets there sooner says so in green (tab-map branchSheet). */
 .ot-nav-menu .q-ritem-value.ot-sooner { color: var(--q-green, #34c759); font-weight: 600; }
+/* A notice's end, the operator's (look.mjs saidRows). */
+.ot-said-row .ot-said-until { margin-top: 6px; color: var(--q-muted); font-size: 13px; }
