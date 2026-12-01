@@ -50,14 +50,14 @@ jobs:
       # main as it is now, never the commit that started the run: GitHub can
       # deliver a push late (hours, out of order), and an old tree deployed
       # after a newer one would take the live app back.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.ref_name }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: The shared kit (Orbit-Core/kit), for the tests
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: JayPengX/Orbit-Core
           path: .shared
