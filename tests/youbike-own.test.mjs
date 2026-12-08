@@ -31,7 +31,6 @@ test("cityBikes: names from the proxy's station list, counts from YouBike itself
     if (u.includes('Bike/Availability')) return j([{ StationUID: 'HSZ500401063', ServiceStatus: 1, AvailableRentBikes: 3, AvailableReturnBikes: 70 }]);
     return j([]);
   };
-  const realNow = Date.now;
   try {
     const got = await cityBikes('Hsinchu');
     const [s] = got;

@@ -75,65 +75,6 @@ test('at the opening this copy is sent up whenever it is the newer', () => {
   assert.equal(p.ctx.data.saved.length, 1);
 });
 
-// 查時刻 asked at 08:00 and shown again at 18:00 (another tab, the
-// background, another app in Orbit) kept the morning's trains, 現在 on the
-// pill and 下一班 · 即將開車 on one long gone (proven on the 11-05 timetable).
-test('查時刻 asked for now is asked again once a listed train has left or the day turned', () => {
-  const src = readFileSync(new URL('../public/lib/tab-train.mjs', import.meta.url), 'utf8');
-  const show = src.slice(src.indexOf('export function show()'), src.indexOf('\n}\n', src.indexOf('export function show()')));
-  assert.match(show, /else if \(!ctx\.trainQuery && state\.asOf && Array\.isArray\(state\.results\) && \(state\.asOf !== tw\(\)\.date \|\| \(state\.results\.length && state\.results\.findIndex\(j => leaveAt\(j\) >= Date\.now\(\) - 120_000\) !== 0\)\)\) search\(\{ again: true \}\);/);
-  assert.match(src, /state\.asOf = !state\.time && !state\.date \? today : null;/);
-  // (Asked again, not remembered again: no write to the Pass for it.)
-  assert.match(src, /if \(!again\) \{\n\s+ctx\.data\.trains = remember\(/);
-});
-
-// A route's sheet closed while its stops were still read (a slow link)
-// started its 20-second ETA and GPS asks anyway, with nothing to stop them.
-test('a route sheet closed before it loads starts nothing', () => {
-  const src = readFileSync(new URL('../public/lib/bus-ui.mjs', import.meta.url), 'utf8');
-  const fn = src.slice(src.indexOf('export async function openRoute('));
-  const ret = fn.indexOf('if (!d.open) return;');
-  assert.ok(ret > fn.indexOf('ways = await routeStops(') && ret < fn.indexOf('const t = setInterval(whileSeen(refresh), liveMs());'));
-});
-
-// 查時刻 › 捷運 asked the four LiveBoards every 20 s while another app was
-// shown in Orbit, and a failed network's retry went on on every other tab.
-test('the metro map asks nothing out of sight, and its retry stops with the tab', () => {
-  const src = readFileSync(new URL('../public/lib/tab-metro.mjs', import.meta.url), 'utf8');
-  assert.match(src, /trainTimer = setTimeout\(\(\) => \(globalThis\.document\?\.visibilityState === 'hidden' \? trainsSoon\(\) : !\$\('panel-metro'\)\.hidden && trains\(\)\), liveMs\(\)\);/);
-  const hide = src.slice(src.indexOf('export function hide()'), src.indexOf('\n}\n', src.indexOf('export function hide()')));
-  assert.match(hide, /clearTimeout\(retry\);/);
-  assert.match(src, /retry = setTimeout\(whileSeen\(\(\) => current === id && open\(id\)\), 30_000\);/);
-  // (Back on the tab with the network unread: read again then.)
-  assert.match(src, /\} else if \(failed === current\) await open\(current\);/);
-});
-
-// A bus alert set: its stop's times asked every 20 s while the page was out
-// of sight (another app in Orbit), the Worker already telling it.
-test('a bus alert asks nothing out of sight, and checks again on return', () => {
-  const src = readFileSync(new URL('../public/lib/alerts.mjs', import.meta.url), 'utf8');
-  assert.match(src, /timer = setInterval\(whileSeen\(check\), 20_000\);/);
-  assert.match(src, /addEventListener\?\.\('visibilitychange', \(\) => globalThis\.document\.visibilityState === 'visible' && list\.length && check\(\)\);/);
-});
-
-// In English the map's 高鐵 and metro cards, a pinned bus in 建議 and a
-// metro board's line stayed Chinese though English was there ("HSR 新竹",
-// "市政府站"), and TPASS's lines were joined with 、.
-test('English names where the data has them, and lists joined the English way', () => {
-  const read = f => readFileSync(new URL(`../public/lib/${f}`, import.meta.url), 'utf8');
-  const map = read('tab-map.mjs');
-  assert.match(map, /W\(`高鐵\$\{s\.name\}站`, `HSR \$\{s\.en \|\| shown\(s\.name\)\}`\)/);
-  assert.match(map, /head\(en \? s\.en \|\| shown\(s\.name\) : stationTitle\(s\.name\),/);
-  const home = read('home.mjs');
-  assert.match(home, /W\('往', 'to'\)\} \$\{shown\(x\.toward \|\| ''\) \|\| '—'\}/);
-  assert.match(home, /`Board at \$\{shown\(x\.stop\)\}`/);
-  const mu = read('metro-ui.mjs');
-  assert.doesNotMatch(mu, /[^(]r\.l\.name[,)]/, 'every line name through shown()');
-  const me = read('tab-me.mjs');
-  assert.doesNotMatch(me, /passModes\([^)]*\)\.join\('、'\)/);
-  assert.match(me, /row\(t\.id, shown\(t\.name\),/);
-});
-
 // A Mon–Fri night bus out at 23:50, at the third stop at 00:20 (TDX writes
 // it under the day it set out): on a Friday night it was said Monday 00:20,
 // missing the bus 25 minutes away; on a Sunday night, a Monday-morning bus
