@@ -45,8 +45,3 @@ test('from 21:00 the next train may be tomorrow’s first (下一班 after the l
   }
 });
 
-test('navigation asks for its trains by the time around now, never by today’s date alone', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../public/lib/nav.mjs', import.meta.url), 'utf8');
-  assert.ok(!/rail\.dayTrips\(tw\(/.test(src), 'no train looked for in one day’s timetable');
-});

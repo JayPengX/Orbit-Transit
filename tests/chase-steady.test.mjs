@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseStops, etaKey } from '../public/lib/bus.mjs';
 import { adjustPlan, rideTime } from '../public/lib/live.mjs';
-import { boardEarly, score, pickSig, BUS_EARLY } from '../public/lib/plan.mjs';
+import { boardEarly, score, pickSig } from '../public/lib/plan.mjs';
 import { chasePlan, chases, chaseSlack, chaseGain, chaseNow, chaseOf, steadyLead, CHASE_SWITCH } from '../public/lib/chase.mjs';
 import { meters } from '../public/lib/util.mjs';
 
