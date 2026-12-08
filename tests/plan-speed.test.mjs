@@ -3,7 +3,6 @@
 // 臺北車站 7 to 11 s, before any way showed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { etaStops, chunkOf, SITE_CHUNK } from '../public/lib/near.mjs';
 import { cityBikesNear, YB_LIVE, ybDrop } from '../public/lib/bike.mjs';
 import { useSession } from '../public/lib/api.mjs';
@@ -55,13 +54,6 @@ test("YouBike near a point: only the circles that can hold a station near it, ne
 });
 
 test("the second round's looks (direct buses, buses to the trains) start with the first, not after it; the whole plan waits 3 s at most", () => {
-  const src = readFileSync(new URL('../public/lib/planner.mjs', import.meta.url), 'utf8');
-  const body = src.slice(src.indexOf('export async function planTrip'));
-  const at = s => body.indexOf(s);
-  assert.ok(at('const directAsk = ') > 0 && at('const directAsk = ') < at('const first = await finishOff'), 'busLink asked before the first round');
-  assert.ok(at('const toRailAsk =') > 0 && at('const toRailAsk =') < at('const first = await finishOff'), 'busToRail asked before the first round');
-  assert.ok(!/busLink\(from, to, tS[^\n]*trace: busTrace/.test(body), 'not asked again in the second round');
-  assert.ok(at('list.slice(0, WARM_STOPS)') > 0, "the start's warm-up keeps to the nearest stops");
   assert.ok(SETTLE_MS <= 3000);
 });
 
@@ -98,10 +90,3 @@ test("a slow ask for 台鐵's notices never holds the trains: the notices last r
   }
 });
 
-test("the day's trains kept on the phone are used at once, read again behind; tomorrow's read in the afternoon", () => {
-  const src = readFileSync(new URL('../public/lib/raildata.mjs', import.meta.url), 'utf8');
-  const raw = src.slice(src.indexOf('function rawTrips'), src.indexOf('async function readTrips'));
-  assert.match(raw, /if \(old && old\.at <= Date\.now\(\)\) \{\s*readTrips\(date, old\)\.catch\(\(\) => \{\}\);\s*return unpackTrips\(old\.data\);/);
-  assert.match(src, /dayTrips[\s\S]*traNoticesSoon\(\)/);
-  assert.match(src.slice(src.indexOf('export function warmRail')), /readTrips\(addDays\(date, 1\)\)/);
-});

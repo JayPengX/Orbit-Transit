@@ -15,7 +15,6 @@ const sched = F('sched.json');
 const I = way.stops.findIndex(s => s.name === '竹東高中');
 const J = way.stops.findIndex(s => s.name === '豐邦公司');
 const t = hm => Date.parse(`2026-11-03T${hm}:00+08:00`);
-const pt = s => ({ name: s.name, lat: s.lat, lon: s.lon });
 
 test('a ride is timed by the run boarded, not the first one listed', () => {
   assert.equal(J - I, 21);

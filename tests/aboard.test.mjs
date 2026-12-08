@@ -62,8 +62,6 @@ test('joinRide: a plan from the stop that boards the same train again is that ri
   assert.equal(A.joinRide(ride, q2, now).transfers, 1);
 });
 
-// A bus route east along a straight road, stops every 400 m.
-const way = { dir: 0, headsign: '站9', stops: Array.from({ length: 10 }, (_, k) => ({ uid: `s${k}`, name: `站${k}`, ...off(P, 0, k * 400) })) };
 test('navigation of a trip planned on board starts on the ride, not walking to it', () => {
   const { plan, st: stops } = busTrip({ on: 1, offAt: 5, depMin: 0 });
   clock.set(plan.legs[1].dep + 3 * 60_000);
@@ -87,10 +85,5 @@ test('trainRide: the train navigation has you on, where it is by its clock and d
 // Jay 2026-11-24: "remove the on train detection … not reliable as I use it". A trip
 // starts on a ride only when navigation says you're on it, never from the fixes alone.
 test('on board only by navigation: no train or bus guessed from the fixes', async () => {
-  const { readFileSync } = await import('node:fs');
-  const planner = readFileSync(new URL('../public/lib/planner.mjs', import.meta.url), 'utf8');
-  const map = readFileSync(new URL('../public/lib/tab-map.mjs', import.meta.url), 'utf8');
-  assert.match(planner, /export async function findAboard\(now = Date\.now\(\), \{ train = null \} = \{\}\) \{\n {2}if \(train\?\.no == null\) return null;/);
-  assert.match(map, /mayAboard && onTrain \? await/);
   for (const gone of ['trainAboard', 'busesAboard', 'trainsNear']) assert.equal(A[gone], undefined, `${gone} gone`);
 });

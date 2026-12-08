@@ -200,7 +200,6 @@ test('waiting at the stop, the bus not due for 10 minutes: pacing 60 m up its ro
   assert.equal(s.phase, 'before');
 });
 
-
 test('on board the map is the rest of the ride by its stops (not the part behind you, not past your stop); your stop next, close up on it and the YouBike after it', async () => {
   const { stageView } = await import('../public/lib/nav.mjs');
   const { plan, st } = busTrip({ stops: 12, offAt: 8 });

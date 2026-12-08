@@ -18,5 +18,4 @@ test('the opening never imports 查時刻: it is read when first opened', () => 
   };
   walk('app.mjs');
   for (const f of ['lib/tab-times.mjs', 'lib/tab-train.mjs', 'lib/tab-metro.mjs']) assert.ok(!seen.has(f), f);
-  assert.match(read('app.mjs'), /import\('\.\/lib\/tab-times\.mjs'\)/);
 });

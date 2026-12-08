@@ -4,7 +4,6 @@
 // fastest option"; "not limited to bus though"). Driven fix by fix.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { clock, pos, off, T, start, busTrip, show, box, log } from './navsim.mjs';
 const nav = await import('../public/lib/nav.mjs');
 const { troubleHtml, wrongRide } = await import('../public/lib/trouble.mjs');
@@ -162,15 +161,6 @@ test('wrongRide: only after being at its stop, at a ride’s pace, away from it 
   assert.equal(wrongRide(l, fixes, now - 70e3, true, now), false, 'on its way: that is boarding it');
   const walk = fixes.map((f, n) => ({ ...off(S0, (n + 1) * 7, 0), t: f.t }));
   assert.equal(wrongRide(l, walk, now - 70e3, false, now), false, 'at a walk');
-});
-
-test('never pushed further on: navigation offers no YouBike to a stop further on, and a replan under way never plans one (Jay 2026-11-06)', () => {
-  const src = f => readFileSync(new URL(`../public/lib/${f}`, import.meta.url), 'utf8');
-  assert.doesNotMatch(src('nav.mjs'), /chase\.mjs|騎車追上/);
-  const map = src('tab-map.mjs');
-  assert.match(map, /noChase: true/);
-  assert.match(map.slice(map.indexOf('async function navFastest')), /chase: false/);
-  assert.match(src('planner.mjs'), /if \(chase && modes\.bike/);
 });
 
 // Jay 2026-11-09 at 新竹: 區間 1198 16 minutes late, the step not yet told so

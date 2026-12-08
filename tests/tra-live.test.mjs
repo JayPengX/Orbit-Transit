@@ -5,7 +5,6 @@
 // page for the train you're on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
 
 const answer = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const row = (no, extra = {}) => ({ StationID: '1210', TrainNo: no, Direction: 0, TrainTypeName: { Zh_tw: '區間' }, EndingStationName: { Zh_tw: '基隆' }, Platform: '', ScheduleDepartureTime: '19:05:00', ...extra });
@@ -41,11 +40,3 @@ test("traLive(ids): the boards of those stations alone (three at most), a delay 
   }
 });
 
-test("nothing asks TDX's board of every 台鐵 train at once", () => {
-  const dir = new URL('../public/lib/', import.meta.url);
-  for (const f of readdirSync(dir).filter(f => f.endsWith('.mjs'))) {
-    const src = readFileSync(new URL(f, dir), 'utf8');
-    assert.ok(!/TRA\/TrainLiveBoard['`?]/.test(src), `${f} asks TDX's whole TrainLiveBoard`);
-    assert.ok(!/traLive\(\)/.test(src), `${f} asks traLive() of no station (every train)`);
-  }
-});

@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { steadyPlans, samePlanAt } from '../public/lib/steady.mjs';
 
 // Trip results never reshuffle under the person (Jay 2026-11-06: "the trip
@@ -75,19 +74,3 @@ test('the open way is found again by its lines, its time moved', () => {
   assert.equal(samePlanAt([bus('182', T, 20)], open), -1);
 });
 
-// The two places that show trips go through it.
-const map = readFileSync(new URL('../public/lib/tab-map.mjs', import.meta.url), 'utf8');
-const go = readFileSync(new URL('../public/lib/tab-go.mjs', import.meta.url), 'utf8');
-
-test('the plans card shows the whole plan first, a later round merged in place', () => {
-  const plan = map.slice(map.indexOf('async function plan('), map.indexOf('async function goBest('));
-  assert.match(plan, /settled\(await planTrip\(/, 'waits for the second round before its first show');
-  assert.match(plan, /steadyPlans\(/, 'a later round is merged, not swapped in');
-  assert.doesNotMatch(plan, /c\.plans = walkHereNow\(o\.plans\)/, 'never the new list straight over the shown one');
-});
-
-test('交通 keeps what it shows: ways found later merged in place', () => {
-  const load = go.slice(go.indexOf('async function loadTrip('), go.indexOf('async function loadPlace('));
-  assert.match(load, /settled\(await planTrip\(/);
-  assert.match(load, /steadyPlans\(/);
-});

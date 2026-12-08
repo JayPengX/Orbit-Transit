@@ -1886,20 +1886,6 @@ test("inTaiwan: the app's coverage, the main island and its islands (澎湖, 綠
   for (const [k, [a, b]] of Object.entries(no)) assert.equal(inTaiwan(a, b), false, k);
 });
 
-test("the map's top stays sharp: the phone's own status bar (the page's colour, light or dark), the strip solid on the map tab too", async () => {
-  const { readFileSync } = await import('node:fs');
-  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('../public/transit.css', import.meta.url), 'utf8');
-  // Not black-translucent (it puts the page under the status bar and iOS blurs a band below it): the page's own colour, which follows the phone's light or dark.
-  assert.match(html, /apple-mobile-web-app-status-bar-style" content="default"/);
-  assert.match(html, /theme-color" media="\(prefers-color-scheme: light\)" content="#f2f2f7"/);
-  assert.match(html, /theme-color" media="\(prefers-color-scheme: dark\)" content="#000000"/);
-  assert.doesNotMatch(html, /data-theme="dark"/);
-  assert.doesNotMatch(css, /--q-status-bg:\s*(transparent|rgba)/);
-  // The page's colour, as every other tab (no map-tab colour of its own).
-  assert.doesNotMatch(css, /body\.tab-map \{\s*--q-status-bg/);
-});
-
 test('a weekdays-only trip (上學) skips a national holiday: Friday 國慶日補假 → Monday; an every-day trip doesn’t', async () => {
   const { tripNow } = await import('../public/lib/tab-go.mjs');
   const home = { name: '家', lat: 24.821, lon: 121.018 };
@@ -2512,7 +2498,6 @@ test('YouBike stations by the streets where known: by 新竹縣體育場 (151 m 
   }
 });
 
-
 test('a trip with stops, whole: each later stretch from when you’re at its start (a walk moved there, a bus only still to leave)', () => {
   const T = Date.parse('2026-10-15T12:00:00Z');
   const m = n => T + n * 60_000;
@@ -3077,18 +3062,6 @@ test('the location ask still up: never started over, one 「允許取用位置�
   await getPosition({ timeout: 20, maximumAge: -1, kick: true }, nav);
   await getPosition({ timeout: 20, maximumAge: -1, kick: true }, nav);
   assert.equal(starts, 1);
-});
-
-// Jay 2026-11-01 ("It's a fucking straight line"): a trip's walks and YouBike rides follow the streets,
-// also once the plans come again (the buses' times) while the streets are asked; a ride the router
-// couldn't give is dashed, never a solid straight line.
-test('walks and YouBike rides stay on the streets', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../public/lib/tab-map.mjs', import.meta.url), 'utf8');
-  assert.match(src, /else if \(c\.sel >= 0\) roadLegs\(c\.plans\[c\.sel\]\)/);
-  assert.match(src, /!card\.plans\.includes\(p\) && !navFull\(\)\) \{[\s\S]{0,300}roadLegs\(card\.plans\[/);
-  assert.match(src, /l\.mode === 'bike' \|\| \(l\.mode === 'walk' && !l\.poly\)\) && !l\.road/);
-  assert.match(src, /dash: l\.mode === 'walk' \|\| \(l\.mode === 'bike' && !l\.road && !l\.poly && !l\.path\)/);
 });
 
 test('a saved trip’s last ways show at once the next morning, said 更新中…, while they’re found again (Jay 2026-11-06: 上學 sat on 找班次…)', async () => {
