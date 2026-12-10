@@ -6568,8 +6568,11 @@ html[lang='en'] .ot-sn-tap {
 :root.q-wide #panel-times .ot-page:has(> #panel-metro:not([hidden])) .ot-times-seg {
   max-width: 720px;
 }
-:root.q-wide #panel-train:has(#t-results:not(:empty)),
-:root.q-wide #times-bus:has(#tb-list:not(:empty)) {
+/* (Only while it's the one picked: its grid beat [hidden], so on an iPad
+   火車 with trains found, or 公車 with routes, stayed on under any other
+   pick, Jay 12-10.) */
+:root.q-wide #panel-train:not([hidden]):has(#t-results:not(:empty)),
+:root.q-wide #times-bus:not([hidden]):has(#tb-list:not(:empty)) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 var(--q-s-5, 24px);
