@@ -28,11 +28,15 @@ const near = m => (m < 100 ? W('這裡', 'Here') : distText(m));
 import { W } from '#kit/lang.mjs';
 
 const PLACE_WORD = { home: W('家', 'Home'), work: W('公司', 'Work'), school: W('學校', 'School') };
-const KINDS = ['home', 'work', 'school'];
 const RECENTS = 4;
 const NEAR_BUSES = 4;
 // A read of the pinned buses and the stops around you is this old before it is asked again.
 const FRESH_MS = 20_000;
+
+// 常用's tiles: the places in the order set in 我的 (Jay 12-11: it put 家, 公司, 學校 first
+// whatever that order was, so dragging there seemed to do nothing).
+export const favTiles = (places, here) =>
+  places.map(p => `<button class="ot-fav" type="button" data-fav="${e(p.id)}">${placeTile(p.icon)}<b>${e(shown(p.name))}</b>${here ? `<small>${e(near(meters(here.lat, here.lon, p.lat, p.lon)))}</small>` : ''}</button>`).join('');
 
 // A shelf's head (the kit's).
 const head = (title, { more = '', moreTap = '', ai = false } = {}) => kitUI.sectionHeadHtml(title, { more, moreTap, ai });
@@ -51,9 +55,7 @@ export function createHome(box, ctx, act) {
 
   const favs = () => {
     const here = ctx.here;
-    const rank = p => (KINDS.includes(p.icon) ? KINDS.indexOf(p.icon) : KINDS.length);
-    const list = ctx.data.places.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map(x => x.p);
-    const tiles = list.map(p => `<button class="ot-fav" type="button" data-fav="${e(p.id)}">${placeTile(p.icon)}<b>${e(shown(p.name))}</b>${here ? `<small>${e(near(meters(here.lat, here.lon, p.lat, p.lon)))}</small>` : ''}</button>`);
+    const tiles = [favTiles(ctx.data.places, here)];
     // 家 not set yet: its tile waits, to be filled in with a tap. (Never an empty 公司: not everyone
     // has one (Jay 2026-11-03, a student); 公司 or 學校 is added with ＋ by whoever goes there.)
     const ghosts = ['home'].filter(k => !ctx.data.places.some(p => p.icon === k)).map(k => `<button class="ot-fav ghost" type="button" data-fav-add="${k}">${placeTile(k)}<b>${e(PLACE_WORD[k])}</b><small>${W('加入', 'Add')}</small></button>`);

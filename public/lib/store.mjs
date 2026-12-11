@@ -67,6 +67,9 @@ function cleanStop(x) {
 }
 // (The map's box, not inTaiwan: a place saved near its edge is never dropped.)
 const inBox = (lat, lon) => lat >= TAIWAN_BOX.s && lat <= TAIWAN_BOX.n && lon >= TAIWAN_BOX.w && lon <= TAIWAN_BOX.e;
+// A place pinned: at the end of your order, a 家 at its front (moved from there in 我的).
+export const withPlace = (places, p) => (p.icon === 'home' ? [p, ...places] : [...places, p]);
+
 export function cleanPlace(p) {
   const lat = coord(p?.lat);
   const lon = coord(p?.lon);
