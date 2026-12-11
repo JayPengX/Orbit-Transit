@@ -14,7 +14,7 @@ import { gripHtml, reorder } from '#kit/ui.mjs';
 import { TPASSES, tpassOf, passModes, bikeSwap } from './tpass.mjs';
 import { sheet, sheetHead, icon, trainKind, stationLabel } from './ui.mjs';
 import { e, distText, meters, dayLabel, shown } from './util.mjs';
-import { COLOR, PLACE_COLOR, tile, tripTile, tpassTile, bikeTile, section, rowCard } from './look.mjs';
+import { COLOR, PLACE_COLOR, tile, tripTile, tripIconKey, tpassTile, bikeTile, section, rowCard } from './look.mjs';
 
 import { W, en } from '#kit/lang.mjs';
 const $ = id => document.getElementById(id);
@@ -35,6 +35,11 @@ export function register(c) {
 export function init(c) {
   register(c);
   $('me-main').addEventListener('click', onClick);
+  $('me-main').addEventListener('change', ev => {
+    if (ev.target.id !== 'me-maps') return;
+    ctx.data.prefs.maps = ev.target.value === 'apple' ? 'apple' : 'google';
+    done();
+  });
   (ctx.onRefresh ||= []).push(() => render());
 }
 export function show() {
@@ -44,6 +49,38 @@ export function show() {
 const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const daysText = d => (!d.length ? '' : d.length === 5 && [1, 2, 3, 4, 5].every(x => d.includes(x)) ? W('平日', 'Weekdays') : d.length === 7 ? W('每天', 'Daily') : d.length === 2 && d.includes(0) && d.includes(6) ? W('週末', 'Weekends') : W(`每週${d.map(x => DAYS[x]).join('、')}`, d.map(x => DAYS_EN[x]).join(', ')));
 const placeTile = p => tile(PLACE_ICONS[p.icon] || 'pin', PLACE_COLOR[p.icon] || COLOR.place);
+
+// 我的's trip as a picture (Jay 2026-12-11: "all just word, feel null"; before, 2026-11-03: the
+// old row, a tile and times in a heap): its tile and name, its days a week strip (the days it
+// runs lit in its colour); then each way a little route, the place it leaves and the place it
+// reaches as their own coloured glyphs joined by a line, their names under them, its time big
+// and light beside it (the word under); the days whose time differs a pill under that way.
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const WEEK_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const endOf = (pt, places) => {
+  const p = pt && places.find(q => meters(q.lat, q.lon, pt.lat, pt.lon) < 80);
+  const k = pt ? (PLACE_ICONS[p?.icon] ? p.icon : 'pin') : 'locate';
+  return { k, glyph: PLACE_ICONS[k] || k, color: PLACE_COLOR[k] || (pt ? COLOR.place : 'var(--q-accent)'), name: pt ? shown(p?.name || pt.name) : W('目前位置', 'Here') };
+};
+export function tripCardHtml(t, places) {
+  const tint = PLACE_COLOR[tripIconKey(t.name || '', places.find(p => meters(p.lat, p.lon, t.to.lat, t.to.lon) < 80), !!t.date)] || COLOR.route;
+  const week = t.date
+    ? `<small class="ot-trip-when">${e(dayLabel(t.date))}</small>`
+    : t.days.length
+      ? `<span class="ot-week" role="img" aria-label="${e(daysText(t.days))}">${WEEK.map(d => `<i class="ot-wk${t.days.includes(d) ? ' on' : ''}" aria-hidden="true">${en ? WEEK_EN[d] : DAYS[d]}</i>`).join('')}</span>`
+      : '';
+  const altDays = a => (en ? a.days.map(x => DAYS_EN[x]).join(', ') : `週${a.days.map(x => DAYS[x]).join('、')}`);
+  const end = x => `<span class="ot-tl-end" data-k="${x.k}" style="--c:${x.color}">${icon(x.glyph)}</span>`;
+  const leg = (a, b, time, word, k) => {
+    const alts = (t.alt || []).filter(x => x[k]).map(x => `<span class="ot-tl-alt">${e(altDays(x))} <b>${e(x[k])}</b> ${e(word)}</span>`).join('');
+    return `<span class="ot-tl"><span class="ot-tl-route">${end(a)}<i class="ot-tl-line"></i>${end(b)}</span><span class="ot-tl-t">${time ? `<b>${e(time)}</b>` : ''}<small>${e(word)}</small></span><span class="ot-tl-names"><span>${e(a.name)}</span><span>${e(b.name)}</span></span>${alts ? `<span class="ot-tl-alts">${alts}</span>` : ''}</span>`;
+  };
+  const from = endOf(t.from, places);
+  const to = endOf(t.to, places);
+  const go = leg(from, to, t.time, t.time ? (t.by === 'arrive' ? W('抵達', 'arrive') : W('出發', 'leave')) : W('隨時', 'any time'), 'time');
+  const back = t.back || (t.alt || []).some(a => a.back) ? leg(to, from, t.back, W('出發', 'leave'), 'back') : '';
+  return `<button class="q-ritem ot-trip" type="button" data-trip="${e(t.id)}" style="--trip:${tint}"><span class="ot-trip-top">${tripTile(t.name || '', places.find(p => meters(p.lat, p.lon, t.to.lat, t.to.lon) < 80), !!t.date)}<span class="ot-trip-name"><b>${e(t.name || to.name)}</b>${week}</span><span class="ot-trip-go" aria-hidden="true">${icon('chevron')}</span></span><span class="ot-trip-legs">${go}${back}</span></button>`;
+}
 const addRow = (act, text) => `<button class="q-ritem q-add" type="button" data-act="${act}"><span class="q-add-i" aria-hidden="true">${icon('plus')}</span><span class="q-ritem-text"><span class="q-ritem-title">${text}</span></span></button>`;
 
 function render() {
@@ -62,26 +99,7 @@ function render() {
         : `<button class="q-ritem chevron" type="button" data-place-edit="${e(p.id)}">${placeBody(p)}</button>`
     )
     .join('');
-  // A trip as what it is, a way there and a way back (Jay 2026-11-03: the old row, a tile and
-  // times in a heap, looked terrible): its name and days on top, then one line each way, the
-  // places it joins and its time at the right edge (the days whose time differs small under it).
-  const trips = D.saved
-    .map(t => {
-      const when = t.date ? dayLabel(t.date) : t.days.length ? daysText(t.days) : '';
-      const altDays = a => (en ? a.days.map(x => DAYS_EN[x]).join(', ') : `週${a.days.map(x => DAYS[x]).join('、')}`);
-      const alts = (k, word) => (t.alt || []).filter(a => a[k]).map(a => `<span class="ot-tl-alt">${e(altDays(a))}</span><span class="ot-tl-t alt"><b>${e(a[k])}</b><small>${e(word)}</small></span>`).join('');
-      const from = t.from ? shown(t.from.name) : W('目前位置', 'Here');
-      const to = shown(t.to.name);
-      // (A way's row: where it goes on the left, its time and word on the right as 交通's 07:13 到; the
-      // days whose time differs each a row of their own under it, the same sizes.)
-      const leg = (a, b, time, word, k) => `<span class="ot-tl"><span class="ot-tl-way q-fit-wrap">${e(a)}<i>${icon('arrow')}</i>${e(b)}</span><span class="ot-tl-t">${time ? `<b>${e(time)}</b>` : ''}<small>${e(word)}</small></span>${alts(k, word)}</span>`;
-      const go = leg(from, to, t.time, t.time ? (t.by === 'arrive' ? W('抵達', 'arrive') : W('出發', 'leave')) : W('隨時', 'any time'), 'time');
-      const back = t.back || (t.alt || []).some(a => a.back) ? leg(to, from, t.back, W('出發', 'leave'), 'back') : '';
-      const place = D.places.find(p => meters(p.lat, p.lon, t.to.lat, t.to.lon) < 80);
-      const glyph = tripTile(t.name || '', place, !!t.date);
-      return `<button class="q-ritem ot-trip" type="button" data-trip="${e(t.id)}"><span class="ot-trip-top">${glyph}<span class="ot-trip-name"><b>${e(t.name || to)}</b>${when ? `<small>${e(when)}</small>` : ''}</span><span class="ot-trip-go" aria-hidden="true">${icon('chevron')}</span></span><span class="ot-trip-legs">${go}${back}</span></button>`;
-    })
-    .join('');
+  const trips = D.saved.map(t => tripCardHtml(t, D.places)).join('');
   const stops = D.groups.reduce((n, g) => n + g.items.length, 0);
   const pins = D.pins
     .map(p => `<div class="q-ritem">${tile(p.from.sys === 'hsr' ? 'hsr' : 'tra', p.from.sys === 'hsr' ? COLOR.hsr : COLOR.tra)}<span class="q-ritem-text"><span class="q-ritem-title">${e(stationLabel(p.from))} → ${e(stationLabel(p.to))}</span><small>${p.kind === 'trainNo' ? `${e(trainKind(p.type || ''))} ${e(p.no)}${p.dep ? ` · ${e(p.dep)}` : ''}` : W('每一班', 'Every train')}</small></span><button class="q-icon-btn" type="button" data-pin-del="${e(p.id)}" aria-label="${W('刪除', 'Delete')}">${icon('trash')}</button></div>`)
@@ -161,11 +179,6 @@ function onClick(ev) {
   if (act === 'add-place') return ctx.addPlace?.();
   if (act === 'add-trip') return ctx.newTrip?.();
 }
-document.addEventListener('change', ev => {
-  if (!ctx || ev.target.id !== 'me-maps') return;
-  ctx.data.prefs.maps = ev.target.value === 'apple' ? 'apple' : 'google';
-  done();
-});
 // The monthly pass, picked from a list in a sheet (a native picker wrapped
 // its long names): each with its price, the chosen one ticked.
 function tpassSheet() {

@@ -241,14 +241,16 @@ html[data-look='native'] .ob-way-arr small {
   font: 400 12px/1 var(--q-font);
 }
 
-/* 我的's trip (tab-me), in 交通's card's sizes (Jay 2026-11-03: the old one's text "really small,
-   weird"): its tile, name (17 semibold) and days (15) on top; then each way a full-width row,
-   where it goes (17) on the left and its time (17 semibold, its word 15 grey) on the right; the
-   days whose time differs a row each under it, at 15. */
+/* 我的's trip (tab-me tripCardHtml) as a picture (Jay 2026-12-11: "all just word, feel null"):
+   its tile, its name and under it a week strip, the days it runs lit in the trip's colour
+   (--trip); then each way a little route: the place it leaves and the one it reaches as their
+   own coloured glyphs (--c) joined by a line, their names under them, the time big and light
+   at the right (native: big numbers light and tabular), its word under it; the days whose time
+   differs a quiet pill under that way. */
 .q-rowcard > .q-ritem.ot-trip {
   display: grid;
-  gap: 6px;
-  padding: 12px 16px 6px;
+  gap: 4px;
+  padding: 14px 16px 6px;
   text-align: left;
 }
 .ot-trip-top {
@@ -258,10 +260,9 @@ html[data-look='native'] .ob-way-arr small {
   min-width: 0;
 }
 .ot-trip-name {
-  display: flex;
+  display: grid;
   flex: 1;
-  align-items: baseline;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
 }
 .ot-trip-name b {
@@ -271,10 +272,28 @@ html[data-look='native'] .ob-way-arr small {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ot-trip-name small {
-  flex: none;
+.ot-trip-when {
   color: var(--q-label-2);
   font: 400 15px/20px var(--q-font);
+}
+.ot-week {
+  display: flex;
+  gap: 4px;
+}
+.ot-wk {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--q-label-3);
+  font: 500 11px/1 var(--q-font);
+  font-style: normal;
+}
+.ot-wk.on {
+  background: color-mix(in srgb, var(--trip, var(--q-accent)) 22%, transparent);
+  color: var(--trip, var(--q-accent));
+  font-weight: 700;
 }
 .ot-trip-go {
   flex: none;
@@ -290,60 +309,101 @@ html[data-look='native'] .ob-way-arr small {
 .ot-tl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  column-gap: 12px;
-  row-gap: 4px;
-  padding: 11px 0;
+  align-items: center;
+  column-gap: 22px;
+  row-gap: 6px;
+  padding: 14px 0 12px;
 }
 .ot-tl + .ot-tl {
   border-top: var(--q-hairline) solid var(--q-sep);
 }
-/* (A long name shrinks to fit, then wraps, never cut: kit .q-fit-wrap.) */
-.ot-tl-way {
+.ot-tl-route {
+  display: flex;
+  align-items: center;
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.ot-tl-end {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  color: var(--c);
+}
+.ot-tl-end .ot-i {
+  width: 17px;
+  height: 17px;
+}
+.ot-tl-line {
+  flex: 1;
+  height: 2px;
+  margin: 0 6px;
+  border-radius: 1px;
+  background: var(--q-label-4, var(--q-sep));
+}
+.ot-tl-names {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  grid-column: 1;
+  grid-row: 2;
   min-width: 0;
   color: var(--q-label);
-  font: 400 17px/22px var(--q-font);
+  font: 400 15px/20px var(--q-font);
 }
-.ot-tl-way.q-wrapped {
-  white-space: normal;
+.ot-tl-names > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.ot-tl-way i {
-  display: inline-block;
-  margin: 0 0.35em;
-  color: var(--q-label-3);
-  vertical-align: -0.12em;
+.ot-tl-names > span:first-child {
+  flex: none;
+  max-width: 60%;
 }
-.ot-tl-way .ot-i {
-  display: block;
-  width: 0.88em;
-  height: 0.88em;
+.ot-tl-names > span:last-child {
+  min-width: 0;
+  text-align: right;
 }
 .ot-tl-t {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
+  display: grid;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-items: end;
   white-space: nowrap;
 }
 .ot-tl-t > b {
   color: var(--q-label);
-  font: 600 17px/22px var(--q-font);
+  font: 300 30px/34px var(--q-font);
+  font-size: clamp(26px, 7.8vw, 30px);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 .ot-tl-t > small {
   color: var(--q-label-2);
-  font: 400 15px/20px var(--q-font);
+  font: 400 13px/16px var(--q-font);
+}
+.ot-tl-alts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  grid-column: 1 / -1;
+  margin-top: 2px;
 }
 .ot-tl-alt {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--q-fill-3);
   color: var(--q-label-2);
-  font: 400 15px/20px var(--q-font);
-  text-overflow: ellipsis;
+  font: 400 13px/18px var(--q-font);
 }
-.ot-tl-t.alt > b {
-  color: var(--q-label-2);
-  font-weight: 500;
+.ot-tl-alt > b {
+  color: var(--q-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The map's sheet is a surface too: its buttons lie flat, as in the kit's sheets
