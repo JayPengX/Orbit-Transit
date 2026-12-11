@@ -67,6 +67,9 @@ function cleanStop(x) {
 }
 // (The map's box, not inTaiwan: a place saved near its edge is never dropped.)
 const inBox = (lat, lon) => lat >= TAIWAN_BOX.s && lat <= TAIWAN_BOX.n && lon >= TAIWAN_BOX.w && lon <= TAIWAN_BOX.e;
+// A place pinned: at the end of your order, a 家 at its front (moved from there in 我的).
+export const withPlace = (places, p) => (p.icon === 'home' ? [p, ...places] : [...places, p]);
+
 export function cleanPlace(p) {
   const lat = coord(p?.lat);
   const lon = coord(p?.lon);
@@ -123,7 +126,7 @@ function cleanAlt(list) {
 // A one-time trip whose day is over, or whose last time that day is 20
 // minutes gone (gone out: the trip's under way or missed, not to be planned
 // again from where it set out; feedback, on 普悠瑪 107 pinned as a
-// one-time trip, 交通 kept it and offered him other trains from 月港): let go.
+// one-time trip, 交通 kept it and offered him other trains from 新竹): let go.
 export const ONE_TIME_GRACE = 20 * 60_000;
 export const tripOver = (t, now = Date.now()) => {
   if (!t?.date) return false;
