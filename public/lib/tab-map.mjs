@@ -36,7 +36,7 @@ import { pickSig, bikeTrip, finish, chainOn, keepBike, keepWins, ownPick } from 
 import { steadyLead } from './chase.mjs';
 import { steadyPlans, samePlanAt, settled, SETTLE_MS } from './steady.mjs';
 import { addAlert, removeAlert, alertFor, onAlerts } from './alerts.mjs';
-import { cleanPlace, cleanSaved, rememberTrip, tripKey, PLACE_ICONS, iconName, LAYERS, MAX_PLACES, MAX_SAVED } from './store.mjs';
+import { cleanPlace, withPlace, cleanSaved, rememberTrip, tripKey, PLACE_ICONS, iconName, LAYERS, MAX_PLACES, MAX_SAVED } from './store.mjs';
 import { wentTo } from './learn.mjs';
 import { sheet, sheetHead, icon, legChips, fitLegs, depChips, legColor, inkOn, MODE_NAME, ago, timeRange, tagText, trainKind } from './ui.mjs';
 import { COLOR, tile, bikeTile, bikeStats, emptyNote } from './look.mjs';
@@ -1871,7 +1871,7 @@ function pinSheet(p) {
     if (ev.target.closest('[data-save]')) {
       const clean = cleanPlace({ ...p, name: d.querySelector('#pin-name').value.trim() || p.name, icon: iconKey });
       if (!clean) return ctx.status(W('這個位置不在台灣', 'That’s not in Taiwan'));
-      ctx.data.places = [...ctx.data.places, clean];
+      ctx.data.places = withPlace(ctx.data.places, clean);
       ctx.save();
       drawChips();
       d.shut();
