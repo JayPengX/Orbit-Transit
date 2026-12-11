@@ -5189,68 +5189,47 @@ html.mm-fulled body {
   gap: 8px;
   margin-top: 12px;
 }
-/* Ordering: a group's name to edit, its stops; each removed by its bin and
-   put in order by the kit's grip (ui.mjs reorder), groups by the grip on
-   their name's line. */
+/* 公車站牌's sheet (bus-ui.mjs manageSheet), as the family's lists: a group's
+   name a label over its card (a tap renames it), its stops the kit's rows with
+   a quiet ✕ and the kit's grip (ui.mjs reorder); groups by the grip on the
+   name's line. */
 .ot-groups {
   display: grid;
-  gap: 12px;
-  margin: 12px 0;
+  margin: 0;
 }
-.ot-manage {
-  padding: 6px 8px 6px 14px;
-  border-radius: 18px;
-  background: var(--q-sheet-cell, var(--q-surface));
-}
-.ot-order-row {
+.ot-group-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  border-bottom: 0.5px solid var(--q-sep);
+  gap: 12px;
+  min-height: 34px;
+  margin: 18px 0 4px;
+  padding-right: 12px;
 }
-.ot-order-items > .ot-order-row:last-child {
-  border-bottom: 0;
+.ot-manage:first-child > .ot-group-head {
+  margin-top: -4px;
 }
-.ot-order-items:empty {
-  display: none;
-}
-.ot-order-row.head:has(+ .ot-order-items:empty) {
-  border-bottom: 0;
-}
-.ot-order-row > span {
-  display: grid;
+.ot-group-head > .ot-name-in {
   flex: 1;
-  min-width: 0;
-  font: 400 15px/20px var(--q-font);
-}
-.ot-order-line {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ot-order-line b {
-  font-weight: 600;
-}
-/* A row with no grip (the only one) keeps its trash where the others' is. */
-.ot-order-row > .ot-order-x:last-child {
-  margin-right: 40px;
-}
-.ot-order-row small {
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: transparent;
   color: var(--q-label-2);
-  font: 400 12px/16px var(--q-font);
+  font: 600 15px/34px var(--q-font);
 }
-.ot-order-row > b {
-  flex: none;
-  font: 600 15px/20px var(--q-font);
-}
-.ot-order-row.head .ot-name-in {
-  flex: 1;
-  min-height: 40px;
-  padding: 0 10px;
+.ot-group-head > .ot-name-in:focus {
   background: var(--q-fill-3);
-  font-weight: 600;
-  line-height: 40px;
+  color: var(--q-label);
+  box-shadow: none;
+}
+.ot-order-none {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--q-label-2);
+  font: var(--q-t-subhead);
+}
+.ot-group-add {
+  margin-top: 20px;
 }
 .ot-order-x {
   display: grid;
@@ -5262,23 +5241,36 @@ html.mm-fulled body {
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--q-label-2);
+  color: var(--q-label-3);
   cursor: pointer;
 }
 .ot-order-x svg {
-  width: 19px;
-  height: 19px;
+  width: 17px;
+  height: 17px;
 }
 .ot-order-x:is(:active, [data-q-press]) {
   background: var(--q-fill-3);
   color: var(--q-red);
 }
-.ot-order-x:disabled {
-  opacity: 0.3;
-}
 .ot-manage.q-reorder-lift,
 .ot-manage.q-reorder-land {
   border-radius: 18px;
+}
+/* 票價's list of fares by stretch (bus-ui.mjs). */
+.ot-list > .ot-order-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+.ot-list > .ot-order-row > span {
+  flex: 1;
+  min-width: 0;
+  font: 400 15px/20px var(--q-font);
+}
+.ot-list > .ot-order-row > b {
+  flex: none;
+  font: 600 15px/20px var(--q-font);
 }
 .ot-list > .ot-order-row {
   padding: 0 14px;

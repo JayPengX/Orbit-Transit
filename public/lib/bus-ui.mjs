@@ -129,7 +129,7 @@ export function keepNear(h, stops) {
 // already its full height (nothing moves when the answer comes).
 const skel = w => `<i class="ot-skel" style="width:${w}"></i>&#8203;`;
 // (Its time pops as it changes: the kit's data-q-live, keyed by the strip.)
-// A route's name in its badge: a long one (晨光7號支, 藍15區) on two lines,
+// A route's name in its badge: a long one (快捷8號支, 藍15區) on two lines,
 // its words over its number, each line fitted, never past the tile.
 export function noHtml(no) {
   const t = String(no ?? '');
@@ -231,9 +231,9 @@ const coming = v => v?.status === 0 && v.sec != null && !v.stale;
 // sooner than the nearest one before it with a live time. (The same bus
 // reaches k a minute or two after k-1: one bus pulling in at 地方法院 is 2 分
 // to 東門市場 and 3 分 to 火車站, not three buses.) A stop between without a
-// live time (TDX left it out, or it wasn't taken) is no bus: 晨光7號 蘆花 20
-// 分, 青瓷 and 青瓷國小 none, 高鐵月港站 28 分 is the one bus, still before
-// 蘆花 (2026-11-03).
+// live time (TDX left it out, or it wasn't taken) is no bus: 快捷8號 東光 20
+// 分, 東海 and 東海國小 none, 高鐵新竹站 28 分 is the one bus, still before
+// 東光 (2026-11-03).
 const nextBus = (lives, k) => {
   let j = k - 1;
   while (j >= 0 && !coming(lives[j])) j--;
@@ -246,8 +246,8 @@ export const busAt = (lives, k) => coming(lives[k]) && etaText(lives[k]).tone ==
 
 // A way done for today: its first stop's next run another day, no stop with
 // a run still to come today, and no bus on its way (the last run left its
-// first stop but is still coming to the rest: 晨光7號支 at 18:32 said
-// 今天已收班 with its 18:33 at 琉璃 to come; the owner).
+// first stop but is still coming to the rest: 快捷8號支 at 18:32 said
+// 今天已收班 with its 18:33 at 下公館 to come; the owner).
 // A way the timetable has hardly any of (TDX's 988, 2026-11-15: 板橋 → 新市站
 // only its five 23:40 runs, Monday to Friday, while 新市站 → 板橋 has 80 a week
 // and the bus runs both ways all day; Jay: 今天不行駛 beside a plan taking it at
@@ -305,7 +305,7 @@ export async function openRoute(c, route, { stopUID = '', stopName = '', dir = n
   // The route not running again today: which day the stops' times are of.
   // Only when no stop has a run still to come today and no bus is on its way:
   // the last run's left its first stop but is still coming to the rest
-  // (晨光7號支 at 18:32 said 今天已收班 with its 18:33 at 琉璃 to come; the owner).
+  // (快捷8號支 at 18:32 said 今天已收班 with its 18:33 at 下公館 to come; the owner).
   const offNote = (w, lives = []) => {
     if (!doneToday(sched, w, lives)) return '';
     const first = planned(w, 0);
@@ -721,27 +721,25 @@ export function chooseGroup(raw, done) {
 // ---- Managing the groups: names, order, their stops ------------------------------------------------------
 
 export function manageSheet() {
-  const d = sheet('', 'ot-tall-sheet');
-  // Groups and their stops put in order by their grips (the kit's reorder,
-  // as every list in the family): a group's grip on its name's line, a
-  // stop's at its row's end.
+  const d = sheet('');
+  // As the family's lists (feedback: "too much text, ugly"): a group's name a
+  // label over its card (tap to rename), its ✕ and grip only when there are more;
+  // a stop two short lines, its route then where it's ridden (→ where it's left, else
+  // 往 its headsign), a quiet ✕ (復原 after) and the kit's grip; 新增群組 a row.
+  const stopRow = (it, k, list) =>
+    `<div class="q-ritem ot-order-row" data-q-key="${k}"><span class="q-ritem-text"><span class="q-ritem-title">${e(shown(it.route))}</span><small>${e(shown(it.stop))}${it.off ? ` → ${e(shown(it.off.stop))}` : ` · ${W('往', 'to ')}${e(shown(it.headsign))}`}</small></span><button class="ot-order-x" type="button" data-idel="${list.gi}:${k}" aria-label="${W('移除', 'Remove')}">${icon('x')}</button>${list.length > 1 ? gripHtml(W(`拖曳排序：${shown(it.route)}`, `Reorder ${shown(it.route)}`)) : ''}</div>`;
   const draw = () => {
+    const many = ctx.data.groups.length > 1;
     d.innerHTML = `${sheetHead(W('公車站牌', 'Bus stops'))}
       <div class="ot-groups">${ctx.data.groups
         .map(
-          (g, i, all) => `<section class="ot-manage" data-q-key="${e(g.id)}">
-          <div class="ot-order-row head"><input class="ot-name-in" data-name="${i}" value="${e(g.name)}" maxlength="16" aria-label="${W('群組名稱', 'Group name')}">
-            <button class="ot-order-x" type="button" data-gdel="${i}" aria-label="${W('刪除群組', 'Delete group')}" ${all.length > 1 ? '' : 'disabled'}>${icon('trash')}</button>${all.length > 1 ? gripHtml(W(`拖曳排序：${g.name}`, `Reorder ${g.name}`)) : ''}</div>
-          <div class="ot-order-items" data-items="${i}">${g.items
-            .map(
-              (it, k, list) => `<div class="ot-order-row" data-q-key="${k}"><span><span class="ot-order-line"><b>${e(shown(it.route))}</b> ${e(shown(it.stop))}${it.off ? ` → ${e(shown(it.off.stop))}` : ''}</span><small>${W('往', 'to')} ${e(shown(it.headsign))}${it.back ? W(' · 回程自動對調', ' · back flips') : ''}</small></span>
-              <button class="ot-order-x" type="button" data-idel="${i}:${k}" aria-label="${W('移除', 'Remove')}">${icon('trash')}</button>${list.length > 1 ? gripHtml(W(`拖曳排序：${shown(it.route)}`, `Reorder ${shown(it.route)}`)) : ''}</div>`
-            )
-            .join('')}</div>
+          (g, i) => `<section class="ot-manage" data-q-key="${e(g.id)}">
+          <div class="ot-group-head"><input class="ot-name-in" data-name="${i}" value="${e(g.name)}" maxlength="16" aria-label="${W('群組名稱', 'Group name')}">${many ? `<button class="ot-order-x" type="button" data-gdel="${i}" aria-label="${W('刪除群組', 'Delete group')}">${icon('x')}</button>${gripHtml(W(`拖曳排序：${g.name}`, `Reorder ${g.name}`))}` : ''}</div>
+          <div class="q-rowcard ot-order-items" data-items="${i}">${g.items.length ? g.items.map((it, k, list) => stopRow(it, k, Object.assign(list, { gi: i }))).join('') : `<p class="ot-order-none">${W('還沒有站牌', 'No stops yet')}</p>`}</div>
         </section>`
         )
         .join('')}</div>
-      ${ctx.data.groups.length < MAX_GROUPS ? `<button class="q-btn block ot-sheet-go" type="button" data-gadd="1">${icon('plus')} ${W('新增群組', 'New group')}</button>` : ''}`;
+      ${ctx.data.groups.length < MAX_GROUPS ? `<div class="q-rowcard ot-group-add"><button class="q-ritem q-add" type="button" data-gadd="1"><span class="q-add-i" aria-hidden="true">${icon('plus')}</span><span class="q-ritem-text"><span class="q-ritem-title">${W('新增群組', 'New group')}</span></span></button></div>` : ''}`;
     const saved = () => (ctx.save(), draw(), ctx.refreshTabs?.());
     reorder(d.querySelector('.ot-groups'), {
       onChange: ids => {
