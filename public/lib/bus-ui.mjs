@@ -721,27 +721,25 @@ export function chooseGroup(raw, done) {
 // ---- Managing the groups: names, order, their stops ------------------------------------------------------
 
 export function manageSheet() {
-  const d = sheet('', 'ot-tall-sheet');
-  // Groups and their stops put in order by their grips (the kit's reorder,
-  // as every list in the family): a group's grip on its name's line, a
-  // stop's at its row's end.
+  const d = sheet('');
+  // As the family's lists (Jay 2026-12-11: "too much text, ugly"): a group's name a
+  // label over its card (tap to rename), its ✕ and grip only when there are more;
+  // a stop two short lines, its route then where it's ridden (→ where it's left, else
+  // 往 its headsign), a quiet ✕ (復原 after) and the kit's grip; 新增群組 a row.
+  const stopRow = (it, k, list) =>
+    `<div class="q-ritem ot-order-row" data-q-key="${k}"><span class="q-ritem-text"><span class="q-ritem-title">${e(shown(it.route))}</span><small>${e(shown(it.stop))}${it.off ? ` → ${e(shown(it.off.stop))}` : ` · ${W('往', 'to ')}${e(shown(it.headsign))}`}</small></span><button class="ot-order-x" type="button" data-idel="${list.gi}:${k}" aria-label="${W('移除', 'Remove')}">${icon('x')}</button>${list.length > 1 ? gripHtml(W(`拖曳排序：${shown(it.route)}`, `Reorder ${shown(it.route)}`)) : ''}</div>`;
   const draw = () => {
+    const many = ctx.data.groups.length > 1;
     d.innerHTML = `${sheetHead(W('公車站牌', 'Bus stops'))}
       <div class="ot-groups">${ctx.data.groups
         .map(
-          (g, i, all) => `<section class="ot-manage" data-q-key="${e(g.id)}">
-          <div class="ot-order-row head"><input class="ot-name-in" data-name="${i}" value="${e(g.name)}" maxlength="16" aria-label="${W('群組名稱', 'Group name')}">
-            <button class="ot-order-x" type="button" data-gdel="${i}" aria-label="${W('刪除群組', 'Delete group')}" ${all.length > 1 ? '' : 'disabled'}>${icon('trash')}</button>${all.length > 1 ? gripHtml(W(`拖曳排序：${g.name}`, `Reorder ${g.name}`)) : ''}</div>
-          <div class="ot-order-items" data-items="${i}">${g.items
-            .map(
-              (it, k, list) => `<div class="ot-order-row" data-q-key="${k}"><span><span class="ot-order-line"><b>${e(shown(it.route))}</b> ${e(shown(it.stop))}${it.off ? ` → ${e(shown(it.off.stop))}` : ''}</span><small>${W('往', 'to')} ${e(shown(it.headsign))}${it.back ? W(' · 回程自動對調', ' · back flips') : ''}</small></span>
-              <button class="ot-order-x" type="button" data-idel="${i}:${k}" aria-label="${W('移除', 'Remove')}">${icon('trash')}</button>${list.length > 1 ? gripHtml(W(`拖曳排序：${shown(it.route)}`, `Reorder ${shown(it.route)}`)) : ''}</div>`
-            )
-            .join('')}</div>
+          (g, i) => `<section class="ot-manage" data-q-key="${e(g.id)}">
+          <div class="ot-group-head"><input class="ot-name-in" data-name="${i}" value="${e(g.name)}" maxlength="16" aria-label="${W('群組名稱', 'Group name')}">${many ? `<button class="ot-order-x" type="button" data-gdel="${i}" aria-label="${W('刪除群組', 'Delete group')}">${icon('x')}</button>${gripHtml(W(`拖曳排序：${g.name}`, `Reorder ${g.name}`))}` : ''}</div>
+          <div class="q-rowcard ot-order-items" data-items="${i}">${g.items.length ? g.items.map((it, k, list) => stopRow(it, k, Object.assign(list, { gi: i }))).join('') : `<p class="ot-order-none">${W('還沒有站牌', 'No stops yet')}</p>`}</div>
         </section>`
         )
         .join('')}</div>
-      ${ctx.data.groups.length < MAX_GROUPS ? `<button class="q-btn block ot-sheet-go" type="button" data-gadd="1">${icon('plus')} ${W('新增群組', 'New group')}</button>` : ''}`;
+      ${ctx.data.groups.length < MAX_GROUPS ? `<div class="q-rowcard ot-group-add"><button class="q-ritem q-add" type="button" data-gadd="1"><span class="q-add-i" aria-hidden="true">${icon('plus')}</span><span class="q-ritem-text"><span class="q-ritem-title">${W('新增群組', 'New group')}</span></span></button></div>` : ''}`;
     const saved = () => (ctx.save(), draw(), ctx.refreshTabs?.());
     reorder(d.querySelector('.ot-groups'), {
       onChange: ids => {
