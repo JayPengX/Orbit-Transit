@@ -6,7 +6,7 @@
 // finger: the drawing scales, its names and marks stay a size you can read.
 
 import { interchanges, lineRuns } from './metro.mjs';
-import { e, meters, shown } from './util.mjs';
+import { meters, shown } from './util.mjs';
 
 const STEP = Math.PI / 4;
 
@@ -607,7 +607,7 @@ function segHits(box, [x1, y1, x2, y2]) {
 // its name) → onTap(node). Colours from CSS: --mm-bg, --mm-ink, --mm-pick.
 // → { view(node, k), fit(lineKey), focus(lineKey), select(node), trains([…]), here(node), zoomBy(f), resize(), zoom(), fitZoom(), destroy() }.
 export function mountMap(box, map, { onTap = () => {}, onMove = () => {} } = {}) {
-  const { nodes, edges } = map;
+  const { nodes } = map;
   const live = nodes.filter(n => n.lines.length);
   const lines = tracks(map);
   const colorOf = new Map(map.lines.map(l => [l.key, l.color]));

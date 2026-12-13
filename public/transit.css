@@ -599,19 +599,6 @@ html[data-look='native'] .ot-hc-field input::placeholder {
 :is(.ot-legs, .ot-jny-legs).f5 .ot-leg:not(.walk, .bike) .ot-i {
   display: none;
 }
-/* A ride's facts: the minutes long (1 小時 14 分), short (74 分) on a narrow row, then gone. */
-.ot-fact.dur .short,
-.ot-facts.f1 .ot-fact.dur .long,
-.ot-facts.f2 .ot-fact.dur {
-  display: none;
-}
-.ot-facts.f1 .ot-fact.dur .short {
-  display: inline;
-}
-.ot-fact + .ot-fact::before {
-  content: '·';
-  margin: 0 6px;
-}
 .ot-late {
   color: var(--q-red);
 }
@@ -2358,20 +2345,6 @@ html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [da
 .ot-times b:first-child {
   color: var(--q-accent);
 }
-.ot-line-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 2px 0 4px;
-}
-.ot-line-chips span {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--c) 18%, transparent);
-  color: var(--q-label);
-  font: 600 13px/16px var(--q-font);
-  box-shadow: inset 3px 0 0 var(--c);
-}
 
 /* ---- Plans: from, to and the stops as one card of fields; when and
    what to take in a row; each way a card, its length big. ---- */
@@ -3868,10 +3841,6 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 /* ==== 6. 交通 ==================================================================================== */
 
 /* Your places: a rail of small cards under the hero, the tile beside the name and how far. */
-.ot-places {
-  --q-rail-w: 152px;
-  margin-top: 16px;
-}
 .ot-place {
   display: flex;
   align-items: center;
@@ -3881,11 +3850,6 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-.ot-place-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
 }
 .ot-place strong {
   overflow: hidden;
@@ -3909,36 +3873,6 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   border-radius: var(--q-r-card, 20px);
   background: var(--q-surface);
 }
-.ot-trip-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 6px 4px 16px;
-}
-.ot-trip-head .q-icon-btn {
-  background: none;
-  box-shadow: none;
-  color: var(--q-label-2);
-}
-.ot-trip-hd {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.ot-trip-hd b,
-.ot-trip-hd small {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ot-trip-hd b {
-  font: 600 17px/22px var(--q-font);
-}
-.ot-trip-hd small {
-  white-space: normal;
-  color: var(--q-label-2);
-  font: 400 13px/18px var(--q-font);
-}
 .ot-ride {
   position: relative;
   display: grid;
@@ -3953,136 +3887,6 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 }
 .ot-ride > .ot-plan-deps {
   padding: 0 16px 12px;
-}
-/* A ride: the time big with when it arrives and how long (one row), under it its legs, full width. */
-.ot-ride-main {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  padding: 12px 58px 12px 16px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.ot-ride-main:active {
-  background: var(--q-fill-4);
-}
-.ot-ride-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  min-width: 0;
-}
-.ot-ride-when {
-  display: grid;
-  flex: none;
-  min-width: 56px;
-}
-.ot-ride-n {
-  color: var(--q-label);
-  font: 600 26px/30px var(--q-font-rounded);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.ot-ride-n small {
-  margin-left: 2px;
-  font-size: 15px;
-}
-.ot-ride-when small {
-  color: var(--q-label-2);
-  font: 500 12px/15px var(--q-font);
-  white-space: nowrap;
-}
-.ot-ride-top {
-  flex-wrap: nowrap;
-}
-.ot-facts {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--q-label-2);
-  font: var(--q-t-subhead);
-  white-space: nowrap;
-}
-.ot-fact {
-  flex: none;
-}
-/* (Below the star: the legs take the card's whole width.) */
-.ot-ride-main > .ot-legs {
-  margin-right: -42px;
-}
-.ot-ride-main .ot-warn {
-  font: 500 13px/17px var(--q-font);
-}
-/* The pin: a 36px icon button beside the time (a 44px target). */
-.ot-star {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 36px;
-  height: 36px;
-  color: var(--q-label-3);
-}
-.ot-star::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-}
-.ot-star svg {
-  width: 20px;
-  height: 20px;
-}
-.ot-star.on {
-  color: var(--q-orange);
-}
-.ot-trip-note {
-  margin: 4px 16px 10px;
-  color: var(--q-label-2);
-  font: 400 14px/19px var(--q-font);
-}
-.ot-trip-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-top: 0.5px solid var(--q-sep);
-}
-.ot-trip-foot,
-.ot-trip-foot button {
-  align-items: center;
-  border-left: 0;
-  border-right: 0;
-  border-bottom: 0;
-  background: none;
-  color: var(--q-accent);
-  font: 500 15px/20px var(--q-font);
-}
-button.ot-trip-foot {
-  width: 100%;
-  cursor: pointer;
-}
-.ot-trip-foot button {
-  display: inline-flex;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-}
-.ot-trip-foot button:last-child {
-  margin-left: auto;
-}
-.ot-trip-foot .ot-i {
-  width: 16px;
-  height: 16px;
-}
-.ot-train-row .q-tags {
-  flex-wrap: nowrap;
-  overflow: hidden;
 }
 /* The place sheet: buses, YouBike, then 怎麼去. */
 .ot-place-sheet .q-rowcard {
@@ -4987,11 +4791,6 @@ html.mm-fulled body {
 }
 .ot-tall-sheet {
   min-height: 70vh;
-}
-.ot-wide {
-  width: 100%;
-  justify-content: center;
-  margin-top: 10px;
 }
 /* Fields: a quiet label over a filled box. */
 .ot-field {
@@ -6190,9 +5989,6 @@ html[lang='en'] .ot-sn-tap {
 /* ==== 10. The narrowest phone ===================================================================== */
 
 @media (max-width: 360px) {
-  .ot-ride-n {
-    font-size: 26px;
-  }
   .ot-nav-text b {
     font-size: 17px;
     line-height: 22px;
@@ -6243,42 +6039,11 @@ html[lang='en'] .ot-sn-tap {
 
 /* A saved trip (我的): the tile at the top beside its name and way, the times on a line under them,
    a word before each and the days that differ under the time they change. */
-.ot-trip-row {
-  align-items: flex-start;
-  padding-top: 12px;
-  padding-bottom: 12px;
-}
-.ot-trip-row.chevron::after {
-  align-self: center;
-}
 .ot-tt {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
   margin-top: 8px;
-}
-.ot-tt-col {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.ot-tt-col > span {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-}
-.ot-page .ot-tt-col small {
-  display: block;
-  overflow: visible;
-  color: var(--q-label-2);
-  font: var(--q-t-footnote);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.ot-tt-col b {
-  color: var(--q-label);
-  font: var(--q-t-figure);
-  font-variant-numeric: tabular-nums;
 }
 .ot-pass-price {
   margin-left: 4px;
@@ -6453,12 +6218,6 @@ html[lang='en'] .ot-sn-tap {
   color: var(--q-red);
 }
 
-/* A pinned train's next two, in words: they wrap rather than cut. */
-.ot-page .ot-train-row .q-ritem-text small {
-  white-space: normal;
-  overflow: visible;
-}
-
 /* ---- A trip opened: only it in the sheet, at half, its steps scrolling there and its route on the map
    above (the owner, 2026-10-28: the lowest stop showed nothing, pulled up it hid the map). The fields,
    the options and the other ways wait behind ‹. ---- */
@@ -6617,10 +6376,6 @@ html[lang='en'] .ot-sn-tap {
 /* (Nothing yet beside it: the page one column of a reading width, centred,
    its title and switch with it: a 交通 with only its card and what's near,
    a train search with no trains yet, a bus search with nothing found.) */
-:root.q-wide :is(.ot-page.ot-one, #panel-times:has(> .ot-page > #panel-train:not([hidden]) #t-results:empty), #panel-times:has(> .ot-page > #times-bus:not([hidden]) #tb-list:empty)) {
-  max-width: 720px;
-  margin-inline: auto;
-}
 /* 交通: 要去哪裡 and your places across the top, the trips and the pins level under them. */
 :root.q-wide .ob-cols > .q-span {
   margin-bottom: 22px;

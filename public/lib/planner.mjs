@@ -20,7 +20,7 @@ import { markWet } from './rain.mjs';
 import { rank, withBikes, dropOvershoots, bikePoints, railPlans, railStarts, wrongWay, onlyOnce, finish, allowed, moreTrains, moreBuses, dayTimes, nameTrains, tidy, boardEarly, trainLeg, walkLeg, RAIL_BIKE_M, RAIL_FAR_WALK_M, useStreetWalks, useStreetRides, ARRIVE_WINDOW } from './plan.mjs';
 import { adjustPlan, busLink, busTimes, officialPlan, stoppedOn } from './live.mjs';
 import { motion, trainRide, trainLegTo, getOffAt, joinRide, rideThenWalk } from './aboard.mjs';
-import { recentFixes, busEta } from './api.mjs';
+import { recentFixes } from './api.mjs';
 import { dayTrips, railStations, traTrain, planFare, faresIn } from './raildata.mjs';
 import { chases } from './chase.mjs';
 import { coverage, fareOf, tpassOf, inPass, passOk, passTrainTrip, bikeSwap } from './tpass.mjs';
