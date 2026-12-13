@@ -2772,7 +2772,7 @@ function drawPlan(p, { fit = true, lit = -1 } = {}) {
   // The place's own dropped pin already marks where it ends: one mark there, not two on top of each other.
   const marked = selDrop && end?.lat != null && meters(selDrop.lat, selDrop.lon, end.lat, end.lon) < 60;
   const look = navLook(p, lit);
-  const { riding, bare } = look;
+  const { bare } = look;
   const ahead = look.bikeLegs;
   const bikes = planBikes(ahead);
   const marks = live => [

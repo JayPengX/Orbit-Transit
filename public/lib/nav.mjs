@@ -13,7 +13,7 @@ import * as kit from '#kit/orbit.mjs';
 import { watchPosition, getPosition, roadPath, liveMs } from './api.mjs';
 import { buzz, primeBuzz } from './buzz.mjs';
 import { liveTimes, officialLeg, liveTrusted, wayOf, departuresAt, seenAt, nextCatchable } from './live.mjs';
-import { troubleHtml, fastest, wrongRide, offKind } from './trouble.mjs';
+import { troubleHtml, wrongRide, offKind } from './trouble.mjs';
 import { steadyFixes, motion, busPace, trainPace } from './aboard.mjs';
 import { routeStops, routeSchedule, routeCity, routeEta, routeGps, stationsNear, stationEtaAsk } from './bus.mjs';
 import { etaAround, bikesAround } from './near.mjs';
@@ -24,7 +24,7 @@ import { traLive, traTrain, dayTrips, railStations, railSpan, netDates } from '.
 import { metroStops } from './metro.mjs';
 import { busWhere, trainWhere, trainByTime, rideOn, rideAlong, busAhead, nearestStop, countText, trainFor, routeCum, alongRoute, offRide, ridePace, aheadByPace, pointAlong, pickBus } from './navlive.mjs';
 import { icon, MODE_NAME, legColor, legLabel, sheet, sheetHead, trainKind } from './ui.mjs';
-import { e, hm, minsText, meters, walkSec, tw, decodeLine, isRide, rides, readSaved, UNREAD, writeJson, shown, distText } from './util.mjs';
+import { e, hm, minsText, meters, walkSec, decodeLine, isRide, rides, readSaved, UNREAD, writeJson, shown, distText } from './util.mjs';
 import { changed } from './underway.mjs';
 import { branchesOf } from './branch.mjs';
 

@@ -7,7 +7,7 @@
 // taken for yours). How you're moving (motion, the paces) is still read:
 // navigation's own boarding and the beam on your dot use it.
 
-import { meters, isRide, tw } from './util.mjs';
+import { meters, isRide } from './util.mjs';
 import { finish, walkLeg } from './plan.mjs';
 import { trainKind } from './ui.mjs';
 import { W } from '#kit/lang.mjs';
@@ -15,7 +15,7 @@ import { W } from '#kit/lang.mjs';
 const MIN = 60_000;
 // The fixes looked at: the last two and a half minutes.
 const SPAN_MS = 150_000;
-// A train's pace (m/s): 20 km/h on average (北月港 → 月港 is 22 as the crow
+// A train's pace (m/s): 20 km/h on average (北新竹 → 新竹 is 22 as the crow
 // flies), or 45 between two fixes.
 const TRAIN_MS = { avg: 5.5, top: 12.5 };
 // A bus's: faster than a YouBike goes (a 電輔車 stops helping at 25 km/h) between two fixes.
