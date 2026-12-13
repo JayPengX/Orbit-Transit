@@ -25,7 +25,7 @@ import { liveTimes, officialLeg } from './live.mjs';
 import { stationEta, bikesAround, etaAround } from './near.mjs';
 import { nearBikes as nearBikeCards } from './near-ui.mjs';
 import { underWay } from './underway.mjs';
-import { keepBranches } from './branch.mjs';
+import { keepBranches, branchWay } from './branch.mjs';
 import { ownWayNow, startNav, pickedPlan, navigating, canNav, NAV_LEAD, savedNav, keepNav, stopNav, forgetNav, mapsLink, mapsName, GOOGLE_ID, busPath, trainStops, navNow, setNavMin, navStopAt, navChangeOff, wayText, stageView, navRetarget, navRest, navStops, navPickTimes, navCatchUp, navCanPick, navBranches, navBranch, navBest, navLater, lateShown, nextStretch, navDot } from './nav.mjs';
 import { fastest } from './trouble.mjs';
 import { setNavPush, setBikePush, notifyLocal } from './alerts.mjs';
@@ -3274,34 +3274,43 @@ function navMore() {
 }
 
 // 換條分支 (Jay 11-26): the trip's other ways that part from this one ahead
-// of you, each said by where it parts and what it takes from there, with when
-// it gets you there against now; one tapped, navigation goes on along it.
+// of you, with when each gets you there against now; one tapped, navigation
+// goes on along it. Grouped under where they part (Jay 12-14: every row said
+// 到 綠41公園 後改走 and the ways wrapped to two lines, hard to read): each row
+// is the way itself, short (台鐵 twice in a row is one 台鐵 with a change),
+// a walk in place of a YouBike said as 走路 (branch.mjs branchWay, onFoot).
+const branchGlyph = b => {
+  const l = b.legs.slice(b.kind === 'off' ? b.n + 1 : b.n).find(x => isRide(x) || x.mode === 'bike' || x.foot) || { mode: 'walk' };
+  const mode = isRide(l) ? (COLOR[l.mode] ? l.mode : 'bus') : l.mode;
+  return tile(mode === 'tra' || mode === 'hsr' || mode === 'metro' || mode === 'bus' || mode === 'bike' || mode === 'walk' ? mode : 'rail', COLOR[mode] || COLOR.tra, 'sm');
+};
 function branchSheet() {
   const n = navNow();
   const list = navBranches();
   if (!n || !list.length) return;
   const arr = n.plan.arr;
-  const tail = b => b.legs.slice(b.kind === 'off' ? b.n + 1 : b.n).map(l => (isRide(l) ? rideNameShort(l) : l.mode === 'bike' ? 'YouBike' : '')).filter(Boolean);
-  const rows = list
-    .map((b, k) => {
-      const t = tail(b);
-      const title = b.kind === 'off' ? W(`在 ${b.at} 下車`, `Off at ${b.at}`) : W(`到 ${b.at} 後改走`, `From ${b.at}, another way`);
-      const then = t.length ? t.join(' → ') : W('走路', 'Walk');
-      const diff = Math.round((b.arr - arr) / 60_000);
-      const vs = diff === 0 ? W('一樣時間', 'Same time') : diff < 0 ? W(`早 ${-diff} 分`, `${-diff} min sooner`) : W(`晚 ${diff} 分`, `${diff} min later`);
-      return `<button class="q-ritem chevron" type="button" data-b="${k}">${tile('route', diff < 0 ? COLOR.bus : COLOR.tra, 'sm')}<span class="q-ritem-text"><span class="q-ritem-title">${e(title)}</span><small>${e(`${then}・${hm(b.arr)} 到`)}</small></span><span class="q-ritem-value${diff < 0 ? ' ot-sooner' : ''}">${e(vs)}</span></button>`;
-    })
-    .join('');
-  const d = sheet(`${sheetHead(W('換條分支', 'Switch branch'), W(`現在這條 ${hm(arr)} 到，走過的部分一樣`, `This way gets there ${hm(arr)}; the part behind you is the same`))}<div class="q-rowcard ot-nav-menu">${rows}</div>`);
+  const row = (b, k) => {
+    const diff = Math.round((b.arr - arr) / 60_000);
+    const vs = diff === 0 ? W('一樣時間', 'Same time') : diff < 0 ? W(`早 ${-diff} 分`, `${-diff} min sooner`) : W(`晚 ${diff} 分`, `${diff} min later`);
+    return `<button class="q-ritem chevron" type="button" data-b="${k}">${branchGlyph(b)}<span class="q-ritem-text"><span class="q-ritem-title ot-branch-way">${e(branchWay(b))}</span><small>${e(W(`${hm(b.arr)} 到`, `Arrive ${hm(b.arr)}`))}</small></span><span class="q-ritem-value${diff < 0 ? ' ot-sooner' : ''}">${e(vs)}</span></button>`;
+  };
+  // (Where they part, in the order the soonest of each gets there.)
+  const groups = new Map();
+  list.forEach((b, k) => {
+    const key = `${b.kind}|${b.at}`;
+    if (!groups.has(key)) groups.set(key, { head: b.kind === 'here' ? W('從這裡', 'From here') : b.kind === 'off' ? W(`改在 ${b.at} 下車`, `Off at ${b.at} instead`) : W(`到 ${b.at} 後`, `From ${b.at}`), rows: [] });
+    groups.get(key).rows.push(row(b, k));
+  });
+  const body = [...groups.values()].map(g => `<section class="q-section ot-branch"><div class="q-section-head q-list-head"><h2>${e(g.head)}</h2></div><div class="q-rowcard ot-nav-menu">${g.rows.join('')}</div></section>`).join('');
+  const d = sheet(`${sheetHead(W('換條分支', 'Switch branch'), W(`現在這條 ${hm(arr)} 到，走過的部分一樣`, `This way gets there ${hm(arr)}; the part behind you is the same`))}${body}`);
   d.addEventListener('click', ev => {
     const k = ev.target.closest('[data-b]')?.dataset.b;
     if (k == null) return;
     d.shut();
     const b = list[Number(k)];
-    if (navBranch(b)) ctx.status(b.kind === 'off' ? W(`改在 ${b.at} 下車`, `Getting off at ${b.at} instead`) : W(`到 ${b.at} 後改走這條`, `From ${b.at}, this way instead`));
+    if (navBranch(b)) ctx.status(b.kind === 'here' ? W(`改成${branchWay(b)}`, `Now: ${branchWay(b)}`) : b.kind === 'off' ? W(`改在 ${b.at} 下車`, `Getting off at ${b.at} instead`) : W(`到 ${b.at} 後改走這條`, `From ${b.at}, this way instead`));
   });
 }
-const rideNameShort = l => (l.mode === 'tra' ? W('台鐵', 'TRA') : l.mode === 'hsr' ? W('高鐵', 'HSR') : `${l.short || l.name || ''}`.trim() || W('公車', 'Bus'));
 
 // 編輯行程, navigating: the places still to go (where you're heading first,
 // then the rest) as one card of numbered rows, each changed with a tap or

@@ -2701,7 +2701,7 @@ export function navRest(rest = [], after = null) {
 
 // 換條分支: the trip's ways that part from this one at a step you're not yet
 // past (branch.mjs). → the branches open now.
-export const navBranches = (now = Date.now()) => (nav ? branchesOf(nav.plan, nav.i, now) : []);
+export const navBranches = (now = Date.now()) => (nav ? branchesOf(nav.plan, nav.i, now, { pos: nav.pos, phase: nav.phase }) : []);
 // One taken: the steps from where it parts are its own (a ride you're on
 // keeps going, off at its stop instead); the way left is a branch in turn.
 export function navBranch(b) {
@@ -2728,6 +2728,17 @@ export function navBranch(b) {
     s.alerted = -1;
     s.plan.branches = [...keep, was];
     navRest(legs.slice(b.n + 1), b.n);
+  } else if (b.kind === 'here') {
+    // (From the step you're on, from you: the step itself is the new way's; the one left is offered
+    // back from here too.)
+    s.plan.branches = [...keep, { ...was, here: true }];
+    s.plan.legs = [...s.plan.legs.slice(0, b.n), ...legs.slice(b.n)];
+    s.plan.arr = b.arr;
+    s.plan.dur = Math.round((s.plan.arr - s.plan.dep) / 1000);
+    s.gen++;
+    for (const m of [s.ride, s.info, s.liveAt]) for (const key of [...m.keys()]) if (key >= b.n) m.delete(key);
+    s.alerted = -1;
+    s.go(b.n, 'before');
   } else {
     if (b.n < 1) return false;
     s.plan.branches = [...keep, was];
