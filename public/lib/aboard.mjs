@@ -7,7 +7,7 @@
 // taken for yours). How you're moving (motion, the paces) is still read:
 // navigation's own boarding and the beam on your dot use it.
 
-import { meters, isRide, tw } from './util.mjs';
+import { meters, isRide } from './util.mjs';
 import { finish, walkLeg } from './plan.mjs';
 import { trainKind } from './ui.mjs';
 import { W } from '#kit/lang.mjs';
