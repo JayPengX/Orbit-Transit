@@ -52,4 +52,10 @@ test('台鐵 rides get the booking: by the timetable, by the name, and on 查時
   const dep = Date.now() + 3_600_000;
   assert.equal(canBook({ mode: 'tra', dep, short: '區間 1231' }), true);
   assert.match(bookHtml({ mode: 'tra', dep, short: '區間 1231' }), /&#34;no&#34;:&#34;1231&#34;/);
+  // 查時刻's train (12-14: its button was still kept to 高鐵's trains alone).
+  const { trainBookHtml } = await import('../public/lib/book.mjs');
+  const ride = { from: '新竹', to: '臺北', dep };
+  assert.match(trainBookHtml({ sys: 'tra', no: '134' }, ride, 'ot-pin-train'), /&#34;sys&#34;:&#34;tra&#34;.*&#34;no&#34;:&#34;134&#34;/);
+  assert.match(trainBookHtml({ sys: 'hsr', no: '670' }, ride, 'ot-pin-train'), /&#34;sys&#34;:&#34;hsr&#34;/);
+  assert.equal(trainBookHtml({ sys: 'tra', no: '134' }, { ...ride, dep: Date.now() - 600_000 }), '', 'gone');
 });

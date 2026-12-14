@@ -21,6 +21,12 @@ const RAIL = { hsr: { name: W('高鐵', 'THSR'), app: 'T Express', site: W('高�
 // Its button: a quiet pill beside the ride (the step's own, as 地圖 beside a walk).
 export const bookHtml = (l, cls = 'ot-step-gm') => `<span class="${cls}" role="button" data-book="${e(JSON.stringify(bookOf(l)))}">${icon('ticket')}${l.mode === 'tra' ? W('台鐵訂票', 'Book on TRA') : W('高鐵訂票', 'Book on THSR')}</span>`;
 
+// 查時刻's train ({ sys, no }) on its ride ({ from, to, dep }): its button, 高鐵's or 台鐵's, else ''.
+export const trainBookHtml = (t, ride, cls) => {
+  const l = { mode: t?.sys, ...ride, train: t };
+  return canBook(l) ? bookHtml(l, cls) : '';
+};
+
 // A station's 高鐵 name: its own (by name), else the 高鐵 station within 1 km of where it is.
 async function hsrName(pt) {
   if (typeof pt === 'string') return pt;
