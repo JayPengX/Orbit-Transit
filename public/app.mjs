@@ -18,6 +18,7 @@ import { useSession, config, townships, getPosition } from './lib/api.mjs';
 import { emptyData, encodeData, decodeData, mergeData } from './lib/store.mjs';
 import { cityAt } from './lib/city.mjs';
 import { warmRail } from './lib/raildata.mjs';
+import { checkBooking } from './lib/book.mjs';
 import { setHome, onNotices } from './lib/service.mjs';
 import { startAlerts } from './lib/alerts.mjs';
 import { savedNav, useMapsApp } from './lib/nav.mjs';
@@ -287,6 +288,8 @@ async function boot() {
   $('loading').hidden = true;
   // (查時刻's code once the opening's tab is up: a tap on it opens at once.)
   setTimeout(() => timesCode().catch(() => {}), 1500);
+  // (Whether 高鐵訂票 and 台鐵訂票 work with Orbit's TDX key now: their buttons follow, lib/book.mjs.)
+  checkBooking();
   ctx.locate();
   startAlerts(t => ctx.status(t), {
     schedule: items => schedulePush(q, items),

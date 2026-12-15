@@ -59,3 +59,40 @@ test('台鐵 rides get the booking: by the timetable, by the name, and on 查時
   assert.match(trainBookHtml({ sys: 'hsr', no: '670' }, ride, 'ot-pin-train'), /&#34;sys&#34;:&#34;hsr&#34;/);
   assert.equal(trainBookHtml({ sys: 'tra', no: '134' }, { ...ride, dep: Date.now() - 600_000 }), '', 'gone');
 });
+
+// feedback: a new TDX account without 訂票導訂 yet. The buttons go while the proxy
+// says TDX refuses, and come back by themselves the day it allows.
+test('訂票 only where TDX lets Orbit’s key book: closed hides the buttons, open brings them back', async () => {
+  const api = await import('../public/lib/api.mjs');
+  const { canBook, bookHtml, checkBooking, bookOpen } = await import('../public/lib/book.mjs');
+  const dep = Date.now() + 3_600_000;
+  const hsr = { mode: 'hsr', dep, train: { no: '123' } };
+  const tra = { mode: 'tra', dep, train: { no: '1831' } };
+  assert.match(bookHtml(tra), /data-book-sys="tra"/, 'each pill says its railway (hidden at once by transit.css)');
+  const was = globalThis.fetch;
+  const root = { dataset: {} };
+  globalThis.document = { documentElement: root };
+  let say = { hsr: false, tra: false };
+  globalThis.fetch = async url => (new URL(url).searchParams.get('check') === '1' ? answer(say) : new Response('', { status: 503 }));
+  api.useSession({ ensureToken: async () => 'tok' });
+  try {
+    await checkBooking();
+    assert.equal(canBook(hsr), false);
+    assert.equal(canBook(tra), false);
+    assert.equal(root.dataset.bookOff, 'hsr tra');
+    say = { hsr: true, tra: false };
+    await checkBooking();
+    assert.deepEqual([canBook(hsr), canBook(tra), root.dataset.bookOff], [true, false, 'tra']);
+    say = { hsr: true, tra: true };
+    await checkBooking();
+    assert.deepEqual([canBook(hsr), canBook(tra), root.dataset.bookOff], [true, true, undefined], 'both back, nothing to flip');
+    // (No answer: as it was.)
+    globalThis.fetch = async () => new Response('', { status: 503 });
+    await checkBooking();
+    assert.equal(bookOpen('tra'), true);
+  } finally {
+    globalThis.fetch = was;
+    delete globalThis.document;
+    api.useSession(null);
+  }
+});

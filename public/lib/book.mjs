@@ -3,23 +3,51 @@
 // (stations, day, train): the proxy's /transit/book asks TDX's 訂票導訂 for a
 // link (Jay's key: 高鐵's approved 2026-11-10, 臺鐵's 11-26) at the tap, as each
 // lasts a few minutes. Orbit sells nothing: the person books and pays there.
-import { bookLink } from './api.mjs';
+import { bookLink, bookOpenNow } from './api.mjs';
 import { railStations } from './raildata.mjs';
 import { icon, sheet, sheetHead } from './ui.mjs';
 import { tile, COLOR } from './look.mjs';
 import { e, tw, meters, dayLabel } from './util.mjs';
 import { W } from '#kit/lang.mjs';
 
+// Which railways TDX lets Orbit's key book (feedback: a new TDX account without
+// 訂票導訂 yet, "easy back on … or maybe just automatically start working"): the
+// proxy asks TDX (/transit/book?check=1) and this follows, once an opening. A
+// railway that's closed has no button, its pills already drawn hidden at once by
+// `html[data-book-off]` (transit.css); the day TDX allows it they come back by
+// themselves. What it said last is kept for the next opening (open until told).
+const OPEN_KEY = 'ot-book-open';
+let open = { hsr: true, tra: true };
+try {
+  open = { ...open, ...JSON.parse(localStorage.getItem(OPEN_KEY) || '{}') };
+} catch {}
+const showOpen = () => {
+  const off = ['hsr', 'tra'].filter(s => open[s] === false).join(' ');
+  const root = globalThis.document?.documentElement;
+  if (root) off ? (root.dataset.bookOff = off) : delete root.dataset.bookOff;
+};
+showOpen();
+export const bookOpen = sys => open[sys] !== false;
+export async function checkBooking() {
+  const j = await bookOpenNow().catch(() => null);
+  if (typeof j?.hsr !== 'boolean' || typeof j?.tra !== 'boolean') return;
+  open = { hsr: j.hsr, tra: j.tra };
+  try {
+    localStorage.setItem(OPEN_KEY, JSON.stringify(open));
+  } catch {}
+  showOpen();
+}
+
 // A ride that can be booked: 高鐵 or 台鐵 (TDX's 臺鐵訂票導訂, approved 11-26) with its train's number, not left yet.
 // (Its number: the timetable's, else the one its name ends in, Google's 「區間 1231」.)
 const noOf = l => String(l?.train?.no ?? l?.no ?? /(?:^|\s)(\d{1,4})\s*次?$/.exec(String(l?.short || l?.name || ''))?.[1] ?? '');
-export const canBook = l => (l?.mode === 'hsr' || l?.mode === 'tra') && /^\d{1,4}$/.test(noOf(l)) && (l.dep || 0) > Date.now() - 60_000;
+export const canBook = l => (l?.mode === 'hsr' || l?.mode === 'tra') && bookOpen(l.mode) && /^\d{1,4}$/.test(noOf(l)) && (l.dep || 0) > Date.now() - 60_000;
 // (A ride's as its button's data: what openBooking needs.)
 export const bookOf = l => ({ sys: l.mode === 'tra' ? 'tra' : 'hsr', from: l.from, to: l.to, dep: l.dep, no: noOf(l) });
 // Each railway's words: its name, its app's.
 const RAIL = { hsr: { name: W('高鐵', 'THSR'), app: 'T Express', site: W('高鐵網站', 'THSR website') }, tra: { name: W('台鐵', 'TRA'), app: W('台鐵e訂通', 'TRA e-Booking'), site: W('台鐵網站', 'TRA website') } };
 // Its button: a quiet pill beside the ride (the step's own, as 地圖 beside a walk).
-export const bookHtml = (l, cls = 'ot-step-gm') => `<span class="${cls}" role="button" data-book="${e(JSON.stringify(bookOf(l)))}">${icon('ticket')}${l.mode === 'tra' ? W('台鐵訂票', 'Book on TRA') : W('高鐵訂票', 'Book on THSR')}</span>`;
+export const bookHtml = (l, cls = 'ot-step-gm') => `<span class="${cls}" role="button" data-book-sys="${l.mode === 'tra' ? 'tra' : 'hsr'}" data-book="${e(JSON.stringify(bookOf(l)))}">${icon('ticket')}${l.mode === 'tra' ? W('台鐵訂票', 'Book on TRA') : W('高鐵訂票', 'Book on THSR')}</span>`;
 
 // 查時刻's train ({ sys, no }) on its ride ({ from, to, dep }): its button, 高鐵's or 台鐵's, else ''.
 export const trainBookHtml = (t, ride, cls) => {
