@@ -1152,6 +1152,15 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     // (A trip with stops: the time is when you're at the next stop, the one you're
     // heading for now; after it, how long you stay is yours (Jay 2026-11-07:
     // "full trip length should be about when I arrive my first stop so it's more real").
+    // The foreground app can show the actual alighting stop. A previewed
+    // step, a stale position or a finished trip must never supply a countdown.
+    if (inOrbit()) {
+      const leg = plan.legs[at];
+      const stop = atOn && leg.to?.name;
+      window.orbitRide = !state.done && stop && state.i === state.reached && now - state.posAt < STALE_FIX_MS
+        ? { at: state.posAt, end: times.end[at], stop: shown(stop) }
+        : null;
+    }
     const whole = times.eta;
     const minsLeft = Math.max(0, Math.round((whole - now) / 60_000));
     const stopName = plan.later?.length ? stopShort(plan.dest?.name || l.to?.name || '') : '';
@@ -2750,6 +2759,7 @@ export function navBranch(b) {
 
 export function stopNav() {
   if (!nav) return;
+  if (inOrbit()) window.orbitRide = null;
   nav.traceSave?.();
   dropNav();
   nav.push?.([]);
