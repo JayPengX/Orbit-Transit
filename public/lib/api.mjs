@@ -114,6 +114,8 @@ async function get(path, opts = {}) {
 // → { url }, a link that lasts minutes (asked at the tap, never kept): its
 // website's, or with `app`, its T Express app's (ets.thsrc.com.tw).
 export const bookLink = ({ sys = 'hsr', from, to, date, time, no, app = false }) => get(`/transit/book?${new URLSearchParams({ sys, from, to, date, time, no, ...(app ? { app: '1' } : {}) })}`);
+// Whether TDX lets Orbit's key book each railway: { hsr, tra } (the proxy asks TDX, kept half an hour).
+export const bookOpenNow = () => get('/transit/book?check=1');
 
 // ---- TDX through the proxy -----------------------------------------------------------------
 

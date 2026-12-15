@@ -6519,3 +6519,9 @@ html[lang='en'] .ot-sn-tap {
 .ot-branch .q-ritem-title { white-space: normal; text-overflow: clip; font-size: 16px; }
 /* A notice's end, the operator's (look.mjs saidRows). */
 .ot-said-row .ot-said-until { margin-top: 6px; color: var(--q-muted); font-size: 13px; }
+
+/* 訂票 where TDX doesn't let Orbit's key book that railway (lib/book.mjs checkBooking). */
+html[data-book-off~='hsr'] [data-book-sys='hsr'],
+html[data-book-off~='tra'] [data-book-sys='tra'] {
+  display: none !important;
+}
