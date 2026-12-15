@@ -1,5 +1,5 @@
 // Orbit Transit's own switches in the kit's 測試工具 (hidden until unlocked:
-// Orbit Pass › seven taps on 除錯紀錄). Each changes only what's shown or read,
+// Orbit Pass › seven taps on 一般). Each changes only what's shown or read,
 // never what's saved or sent; read where it acts as globalThis.ORBIT_TEST?.flags?.<name>
 // (the page reloads when one changes). The kit's clock, place and network
 // switches work here as everywhere: Transit's clock is every Date, its place
