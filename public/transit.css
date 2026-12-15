@@ -2418,11 +2418,13 @@ html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [da
 .ot-od-stop:last-of-type > button:first-child {
   border-radius: 0 0 14px 14px;
 }
+/* A long address must remain distinguishable from another branch or station. */
 .ot-od button span,
 .ot-od button b {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-block: 4px;
 }
 .ot-od button b {
   font-weight: 600;
