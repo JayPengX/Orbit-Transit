@@ -6575,3 +6575,16 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
   outline: 2px solid var(--q-accent);
   outline-offset: 3px;
 }
+
+.ot-compare-head { padding: 13px 0 2px; }
+.ot-compare-head h3 { margin: 0 0 10px; color: var(--q-label); font: 650 17px/1.3 var(--q-font); }
+.ot-compare-options { display: flex; flex-wrap: wrap; gap: 5px; }
+.ot-compare-options button { min-height: 35px; }
+.ot-compare-options button[aria-pressed="true"] { color: var(--q-label); background: var(--a-tint); box-shadow: inset 0 0 0 1px var(--q-accent); }
+.ot-compare-plans .ot-plan { padding: 15px; border-radius: 22px; }
+.ot-compare-plans .ot-plan-top { align-items: center; }
+.ot-compare-plans .ot-plan-dur { font-size: clamp(21px, 7vw, 31px); line-height: 1.1; }
+.ot-compare-plans .ot-plan-time { display: grid; justify-items: end; gap: 1px; }
+.ot-compare-plans .ot-plan-time strong { font-size: 24px; }
+.ot-compare-meter { height: 4px; border-radius: 8px; overflow: hidden; margin: 10px 0 13px; background: var(--q-fill-3); }
+.ot-compare-meter i { display: block; width: var(--travel-share); height: 100%; border-radius: inherit; background: var(--q-accent); }
