@@ -2418,11 +2418,13 @@ html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [da
 .ot-od-stop:last-of-type > button:first-child {
   border-radius: 0 0 14px 14px;
 }
+/* A long address must remain distinguishable from another branch or station. */
 .ot-od button span,
 .ot-od button b {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-block: 4px;
 }
 .ot-od button b {
   font-weight: 600;
@@ -2593,7 +2595,12 @@ html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [da
   font: 600 22px/26px var(--q-font-rounded);
   font-variant-numeric: tabular-nums;
 }
+.ot-plan-time strong {
+  color: var(--q-label);
+  font-weight: 600;
+}
 .ot-plan-time {
+  margin-inline-start: auto;
   overflow: hidden;
   color: var(--q-label-2);
   font: 500 13.5px/18px var(--q-font);
