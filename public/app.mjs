@@ -267,6 +267,8 @@ async function boot() {
     merge(await session);
     ctx.cfg = (await getCfg()) || { map: { provider: 'nlsc' }, search: 'osm' };
   }
+  // (Whether 高鐵訂票 and 台鐵訂票 work with Orbit's TDX key now: their buttons follow, lib/book.mjs.)
+  checkBooking();
   // A ride being navigated when the app was swiped away: on with it, on the
   // map (or, shrunk to its bar, on the tab you were on).
   const was = savedNav();
@@ -288,8 +290,6 @@ async function boot() {
   $('loading').hidden = true;
   // (查時刻's code once the opening's tab is up: a tap on it opens at once.)
   setTimeout(() => timesCode().catch(() => {}), 1500);
-  // (Whether 高鐵訂票 and 台鐵訂票 work with Orbit's TDX key now: their buttons follow, lib/book.mjs.)
-  checkBooking();
   ctx.locate();
   startAlerts(t => ctx.status(t), {
     schedule: items => schedulePush(q, items),

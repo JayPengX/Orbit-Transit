@@ -6,7 +6,21 @@ import assert from 'node:assert/strict';
 
 const answer = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
+async function allowBooking() {
+  const api = await import('../public/lib/api.mjs');
+  const was = globalThis.fetch;
+  api.useSession({ ensureToken: async () => 'tok' });
+  globalThis.fetch = async () => answer({ hsr: true, tra: true });
+  try {
+    await (await import('../public/lib/book.mjs')).checkBooking();
+  } finally {
+    api.useSession(null);
+    globalThis.fetch = was;
+  }
+}
+
 test('高鐵訂票: only a 高鐵 ride with its number still to come; its app’s link and its website’s, asked together at the tap', async () => {
+  await allowBooking();
   const api = await import('../public/lib/api.mjs');
   const { canBook, bookHtml, bookWays } = await import('../public/lib/book.mjs');
   const dep = Date.now() + 3_600_000;
@@ -48,6 +62,7 @@ test('高鐵訂票: only a 高鐵 ride with its number still to come; its app’
 // Jay 11-29 "where is my 台鐵導訂": 查時刻's trains were all checked as 高鐵's, and a Google plan's
 // 台鐵 ride carries its number only in its name.
 test('台鐵 rides get the booking: by the timetable, by the name, and on 查時刻', async () => {
+  await allowBooking();
   const { canBook, bookHtml } = await import('../public/lib/book.mjs');
   const dep = Date.now() + 3_600_000;
   assert.equal(canBook({ mode: 'tra', dep, short: '區間 1231' }), true);
@@ -81,18 +96,49 @@ test('訂票 only where TDX lets Orbit’s key book: closed hides the buttons, o
     assert.equal(canBook(tra), false);
     assert.equal(root.dataset.bookOff, 'hsr tra');
     say = { hsr: true, tra: false };
-    await checkBooking();
+    const pending = checkBooking();
+    assert.equal(root.dataset.bookOff, 'hsr tra');
+    assert.equal(canBook(hsr), false);
+    const { trainBookHtml, openBooking } = await import('../public/lib/book.mjs');
+    const ride = { dep };
+    assert.match(trainBookHtml({ sys: 'hsr', no: '670' }, ride), /data-book-sys="hsr"/);
+    await pending;
+    assert.equal(trainBookHtml({ sys: 'tra', no: '134' }, ride), '');
+    assert.equal(await openBooking({ sys: 'tra' }), false);
     assert.deepEqual([canBook(hsr), canBook(tra), root.dataset.bookOff], [true, false, 'tra']);
     say = { hsr: true, tra: true };
     await checkBooking();
     assert.deepEqual([canBook(hsr), canBook(tra), root.dataset.bookOff], [true, true, undefined], 'both back, nothing to flip');
-    // (No answer: as it was.)
+    // (No answer closes both.)
     globalThis.fetch = async () => new Response('', { status: 503 });
     await checkBooking();
-    assert.equal(bookOpen('tra'), true);
+    assert.equal(bookOpen('tra'), false);
   } finally {
     globalThis.fetch = was;
     delete globalThis.document;
     api.useSession(null);
   }
+});
+
+test('cold start ignores a previous grant and a failed recheck closes each railway', async t => {
+  const api = await import('../public/lib/api.mjs');
+  const was = globalThis.fetch;
+  const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    globalThis.fetch = was;
+    api.useSession(null);
+    if (storage) Object.defineProperty(globalThis, 'localStorage', storage);
+    else delete globalThis.localStorage;
+  });
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => '{"hsr":true,"tra":true}' } });
+  const { bookOpen, checkBooking } = await import('../public/lib/book.mjs?cold');
+  const both = () => [bookOpen('hsr'), bookOpen('tra')];
+  assert.deepEqual(both(), [false, false]);
+  api.useSession({ ensureToken: async () => 'tok' });
+  globalThis.fetch = async () => answer({ tra: true });
+  await checkBooking();
+  assert.deepEqual(both(), [false, true]);
+  globalThis.fetch = async () => new Response('', { status: 403 });
+  await checkBooking();
+  assert.deepEqual(both(), [false, false]);
 });
