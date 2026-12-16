@@ -6532,3 +6532,18 @@ html[data-book-off~='hsr'] [data-book-sys='hsr'],
 html[data-book-off~='tra'] [data-book-sys='tra'] {
   display: none !important;
 }
+
+/* Adaptive */
+
+.ot-jny .ot-jny-top { font-variant-numeric: tabular-nums; align-items: center; }
+.ot-jny .ot-jny-top > b { font: 700 clamp(20px,5.8vw,27px)/1.16 var(--q-font-rounded); letter-spacing: -.035em; }
+.ot-jny:has(.ot-jny-more:not([hidden])) { background: linear-gradient(155deg,var(--a-tint),var(--q-surface) 32%); box-shadow: var(--a-depth); }
+.ot-jny .ot-jny-more { margin-block-start: 4px; }
+.ot-jny .ot-jny-plan { min-height: 44px; }
+.ot-od { background: var(--q-surface); border-radius: 20px; box-shadow: var(--a-depth); }
+.ot-od .ot-od-x { border-radius: 50%; background-color: var(--a-tint); }
+.ot-nav-top { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion:no-preference) {
+  .ot-jny .ot-jny-more:not([hidden]) { animation: ot-unfold .2s ease-out; }
+  @keyframes ot-unfold { from { opacity: .4; transform: translateY(-4px); } }
+}
