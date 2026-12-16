@@ -6547,3 +6547,14 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
   .ot-jny .ot-jny-more:not([hidden]) { animation: ot-unfold .2s ease-out; }
   @keyframes ot-unfold { from { opacity: .4; transform: translateY(-4px); } }
 }
+
+.ot-plan .ot-plan-top { flex-wrap:wrap; gap:4px 8px; align-items:baseline; }
+.ot-plan .ot-plan-time { display:inline-flex; align-items:baseline; gap:4px; font-size:12px; flex-wrap:wrap; }
+.ot-plan .ot-plan-time strong { font:700 18px/1.2 var(--q-font-rounded); font-variant-numeric:tabular-nums; }
+.ot-plans > .ot-plan { border-radius:18px; box-shadow:inset 0 0 0 1px var(--a-line); }
+.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plans > .ot-plan.on {
+  background:linear-gradient(112deg,var(--a-tint),var(--q-surface));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q-accent) 40%, transparent),var(--a-depth);
+}
+.ot-plan.on .ot-plan-time strong { color:var(--q-accent); }
+.ot-plan.mini .ot-plan-time strong { font-size:15px; }
