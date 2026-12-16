@@ -10,38 +10,33 @@ import { tile, COLOR } from './look.mjs';
 import { e, tw, meters, dayLabel } from './util.mjs';
 import { W } from '#kit/lang.mjs';
 
-// Which railways TDX lets Orbit's key book (Jay 12-15: a new TDX account without
-// 訂票導訂 yet, "easy back on … or maybe just automatically start working"): the
-// proxy asks TDX (/transit/book?check=1) and this follows, once an opening. A
-// railway that's closed has no button, its pills already drawn hidden at once by
-// `html[data-book-off]` (transit.css); the day TDX allows it they come back by
-// themselves. What it said last is kept for the next opening (open until told).
-const OPEN_KEY = 'ot-book-open';
-let open = { hsr: true, tra: true };
-try {
-  open = { ...open, ...JSON.parse(localStorage.getItem(OPEN_KEY) || '{}') };
-} catch {}
+// Only this opening's explicit grants count. Pills drawn during the request
+// stay hidden by transit.css until their own railway is confirmed.
+let open = {};
+let checking = false;
+export const bookOpen = sys => open[sys] === true;
 const showOpen = () => {
-  const off = ['hsr', 'tra'].filter(s => open[s] === false).join(' ');
+  const off = ['hsr', 'tra'].filter(s => !bookOpen(s)).join(' ');
   const root = globalThis.document?.documentElement;
   if (root) off ? (root.dataset.bookOff = off) : delete root.dataset.bookOff;
 };
 showOpen();
-export const bookOpen = sys => open[sys] !== false;
 export async function checkBooking() {
+  if (checking) return;
+  checking = true;
+  open = {};
+  showOpen();
   const j = await bookOpenNow().catch(() => null);
-  if (typeof j?.hsr !== 'boolean' || typeof j?.tra !== 'boolean') return;
-  open = { hsr: j.hsr, tra: j.tra };
-  try {
-    localStorage.setItem(OPEN_KEY, JSON.stringify(open));
-  } catch {}
+  open = { hsr: j?.hsr === true, tra: j?.tra === true };
+  checking = false;
   showOpen();
 }
 
 // A ride that can be booked: 高鐵 or 台鐵 (TDX's 臺鐵訂票導訂, approved 11-26) with its train's number, not left yet.
 // (Its number: the timetable's, else the one its name ends in, Google's 「區間 1231」.)
 const noOf = l => String(l?.train?.no ?? l?.no ?? /(?:^|\s)(\d{1,4})\s*次?$/.exec(String(l?.short || l?.name || ''))?.[1] ?? '');
-export const canBook = l => (l?.mode === 'hsr' || l?.mode === 'tra') && bookOpen(l.mode) && /^\d{1,4}$/.test(noOf(l)) && (l.dep || 0) > Date.now() - 60_000;
+const eligible = l => (l?.mode === 'hsr' || l?.mode === 'tra') && /^\d{1,4}$/.test(noOf(l)) && (l.dep || 0) > Date.now() - 60_000;
+export const canBook = l => eligible(l) && bookOpen(l.mode);
 // (A ride's as its button's data: what openBooking needs.)
 export const bookOf = l => ({ sys: l.mode === 'tra' ? 'tra' : 'hsr', from: l.from, to: l.to, dep: l.dep, no: noOf(l) });
 // Each railway's words: its name, its app's.
@@ -49,10 +44,12 @@ const RAIL = { hsr: { name: W('高鐵', 'THSR'), app: 'T Express', site: W('高�
 // Its button: a quiet pill beside the ride (the step's own, as 地圖 beside a walk).
 export const bookHtml = (l, cls = 'ot-step-gm') => `<span class="${cls}" role="button" data-book-sys="${l.mode === 'tra' ? 'tra' : 'hsr'}" data-book="${e(JSON.stringify(bookOf(l)))}">${icon('ticket')}${l.mode === 'tra' ? W('台鐵訂票', 'Book on TRA') : W('高鐵訂票', 'Book on THSR')}</span>`;
 
+export const rideBookHtml = (l, cls) => eligible(l) && (checking || bookOpen(l.mode)) ? bookHtml(l, cls) : '';
+
 // 查時刻's train ({ sys, no }) on its ride ({ from, to, dep }): its button, 高鐵's or 台鐵's, else ''.
 export const trainBookHtml = (t, ride, cls) => {
   const l = { mode: t?.sys, ...ride, train: t };
-  return canBook(l) ? bookHtml(l, cls) : '';
+  return rideBookHtml(l, cls);
 };
 
 // A station's 高鐵 name: its own (by name), else the 高鐵 station within 1 km of where it is.
@@ -80,6 +77,7 @@ export async function bookWays(trip) {
 // links: the quick view or the Safari app, kit `linkHref`). → true when a
 // way came.
 export async function openBooking({ sys = 'hsr', from, to, dep, no }, say = () => {}) {
+  if (!bookOpen(sys)) return false;
   const { date, hm: time } = tw(dep);
   const r = RAIL[sys] || RAIL.hsr;
   const color = COLOR[sys] || COLOR.hsr;
