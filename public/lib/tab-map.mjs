@@ -994,7 +994,16 @@ function drawCard() {
     const s = c.item;
     html = `${head(s.name || W('載入中…', 'Loading…'), s.sub || '', 'place')}${err}${actions(c)}${aroundHtml(c)}`;
   } else if (c.kind === 'plans') html = plansHtml(c);
+  // Live arrivals can redraw the route options while someone is using the keyboard.
+  const focused = document.activeElement;
+  const planControl = c.kind === 'plans' && box.contains(focused)
+    ? ['data-dep', 'data-plan', 'data-card'].find(attr => focused.hasAttribute(attr))
+    : null;
+  const controlValue = planControl ? focused.getAttribute(planControl) : '';
   box.innerHTML = html;
+  if (planControl) {
+    box.querySelector(`button[${planControl}="${CSS.escape(controlValue)}"]`)?.focus({ preventScroll: true });
+  }
   // A long station name shrinks to its row (never a second row, never cut).
   fitNumbers([...box.querySelectorAll('.ot-bike-name')]);
   fitStrips(box);
@@ -1005,7 +1014,7 @@ function drawCard() {
 }
 
 async function cardClick(ev) {
-  // A step's Google (or Apple) Maps link sits inside its plan's button: it opens the app, never selects the plan.
+  // A step’s map link opens its map app directly.
   const gm = ev.target.closest('[data-maps]');
   if (gm) return void window.open(gm.dataset.maps, '_blank', 'noopener');
   // 高鐵訂票: 高鐵's own booking, the ride filled in (book.mjs).
