@@ -271,6 +271,7 @@ test('雲谷 → 月港 by train, straight through or changing at 青嵐: one ca
   const change = finish({ legs: [{ mode: 'tra', short: '區間 1805', from: st('雲谷'), to: st('青嵐'), dep: T('08:12'), arr: T('08:20'), dur: 480 }, { mode: 'tra', short: '區間 1789', from: st('青嵐'), to: st('月港'), dep: T('08:25'), arr: T('08:45'), dur: 1200 }] });
   assert.equal(pickSig(direct), pickSig(change));
   const html = depChips([change, direct], [0, 1], 0, i => `data-i="${i}"`);
+  assert.match(html, /<button type="button" class="ot-dep on" data-i="0" aria-pressed="true">/);
   assert.match(html, /08:12<small>青嵐轉<\/small>/);
   assert.match(html, /09:12<small>直達<\/small>/);
 });

@@ -177,7 +177,7 @@ export function depChips(plans, idx, on, attrs) {
   }
   idx = idx.filter(i => [...seen.values()].includes(i));
   if (idx.length < 2) return '';
-  return `<div class="ot-plan-deps" role="group" aria-label="${W('選班次', 'Departures')}"><span class="ot-dep-l">${W('下一班', 'Next')}</span>${idx.map(i => `<span class="ot-dep${i === on ? ' on' : ''}" role="button" tabindex="0" ${attrs(i)} aria-pressed="${i === on}">${e(hm(ride(plans[i])?.dep ?? plans[i].dep))}${tag(plans[i]) ? `<small>${e(tag(plans[i]))}</small>` : ''}</span>`).join('')}</div>`;
+  return `<div class="ot-plan-deps" role="group" aria-label="${W('選班次', 'Departures')}"><span class="ot-dep-l">${W('下一班', 'Next')}</span>${idx.map(i => `<button type="button" class="ot-dep${i === on ? ' on' : ''}" ${attrs(i)} aria-pressed="${i === on}">${e(hm(ride(plans[i])?.dep ?? plans[i].dep))}${tag(plans[i]) ? `<small>${e(tag(plans[i]))}</small>` : ''}</button>`).join('')}</div>`;
 }
 
 export function legChips(legs) {
