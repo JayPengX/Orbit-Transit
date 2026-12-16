@@ -687,6 +687,7 @@ html[data-look='native'] .ot-hc-field input::placeholder {
   font: 500 13px/18px var(--q-font);
 }
 .ot-dep {
+  border: 0;
   flex: none;
   padding: 5px 11px;
   border-radius: 999px;
@@ -6558,3 +6559,19 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 }
 .ot-plan.on .ot-plan-time strong { color:var(--q-accent); }
 .ot-plan.mini .ot-plan-time strong { font-size:15px; }
+
+.ot-plan-summary {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.ot-plan-summary:focus-visible {
+  outline: 2px solid var(--q-accent);
+  outline-offset: 3px;
+}
