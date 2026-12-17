@@ -404,8 +404,8 @@ function journeyHtml(j, i, next, day = '') {
   const eyebrow = next ? `<span class="ot-jny-next">${day ? `${e(day)} · ` : ''}${W('下一班', 'Next train')} · <b data-leave="${leaveAt(j)}">${e(leaveText(leaveAt(j)))}</b></span>` : day ? `<span class="ot-jny-next ot-jny-day">${e(day)}</span>` : '';
   return `<button class="ot-jny${i === state.open ? ' on' : ''}${next ? ' next' : ''}" type="button" data-j="${i}" aria-expanded="${i === state.open}">
     ${eyebrow}
-    <span class="ot-jny-top"><b>${e(hm(j.dep))}</b><span class="ot-jny-mid"><small>${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small></span><b>${e(hm(j.arr))}</b></span>
-    <span class="ot-jny-foot${rides.length === 1 ? ' one' : ''}"><span class="ot-jny-legs">${legs}</span>${state_}</span>
+    <span class="ot-jny-top"><span class="ot-jny-times"><b>${e(hm(j.dep))}</b><i aria-hidden="true">→</i><b>${e(hm(j.arr))}</b></span><small class="ot-jny-dur">${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small></span>
+    <span class="ot-jny-foot"><span class="ot-jny-legs">${legs}</span>${state_}</span>
     ${i === state.open ? `<span class="ot-jny-more">${detailHtml(j)}</span>` : ''}
   </button>`;
 }

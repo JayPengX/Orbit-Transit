@@ -4033,10 +4033,9 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   width: 15px;
   height: 15px;
 }
-/* The journeys: a card each. The times either side of a line through the
-   journey's time (each train a stretch in its kind's colour, a dot at each
-   station it calls at, a change a gap); under it the trains as chips and
-   whether they run late. The next train lit, its countdown on top. */
+/* The journeys: a card each. Leave → arrive in big figures on the left, how
+   long on the right; under it the trains as chips and whether they run late.
+   The next train lit, its countdown on top. */
 .ot-jny {
   display: grid;
   gap: 8px;
@@ -4070,30 +4069,34 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   font-variant-numeric: tabular-nums;
 }
 .ot-jny-top {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 10px;
-}
-.ot-jny-top > b {
-  font: 600 22px/28px var(--q-font-rounded);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-.ot-jny-mid {
-  display: grid;
-  gap: 3px;
   min-width: 0;
-  text-align: center;
 }
-/* (How long, in a flat pill between the two times: no line drawn, Jay 12-17.) */
-.ot-jny-mid small {
-  justify-self: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--q-fill-4, rgba(120, 120, 128, 0.12));
+/* (Both times together on the left, read as one: 07:15 → 08:05; how long on the right. Jay 12-17.) */
+.ot-jny-times {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ot-jny-times > b {
+  font: 700 26px/30px var(--q-font-rounded);
+  letter-spacing: -0.03em;
+}
+.ot-jny-times > i {
+  color: var(--q-label-3);
+  font: 600 20px/1 var(--q-font);
+  font-style: normal;
+}
+.ot-jny-dur {
+  flex: none;
   color: var(--q-label-2);
-  font: 600 13px/16px var(--q-font);
+  font: 600 15px/20px var(--q-font);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .ot-jny-foot {
@@ -4127,19 +4130,6 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 .ot-jny-legs.f6 .ot-jny-at,
 .ot-jny-legs.f6 .ot-jny-at + .ot-leg-sep {
   display: none;
-}
-/* One train straight through: its chip in the middle, under the line (Jay 2026-11-04). */
-.ot-jny-foot.one {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-}
-.ot-jny-foot.one .ot-jny-legs {
-  grid-column: 2;
-  max-width: 100%;
-}
-.ot-jny-foot.one .ot-jny-st {
-  grid-column: 3;
-  justify-self: end;
 }
 .ot-jny-st {
   display: inline-flex;
@@ -6509,8 +6499,6 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 
 /* Adaptive */
 
-.ot-jny .ot-jny-top { font-variant-numeric: tabular-nums; align-items: center; }
-.ot-jny .ot-jny-top > b { font: 700 clamp(20px,5.8vw,27px)/1.16 var(--q-font-rounded); letter-spacing: -.035em; }
 .ot-jny:has(.ot-jny-more:not([hidden])) { background: var(--q-surface); }
 .ot-jny .ot-jny-more { margin-block-start: 4px; }
 .ot-jny .ot-jny-plan { min-height: 44px; }

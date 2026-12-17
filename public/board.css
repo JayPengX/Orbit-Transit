@@ -146,28 +146,65 @@ html[data-look='native'] .ob-page .ot-sec {
   margin-top: 22px;
 }
 
-/* A trip as its own card (tab-go tripCard): its row on top, then the way it takes as one line
-   with leave and arrive at its ends and its rides as chips, then the other ways. */
+/* A trip as its own card (tab-go tripCard): its row on top (tile, name, where), then the way
+   it takes in a block of the trip's colour (--trip): when to leave big and counting down, when
+   you're there at the right, its rides as chips under them; then the other ways (Jay 12-17). */
 html[data-look='native'] .ob-trips {
   display: grid;
   gap: 12px;
 }
 html[data-look='native'] .ob-trip-way {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 2px 16px 14px;
+  gap: 10px;
+  width: calc(100% - 24px);
+  margin: 0 12px 12px;
+  padding: 12px 14px 14px;
   border: 0;
-  background: none;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--trip, var(--q-accent)) 18%, var(--q-surface));
   color: var(--q-label);
   text-align: left;
   font: inherit;
   cursor: pointer;
 }
+html[data-look='native'] .ob-trip .ot-strip-what b {
+  font-weight: 700;
+}
+html[data-look='native'] .ob-trip-times {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+html[data-look='native'] .ob-trip-way .ob-when {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--q-label);
+  white-space: nowrap;
+}
+html[data-look='native'] .ob-trip-way .ob-when.live {
+  color: var(--q-good);
+}
+html[data-look='native'] .ob-trip-way .ob-when > b {
+  font: 800 34px/38px var(--q-font-rounded, var(--q-font));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+html[data-look='native'] .ob-trip-way .ob-when .ob-n small {
+  font: 700 17px/1 var(--q-font);
+}
+html[data-look='native'] .ob-trip-way .ob-when > small {
+  overflow: hidden;
+  color: inherit;
+  font: 700 17px/22px var(--q-font);
+  text-overflow: ellipsis;
+}
 html[data-look='native'] .ob-trip-arr {
   display: grid;
+  flex: none;
   justify-items: end;
   gap: 2px;
   font-variant-numeric: tabular-nums;
@@ -178,22 +215,21 @@ html[data-look='native'] .ob-trip-arr > b {
 }
 html[data-look='native'] .ob-trip-arr > b small {
   color: var(--q-label-2);
-  font: 600 13px/1 var(--q-font);
+  font: 600 14px/1 var(--q-font);
 }
 html[data-look='native'] .ob-trip-arr > small {
   color: var(--q-label-2);
-  font: 500 12px/14px var(--q-font);
+  font: 600 13px/16px var(--q-font);
 }
 html[data-look='native'] .ob-ways {
   position: relative;
-  padding: 4px 0 6px 16px;
-  border-top: var(--q-hairline) solid var(--q-sep);
+  padding: 0 0 6px 16px;
 }
 html[data-look='native'] .ob-ways-h {
   display: block;
-  padding: 8px 0 2px;
+  padding: 2px 0 2px;
   color: var(--q-label-2);
-  font: 500 13px/18px var(--q-font);
+  font: 600 13px/18px var(--q-font);
 }
 /* The other ways: a line each, when to leave, its rides as chips, when you're there. */
 html[data-look='native'] .ob-way {
@@ -214,8 +250,8 @@ html[data-look='native'] .ob-way + .ob-way {
   border-top: var(--q-hairline) solid var(--q-sep);
 }
 html[data-look='native'] .ob-way-when {
-  min-width: 42px;
-  font: 600 15px/1 var(--q-font);
+  min-width: 46px;
+  font: 700 16px/1 var(--q-font-rounded, var(--q-font));
   font-variant-numeric: tabular-nums;
 }
 html[data-look='native'] .ob-way-when.live {
@@ -246,13 +282,14 @@ html[data-look='native'] .ob-way-arr small {
   font: 400 12px/1 var(--q-font);
 }
 
-/* 我的's trip (tab-me tripCardHtml): its tile, its name and its days in words (in the trip's
-   colour, --trip); then each way a line, from → to in bold, its time big at the right and its
-   word under it; the days whose time differs a quiet pill under that way (Jay 12-17). */
+/* 我的's trip (tab-me tripCardHtml): its tile, its name big and its days a pill in the trip's
+   colour (--trip); under it each way a block tinted with that colour, there and back side by
+   side: which way, the time big with its word, from → to; the days whose time differs a pill
+   at its foot (Jay 12-17: "redesign to step up"). */
 .q-rowcard > .q-ritem.ot-trip {
   display: grid;
-  gap: 4px;
-  padding: 14px 16px 6px;
+  gap: 12px;
+  padding: 14px 14px 14px;
   text-align: left;
 }
 .ot-trip-top {
@@ -262,21 +299,28 @@ html[data-look='native'] .ob-way-arr small {
   min-width: 0;
 }
 .ot-trip-name {
-  display: grid;
+  display: flex;
   flex: 1;
-  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   min-width: 0;
 }
 .ot-trip-name b {
   overflow: hidden;
+  min-width: 0;
   color: var(--q-label);
-  font: 600 17px/22px var(--q-font);
+  font: 800 20px/26px var(--q-font);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ot-trip-when {
-  color: var(--trip, var(--q-label-2));
-  font: 600 14px/18px var(--q-font);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--trip, var(--q-accent)) 22%, transparent);
+  color: color-mix(in oklab, var(--trip, var(--q-accent)) 80%, var(--q-label));
+  font: 700 13px/17px var(--q-font);
+  white-space: nowrap;
 }
 .ot-trip-go {
   flex: none;
@@ -288,80 +332,69 @@ html[data-look='native'] .ob-way-arr small {
 }
 .ot-trip-legs {
   display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
 }
 .ot-tl {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 22px;
-  row-gap: 6px;
-  padding: 14px 0 12px;
-}
-.ot-tl + .ot-tl {
-  border-top: var(--q-hairline) solid var(--q-sep);
-}
-.ot-tl-names {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  grid-column: 1;
-  grid-row: 1 / span 2;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  color: var(--q-label);
-  font: 700 17px/22px var(--q-font);
+  padding: 10px 12px 12px;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--trip, var(--q-accent)) 16%, var(--q-surface));
 }
-.ot-tl-names > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ot-tl-names > span:first-child {
-  flex: none;
-  max-width: 45%;
-}
-.ot-tl-names > .ot-tl-to {
-  flex: none;
-  color: var(--q-label-3);
-  font-weight: 600;
-}
-.ot-tl-names > span:last-child {
-  flex: 0 1 auto;
-  min-width: 0;
+.ot-tl-k {
+  color: color-mix(in oklab, var(--trip, var(--q-accent)) 80%, var(--q-label));
+  font: 700 13px/18px var(--q-font);
 }
 .ot-tl-t {
-  display: grid;
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  justify-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 5px;
   white-space: nowrap;
 }
 .ot-tl-t > b {
   color: var(--q-label);
-  font: 700 26px/30px var(--q-font);
+  font: 800 30px/36px var(--q-font-rounded, var(--q-font));
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
+}
+.ot-tl-t > b.is-word {
+  font-size: 26px;
+  letter-spacing: 0;
 }
 .ot-tl-t > small {
+  color: var(--q-label);
+  font: 700 15px/20px var(--q-font);
+}
+.ot-tl-names {
+  margin-top: 2px;
   color: var(--q-label-2);
-  font: 400 13px/16px var(--q-font);
+  font: 600 14px/19px var(--q-font);
+  overflow-wrap: anywhere;
+}
+.ot-tl-to {
+  color: var(--q-label-3);
 }
 .ot-tl-alts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  grid-column: 1 / -1;
-  margin-top: 2px;
+  gap: 4px;
+  margin-top: 8px;
 }
 .ot-tl-alt {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--q-fill-3);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--q-surface);
   color: var(--q-label-2);
-  font: 400 13px/18px var(--q-font);
+  font: 500 12.5px/17px var(--q-font);
 }
 .ot-tl-alt > b {
   color: var(--q-label);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 

@@ -63,16 +63,17 @@ export function tripCardHtml(t, places) {
   const when = t.date ? dayLabel(t.date) : daysText(t.days);
   const week = when ? `<small class="ot-trip-when">${e(when)}</small>` : '';
   const altDays = a => (en ? a.days.map(x => DAYS_EN[x]).join(', ') : `週${a.days.map(x => DAYS[x]).join('、')}`);
-  // Each way one line, where from → where to, its time big at the right (Jay 12-17: a small grey
-  // 家 over a bold 學校 didn't say which way it went).
-  const leg = (a, b, time, word, k) => {
+  // Each way a block of its own in the trip's colour, there and back side by side (Jay 12-17:
+  // "redesign to step up"): which way, its time big with its word, then where from → where to;
+  // the days whose time differs a pill at its foot.
+  const leg = (a, b, time, word, k, label) => {
     const alts = (t.alt || []).filter(x => x[k]).map(x => `<span class="ot-tl-alt">${e(altDays(x))} <b>${e(x[k])}</b> ${e(word)}</span>`).join('');
-    return `<span class="ot-tl"><span class="ot-tl-names"><span>${e(a.name)}</span><span class="ot-tl-to" aria-label="${W('到', 'to')}">→</span><span>${e(b.name)}</span></span><span class="ot-tl-t">${time ? `<b>${e(time)}</b>` : ''}<small>${e(word)}</small></span>${alts ? `<span class="ot-tl-alts">${alts}</span>` : ''}</span>`;
+    return `<span class="ot-tl"><small class="ot-tl-k">${e(label)}</small><span class="ot-tl-t">${time ? `<b>${e(time)}</b><small>${e(word)}</small>` : `<b class="is-word">${e(word)}</b>`}</span><span class="ot-tl-names">${e(a.name)} <span class="ot-tl-to" aria-label="${W('到', 'to')}">→</span> ${e(b.name)}</span>${alts ? `<span class="ot-tl-alts">${alts}</span>` : ''}</span>`;
   };
   const from = endOf(t.from, places);
   const to = endOf(t.to, places);
-  const go = leg(from, to, t.time, t.time ? (t.by === 'arrive' ? W('抵達', 'arrive') : W('出發', 'leave')) : W('隨時', 'any time'), 'time');
-  const back = t.back || (t.alt || []).some(a => a.back) ? leg(to, from, t.back, W('出發', 'leave'), 'back') : '';
+  const back = t.back || (t.alt || []).some(a => a.back) ? leg(to, from, t.back, W('出發', 'leave'), 'back', W('回程', 'Back')) : '';
+  const go = leg(from, to, t.time, t.time ? (t.by === 'arrive' ? W('抵達', 'arrive') : W('出發', 'leave')) : W('隨時', 'any time'), 'time', back ? W('去程', 'There') : W('單程', 'One way'));
   return `<button class="q-ritem ot-trip" type="button" data-trip="${e(t.id)}" style="--trip:${tint}"><span class="ot-trip-top">${tripTile(t.name || '', places.find(p => meters(p.lat, p.lon, t.to.lat, t.to.lon) < 80), !!t.date)}<span class="ot-trip-name"><b>${e(t.name || to.name)}</b>${week}</span><span class="ot-trip-go" aria-hidden="true">${icon('chevron')}</span></span><span class="ot-trip-legs">${go}${back}</span></button>`;
 }
 const addRow = (act, text) => `<button class="q-ritem q-add" type="button" data-act="${act}"><span class="q-add-i" aria-hidden="true">${icon('plus')}</span><span class="q-ritem-text"><span class="q-ritem-title">${text}</span></span></button>`;
