@@ -6538,7 +6538,7 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 
 .ot-jny .ot-jny-top { font-variant-numeric: tabular-nums; align-items: center; }
 .ot-jny .ot-jny-top > b { font: 700 clamp(20px,5.8vw,27px)/1.16 var(--q-font-rounded); letter-spacing: -.035em; }
-.ot-jny:has(.ot-jny-more:not([hidden])) { background: linear-gradient(155deg,var(--a-tint),var(--q-surface) 32%); box-shadow: var(--a-depth); }
+.ot-jny:has(.ot-jny-more:not([hidden])) { background: var(--q-surface); box-shadow: var(--a-depth); }
 .ot-jny .ot-jny-more { margin-block-start: 4px; }
 .ot-jny .ot-jny-plan { min-height: 44px; }
 .ot-od { background: var(--q-surface); border-radius: 20px; box-shadow: var(--a-depth); }
@@ -6554,7 +6554,7 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 .ot-plan .ot-plan-time strong { font:700 18px/1.2 var(--q-font-rounded); font-variant-numeric:tabular-nums; }
 .ot-plans > .ot-plan { border-radius:18px; box-shadow:inset 0 0 0 1px var(--a-line); }
 .ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plans > .ot-plan.on {
-  background:linear-gradient(112deg,var(--a-tint),var(--q-surface));
+  background:var(--q-surface);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q-accent) 40%, transparent),var(--a-depth);
 }
 .ot-plan.on .ot-plan-time strong { color:var(--q-accent); }
@@ -6588,3 +6588,6 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 .ot-compare-plans .ot-plan-time strong { font-size: 24px; }
 .ot-compare-meter { height: 4px; border-radius: 8px; overflow: hidden; margin: 10px 0 13px; background: var(--q-fill-3); }
 .ot-compare-meter i { display: block; width: var(--travel-share); height: 100%; border-radius: inherit; background: var(--q-accent); }
+
+/* Adaptive: a shortcut still to fill in (家, 公司) is a plain solid tile with its ＋, never a dashed ring. */
+html[data-app] .ot-fav.ghost .q-tile { border: 0; background: var(--q-fill-2); color: var(--t); }
