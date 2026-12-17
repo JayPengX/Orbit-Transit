@@ -6591,3 +6591,10 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 
 /* Adaptive: a shortcut still to fill in (家, 公司) is a plain solid tile with its ＋, never a dashed ring. */
 html[data-app] .ot-fav.ghost .q-tile { border: 0; background: var(--q-fill-2); color: var(--t); }
+/* Adaptive: a trip's way is its two places in words, where it goes bold (no dot, line and pin
+   between them, feedback "abandon the line design or dot"; the place's name was cut to fit them). */
+html[data-app] .ot-tl-route { display: none; }
+html[data-app] .ot-tl-names { display: grid; grid-row: 1 / span 2; gap: 2px; }
+html[data-app] .ot-tl-names > span:first-child { max-width: none; color: var(--q-label-2); font: 600 13px/18px var(--q-font); }
+html[data-app] .ot-tl-names > span:last-child { text-align: left; color: var(--q-label); font: 700 17px/22px var(--q-font); }
+html[data-app] .ot-tl-t > b { font-weight: 700; }
