@@ -138,3 +138,11 @@ A push to `main` tests, stamps versions and deploys to Cloudflare.
 | A TDX path | Orbit-Core's `TDX_RULES` and cache times, the `bus` push check, `scripts/timing.mjs --warm` (asks before and after) |
 | Pack formats | Orbit-Core's `builders/buses.js` |
 | Navigation steps | `ot.nav.v1` resuming, lock-screen notices (`kind: nav`) |
+
+## Adaptive preview
+
+Align arrival times on route choices. When every visible option departs now, use the existing departure control once. Keep individual scheduled departures, ordering and pins.
+
+An expanded route keeps the map summary, departure choices, and navigation and pin buttons as separate keyboard controls.
+
+Adaptive comparison can order alternatives by earliest arrival or least walking. Pinned alternatives keep priority. The duration bars use the same scale for the routes shown.
