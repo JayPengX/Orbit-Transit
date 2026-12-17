@@ -1292,94 +1292,212 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
   margin-top: 12px;
 }
 
-/* 常用: round tiles in a row to scroll, each its colour, its name and how far. */
+/* 常用: solid tiles in a row to scroll, each in its place's colour (--t): its glyph on top,
+   its name bold and how far at the foot, white on the colour (Jay 12-17: round tiles read as
+   Apple Maps). One still to set a tinted tile, ＋ a quiet one. */
 .ot-favs {
-  --q-rail-w: 76px;
-  gap: 6px;
+  --q-rail-w: 104px;
+  gap: 8px;
   padding-top: 4px;
 }
 .ot-fav {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
-  padding: 0;
+  min-height: 104px;
+  box-sizing: border-box;
+  padding: 12px;
   border: 0;
-  background: none;
-  color: var(--q-label);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--t, var(--q-accent)) 86%, #000);
+  color: #fff;
   font: inherit;
+  text-align: left;
   -webkit-tap-highlight-color: transparent;
 }
+.ot-fav:active {
+  transform: scale(0.96);
+}
 .ot-fav .q-tile {
-  width: 60px;
-  height: 60px;
-  margin-bottom: 4px;
-  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
 }
 .ot-fav .q-tile svg {
   width: 28px;
   height: 28px;
 }
-.ot-fav:active .q-tile,
-.ot-fav:active .ot-fav-plus {
-  transform: scale(0.94);
-}
 .ot-fav b {
+  display: block;
   max-width: 100%;
-  font: 600 13px/17px var(--q-font);
-  overflow-wrap: anywhere;
-  text-align: center;
-}
-.ot-fav small {
-  color: var(--q-label-2);
-  font: 500 11.5px/14px var(--q-font);
+  margin-top: auto;
+  overflow: hidden;
+  font: 800 16px/20px var(--q-font);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ot-fav.ghost .q-tile {
-  position: relative;
-  box-sizing: border-box;
-  border: 1.5px dashed color-mix(in srgb, var(--t) 55%, transparent);
-  background: color-mix(in srgb, var(--t) 8%, transparent);
-  color: color-mix(in srgb, var(--t) 70%, var(--q-label-3));
-  box-shadow: none;
+.ot-fav small {
+  margin-top: -6px;
+  color: rgba(255, 255, 255, 0.82);
+  font: 600 12.5px/16px var(--q-font);
+  white-space: nowrap;
 }
-/* The ＋ badge on its corner: this one waits to be filled in. */
-.ot-fav.ghost .q-tile::after {
-  content: '';
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: linear-gradient(#fff, #fff) center / 10px 2px no-repeat, linear-gradient(#fff, #fff) center / 2px 10px no-repeat, var(--q-accent);
-  box-shadow: 0 0 0 2.5px var(--q-sheet);
-}
-.ot-fav.ghost b {
+/* (家 not set yet: its tile tinted, waiting for a tap.) */
+.ot-fav.ghost {
+  background: color-mix(in oklab, var(--t) 20%, var(--q-surface));
   color: var(--q-label);
 }
+.ot-fav.ghost .q-tile {
+  color: var(--t);
+}
 .ot-fav.ghost small {
-  color: var(--q-label-2);
-  font-weight: 600;
+  color: var(--t);
+  font-weight: 700;
+}
+.ot-fav.add {
+  background: var(--q-fill-3);
+  color: var(--q-label);
 }
 .ot-fav-plus {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
-  margin-bottom: 4px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--q-accent) 14%, transparent);
+  width: 30px;
+  height: 30px;
   color: var(--q-accent);
 }
 .ot-fav-plus .ot-i {
-  width: 26px;
-  height: 26px;
-  stroke-width: 2.2;
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.4;
 }
-.ot-fav.add b {
-  color: var(--q-label);
+
+/* 建議's first: a solid block in its own colour (--sg), white over it (home.mjs hero). */
+.ot-sgx {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px 16px;
+  border: 0;
+  border-radius: var(--q-r-card, 22px);
+  background: color-mix(in oklab, var(--sg) 74%, #000);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.ot-sgx-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+html[data-look] .ot-sgx-top > .q-tile:not(.ot-logo) {
+  flex: none;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: none;
+  color: #fff;
+}
+.ot-sgx-what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ot-sgx-what small {
+  color: rgba(255, 255, 255, 0.8);
+  font: 600 13px/18px var(--q-font);
+}
+.ot-sgx-what b {
+  overflow: hidden;
+  font: 700 17px/22px var(--q-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ot-sgx-live {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font: 700 12px/16px var(--q-font);
+}
+.ot-sgx-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+html[data-look][data-look] .ot-sgx .ot-count,
+html[data-look][data-look] .ot-sgx .q-focus-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: #fff;
+  font: 800 44px/48px var(--q-font-rounded, var(--q-font));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+html[data-look][data-look] .ot-sgx .ot-count small {
+  color: #fff;
+  font: 700 20px/1 var(--q-font);
+  letter-spacing: 0;
+}
+.ot-sgx-facts {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 2px;
+  color: rgba(255, 255, 255, 0.86);
+  font: 600 14px/19px var(--q-font);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ot-sgx-sub {
+  color: rgba(255, 255, 255, 0.86);
+  font: 500 14px/19px var(--q-font);
+}
+/* (A YouBike station: its three counts across the block, how far over them.) */
+.ot-sgx.is-stack .ot-sgx-main {
+  flex-direction: column-reverse;
+  align-items: stretch;
+}
+.ot-sgx.is-stack .ot-sgx-facts {
+  justify-items: start;
+}
+.ot-sgx .ot-bstats {
+  color: #fff;
+}
+.ot-sgx .ot-bstat small {
+  color: rgba(255, 255, 255, 0.8);
+}
+/* (Its legs: white chips with the line's colour as ink, walking plain white.) */
+.ot-sgx .ot-leg:not(.walk) {
+  background: #fff;
+  color: color-mix(in oklab, var(--c, var(--sg)) 80%, #000);
+}
+.ot-sgx .ot-leg.bike {
+  color: var(--ot-ink-amber);
+}
+.ot-sgx .ot-leg.bike b {
+  color: #1c1c1e;
+}
+.ot-sgx .ot-leg.walk,
+.ot-sgx .ot-leg-sep {
+  color: rgba(255, 255, 255, 0.86);
+}
+.ot-shelf > * + .ot-sgx {
+  margin-top: 0;
+}
+.ot-sugs > .ot-sgx + .q-rowcard {
+  margin-top: 12px;
 }
 
 /* 建議: the best one a big card, the rest rows with their numbers. */
@@ -6551,7 +6669,6 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 .ot-compare-meter i { display: block; width: var(--travel-share); height: 100%; border-radius: inherit; background: var(--q-accent); }
 
 /* Adaptive: a shortcut still to fill in (家, 公司) is a plain solid tile with its ＋, never a dashed ring. */
-html[data-app] .ot-fav.ghost .q-tile { border: 0; background: var(--q-fill-2); color: var(--t); }
 /* Adaptive: a trip's way is its two places in words, where it goes bold (no dot, line and pin
    between them, Jay 12-17 "abandon the line design or dot"; the place's name was cut to fit them). */
 
