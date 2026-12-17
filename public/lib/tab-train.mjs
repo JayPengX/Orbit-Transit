@@ -76,9 +76,9 @@ function asked() {
   if (state.mode !== 'all' && [state.from, state.to].some(s => s && s.sys !== state.mode)) state.mode = 'all';
 }
 // 台鐵 or 高鐵 picked with a station of the other picked: its own station
-// there (楓林 ↔ 高鐵月港, 臺中 → 高鐵台中); none (花蓮 on 高鐵): left to pick, said.
+// there (六家 ↔ 高鐵新竹, 臺中 → 高鐵台中); none (花蓮 on 高鐵): left to pick, said.
 // The pair as you picked it, before a mode moved it: back on a mode it fits, it
-// comes back (月港 → 星河, 高鐵, then 台鐵 again, was 楓林 → nothing; 2026-11-12).
+// comes back (新竹 → 竹北, 高鐵, then 台鐵 again, was 六家 → nothing; 2026-11-12).
 let picked = null;
 const fits = (pair, mode) => mode === 'all' || pair.every(s => !s || s.sys === mode);
 async function fitMode() {
@@ -100,7 +100,7 @@ async function fitMode() {
     state[which] = fitStation(st, state.mode, list);
     if (!state[which]) lost.push(stationLabel(st));
   }
-  // (Both ends the same station now, 楓林 and 月港 on 高鐵: the far end left to pick.)
+  // (Both ends the same station now, 六家 and 新竹 on 高鐵: the far end left to pick.)
   if (state.from && state.to && state.from.sys === state.to.sys && state.from.id === state.to.id) state.to = null;
   state.moved = [state.from, state.to];
   if (lost.length) ctx.status(state.mode === 'hsr' ? W(`${lost.join('、')}附近沒有高鐵`, `No HSR near ${lost.join(', ')}`) : W(`${lost.join('、')}沒有台鐵`, `No TRA at ${lost.join(', ')}`));
@@ -404,8 +404,8 @@ function journeyHtml(j, i, next, day = '') {
   const eyebrow = next ? `<span class="ot-jny-next">${day ? `${e(day)} · ` : ''}${W('下一班', 'Next train')} · <b data-leave="${leaveAt(j)}">${e(leaveText(leaveAt(j)))}</b></span>` : day ? `<span class="ot-jny-next ot-jny-day">${e(day)}</span>` : '';
   return `<button class="ot-jny${i === state.open ? ' on' : ''}${next ? ' next' : ''}" type="button" data-j="${i}" aria-expanded="${i === state.open}">
     ${eyebrow}
-    <span class="ot-jny-top"><b>${e(hm(j.dep))}</b><span class="ot-jny-mid"><small>${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small></span><b>${e(hm(j.arr))}</b></span>
-    <span class="ot-jny-foot${rides.length === 1 ? ' one' : ''}"><span class="ot-jny-legs">${legs}</span>${state_}</span>
+    <span class="ot-jny-top"><span class="ot-jny-times"><b>${e(hm(j.dep))}</b><i aria-hidden="true">→</i><b>${e(hm(j.arr))}</b></span><small class="ot-jny-dur">${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small></span>
+    <span class="ot-jny-foot"><span class="ot-jny-legs">${legs}</span>${state_}</span>
     ${i === state.open ? `<span class="ot-jny-more">${detailHtml(j)}</span>` : ''}
   </button>`;
 }
@@ -478,7 +478,7 @@ async function search({ again = false } = {}) {
     const use = state.mode === 'tra' ? x => x.sys === 'tra' : state.mode === 'hsr' ? x => x.sys === 'hsr' : () => true;
     const fromKey = `${state.from.sys}:${state.from.id}`;
     const toKey = `${state.to.sys}:${state.to.id}`;
-    // (A station beside the other railway, 楓林 and 高鐵月港, is reached on foot:
+    // (A station beside the other railway, 六家 and 高鐵新竹, is reached on foot:
     // the walks are in the network.)
     const starts = [{ key: fromKey, at: Math.max(t, now - 60_000) }];
     const ends = [{ key: toKey, extra: 0 }];
