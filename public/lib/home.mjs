@@ -1,9 +1,10 @@
 // The shelves of 地圖's sheet (Maps' home): few calm shelves, big pictures,
 // what the app already knows put first.
 //
-//   常用  round tiles: 家, 公司, 學校 and your pins, and one to add; a tap plans a trip there
+//   常用  solid tiles each in its place's colour: 家, 公司, 學校 and your pins, and one to
+//         add; a tap plans a trip there (feedback: "too like Apple Maps", its round tiles gone)
 //   建議  the best one to three things to do now (suggest.mjs ranks them): the
-//         first a big card, the rest rows; each opens what it already opens
+//         first a solid block in its colour, the rest rows; each opens what it already opens
 //   最近  where you looked lately, each one forgettable
 //   附近  the next buses at the stops around you, the YouBike stations
 //
@@ -19,7 +20,7 @@ import { stopsEta, etaFor } from './bus.mjs';
 import { nearBusRows, nearBikes, inTime } from './near-ui.mjs';
 import { nearStops, keptNear, keepNear, nearMoved, fitStrips } from './bus-ui.mjs';
 import { stationLabel, icon, legChips, fitLegs } from './ui.mjs';
-import { COLOR, tile, tripTile, bikeTile, bikeStats, countHtml, tick, focus } from './look.mjs';
+import { COLOR, PLACE_COLOR, tile, tripTile, tripIconKey, bikeTile, bikeStats, countHtml, tick, tag } from './look.mjs';
 import { tripKey } from './store.mjs';
 import { e, hm, distText, meters, shown } from './util.mjs';
 
@@ -35,8 +36,9 @@ const FRESH_MS = 20_000;
 
 // 常用's tiles: the places in the order set in 我的 (feedback: it put 家, 公司, 學校 first
 // whatever that order was, so dragging there seemed to do nothing).
+const placeColor = kind => PLACE_COLOR[kind] || COLOR.place;
 export const favTiles = (places, here) =>
-  places.map(p => `<button class="ot-fav" type="button" data-fav="${e(p.id)}">${placeTile(p.icon)}<b>${e(shown(p.name))}</b>${here ? `<small>${e(near(meters(here.lat, here.lon, p.lat, p.lon)))}</small>` : ''}</button>`).join('');
+  places.map(p => `<button class="ot-fav" type="button" data-fav="${e(p.id)}" style="--t:${placeColor(p.icon)}">${placeTile(p.icon)}<b>${e(shown(p.name))}</b>${here ? `<small>${e(near(meters(here.lat, here.lon, p.lat, p.lon)))}</small>` : ''}</button>`).join('');
 
 // A shelf's head (the kit's).
 const head = (title, { more = '', moreTap = '', ai = false } = {}) => kitUI.sectionHeadHtml(title, { more, moreTap, ai });
@@ -58,7 +60,7 @@ export function createHome(box, ctx, act) {
     const tiles = [favTiles(ctx.data.places, here)];
     // 家 not set yet: its tile waits, to be filled in with a tap. (Never an empty 公司: not everyone
     // has one (feedback); 公司 or 學校 is added with ＋ by whoever goes there.)
-    const ghosts = ['home'].filter(k => !ctx.data.places.some(p => p.icon === k)).map(k => `<button class="ot-fav ghost" type="button" data-fav-add="${k}">${placeTile(k)}<b>${e(PLACE_WORD[k])}</b><small>${W('加入', 'Add')}</small></button>`);
+    const ghosts = ['home'].filter(k => !ctx.data.places.some(p => p.icon === k)).map(k => `<button class="ot-fav ghost" type="button" data-fav-add="${k}" style="--t:${placeColor(k)}">${placeTile(k)}<b>${e(PLACE_WORD[k])}</b><small>${W('加入', 'Add')}</small></button>`);
     const add = `<button class="ot-fav add" type="button" data-fav-add="" aria-label="${W('釘選地點', 'Pin a place')}"><span class="ot-fav-plus">${icon('plus')}</span><b>${W('新增', 'New')}</b></button>`;
     return `<section class="ot-shelf">${head(W('常用', 'Favorites'))}<div class="q-rail ot-favs">${[...tiles, ...ghosts, add].join('')}</div></section>`;
   };
@@ -106,7 +108,8 @@ export function createHome(box, ctx, act) {
         at: x.leaveAt,
         facts: [x.arriveBy ? W(`${hm(x.arriveBy)} 前到`, `Arrive by ${hm(x.arriveBy)}`) : W(`${hm(x.leaveAt)} 出發`, `Leave ${hm(x.leaveAt)}`), p ? W(`${hm(p.arr)} 到`, `Arrive ${hm(p.arr)}`) : ''],
         body: p ? `<span class="ot-legs ot-hc-legs">${legChips(p.legs)}</span>` : '',
-        tile: tripTile(x.w?.rev ? '' : x.label, ctx.data.places.find(q => x.to && meters(q.lat, q.lon, x.to.lat, x.to.lon) < 80), x.dated)
+        tile: tripTile(x.w?.rev ? '' : x.label, ctx.data.places.find(q => x.to && meters(q.lat, q.lon, x.to.lat, x.to.lon) < 80), x.dated),
+        color: PLACE_COLOR[tripIconKey(x.w?.rev ? '' : x.label, ctx.data.places.find(q => x.to && meters(q.lat, q.lon, x.to.lat, x.to.lon) < 80), x.dated)] || COLOR.route
       };
     }
     if (x.kind === 'bus')
@@ -120,7 +123,8 @@ export function createHome(box, ctx, act) {
         live: true,
         facts: [x.d != null ? distText(x.d) : ''],
         warn: x.last ? W('末班車', 'Last bus') : '',
-        tile: tile('bus', COLOR.bus)
+        tile: tile('bus', COLOR.bus),
+        color: COLOR.bus
       };
     if (x.kind === 'train')
       return {
@@ -130,7 +134,8 @@ export function createHome(box, ctx, act) {
         at: x.dep,
         facts: [`${hm(x.dep)}${x.arr ? ` → ${hm(x.arr)}` : ''}`, x.label],
         warn: x.delay ? W(`晚 ${x.delay} 分`, `${x.delay} min late`) : '',
-        tile: tile(x.hsr ? 'hsr' : 'tra', x.hsr ? COLOR.hsr : COLOR.tra)
+        tile: tile(x.hsr ? 'hsr' : 'tra', x.hsr ? COLOR.hsr : COLOR.tra),
+        color: x.hsr ? COLOR.hsr : COLOR.tra
       };
     if (x.kind === 'bike') {
       const n = (x.bikes || 0) + (x.ebike || 0);
@@ -141,7 +146,8 @@ export function createHome(box, ctx, act) {
         big: bikeStats(x),
         num: n,
         facts: [x.d != null ? distText(x.d) : ''],
-        tile: bikeTile()
+        tile: bikeTile(),
+        color: COLOR.bike
       };
     }
     if (x.kind === 'usual') {
@@ -152,7 +158,8 @@ export function createHome(box, ctx, act) {
         title: x.place.name || W('地圖上的位置', 'Spot on the map'),
         ...(d != null ? { big: `<strong class="q-focus-value ot-count">${e(distText(d))}</strong>`, numText: distText(d) } : {}),
         facts: [d != null ? W('從目前位置', 'From here') : ''],
-        tile: tile('route', COLOR.route)
+        tile: tile('route', COLOR.route),
+        color: COLOR.route
       };
     }
     // 回家, or a working day's 去公司 / 去學校 from the places pinned.
@@ -164,8 +171,18 @@ export function createHome(box, ctx, act) {
       big: `<strong class="q-focus-value ot-count">${e(distText(x.d))}</strong>`,
       numText: distText(x.d),
       facts: [W('從目前位置', 'From here')],
-      tile: placeTile(go ? x.place.icon : 'home')
+      tile: placeTile(go ? x.place.icon : 'home'),
+      color: placeColor(go ? x.place.icon : 'home')
     };
+  };
+
+  // The first suggestion: a solid block in its own colour (a trip's place, the bus's green, a
+  // train's kind), white over it. Its tile and what it is on top; the number that matters big,
+  // the facts at its side; then its chips. Orbit's own, not a map app's grey card (feedback).
+  const hero = (x, s, big) => {
+    const facts = s.facts.filter(Boolean).map(f => `<span>${e(f)}</span>`).join('');
+    const stack = x.kind === 'bike';
+    return `<button class="ot-sgx q-press${stack ? ' is-stack' : ''}" type="button" data-sg="${e(x.key)}" style="--sg:${s.color || COLOR.route}"><span class="ot-sgx-top">${s.tile}<span class="ot-sgx-what"><small>${e(s.eyebrow)}</small><b>${e(shown(s.title))}</b></span>${s.live ? `<span class="ot-sgx-live">${W('即時', 'Live')}</span>` : ''}</span>${big || facts ? `<span class="ot-sgx-main">${big}${facts || s.warn ? `<span class="ot-sgx-facts">${facts}${s.warn ? tag(s.warn, 'red') : ''}</span>` : ''}</span>` : ''}${s.sub ? `<small class="ot-sgx-sub">${e(s.sub)}</small>` : ''}${s.body || ''}</button>`;
   };
 
   const sugHtml = list => {
@@ -176,7 +193,7 @@ export function createHome(box, ctx, act) {
     const cards = list.map((x, i) => {
       const s = say(x);
       const big = s.big || (s.at != null ? countHtml(s.at, { floor: Boolean(s.floor), cls: 'q-focus-value' }) : '');
-      if (i === 0) return focus({ eyebrow: s.eyebrow, big, title: s.title, sub: s.sub || '', facts: s.facts, live: s.live, warn: s.warn, body: s.body || '', lead: x.kind === 'bike', attrs: `data-sg="${e(x.key)}"` });
+      if (i === 0) return hero(x, s, big);
       // The rest: a row, its number on the right.
       const end = s.num != null ? `<span class="ot-eta"><strong class="ot-eta-n">${s.num}</strong><small>${W('台', 'bikes')}</small></span>` : s.numText ? `<span class="ot-eta"><strong class="ot-eta-n sm">${e(s.numText)}</strong></span>` : s.at != null ? `<span class="ot-eta">${countHtml(s.at, { floor: Boolean(s.floor), cls: 'ot-eta-n' })}<small>${e(hm(s.at))}</small></span>` : '';
       return `<button class="q-ritem ot-sg" type="button" data-sg="${e(x.key)}">${s.tile}<span class="q-ritem-text"><span class="q-ritem-title">${e(s.eyebrow)}</span><small>${e(s.title)}</small></span>${end}</button>`;
