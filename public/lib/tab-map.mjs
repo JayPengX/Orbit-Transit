@@ -994,7 +994,16 @@ function drawCard() {
     const s = c.item;
     html = `${head(s.name || W('載入中…', 'Loading…'), s.sub || '', 'place')}${err}${actions(c)}${aroundHtml(c)}`;
   } else if (c.kind === 'plans') html = plansHtml(c);
+  // Live arrivals can redraw the route options while someone is using the keyboard.
+  const focused = document.activeElement;
+  const planControl = c.kind === 'plans' && box.contains(focused)
+    ? ['data-dep', 'data-plan', 'data-card'].find(attr => focused.hasAttribute(attr))
+    : null;
+  const controlValue = planControl ? focused.getAttribute(planControl) : '';
   box.innerHTML = html;
+  if (planControl) {
+    box.querySelector(`button[${planControl}="${CSS.escape(controlValue)}"]`)?.focus({ preventScroll: true });
+  }
   // A long station name shrinks to its row (never a second row, never cut).
   fitNumbers([...box.querySelectorAll('.ot-bike-name')]);
   fitStrips(box);
@@ -1005,12 +1014,20 @@ function drawCard() {
 }
 
 async function cardClick(ev) {
-  // A step's Google (or Apple) Maps link sits inside its plan's button: it opens the app, never selects the plan.
+  // A step’s map link opens its map app directly.
   const gm = ev.target.closest('[data-maps]');
   if (gm) return void window.open(gm.dataset.maps, '_blank', 'noopener');
   // 高鐵訂票: 高鐵's own booking, the ride filled in (book.mjs).
   const book = ev.target.closest('[data-book]');
   if (book) return void openBooking(JSON.parse(book.dataset.book), m => ctx.status(m));
+  const order = ev.target.closest('button[data-route-order]');
+  if (order && card?.kind === 'plans') {
+    card.routeOrder = order.dataset.routeOrder;
+    if (!sideMode() && msheet.detent !== "large") msheet.set("large");
+    renderCard();
+    $('card').querySelector('button[data-route-order][aria-pressed="true"]')?.focus({ preventScroll: true });
+    return;
+  }
   const act = ev.target.closest('[data-card]')?.dataset.card;
   const bell = ev.target.closest('[data-alert]');
   if (bell && card?.kind === 'bus') return alertSheet(card, JSON.parse(bell.dataset.alert));
@@ -1029,7 +1046,7 @@ async function cardClick(ev) {
     const d = routeBtn.dataset;
     return openRoute(ctx, { uid: d.routeUid, name: d.route, city: d.city }, { stopUID: d.stop, dir: Number(d.dir) });
   }
-  // 開始導航 sits inside its plan's button: it goes first.
+  // Handle the expanded plan’s actions before the route summary.
   if (act === 'nav' && card) return canNav(card.plans?.[card.sel]) && navigate(card.plans[card.sel]);
   if (act === 'pick' && card) return togglePick(card, card.plans?.[card.sel]);
   // Another departure of the same route: that one shown (and opened) on its card.
@@ -1038,14 +1055,21 @@ async function cardClick(ev) {
     const j = Number(dep.dataset.dep);
     card.choice = { ...(card.choice || {}), [dep.dataset.lead]: j };
     card.sel = -1;
-    return selectPlan(j);
+    selectPlan(j);
+    if (ev.detail === 0) $('card').querySelector('.ot-plan.on .ot-dep.on')?.focus({ preventScroll: true });
+    return;
   }
   // A step of the trip opened: the map on that step (again: the whole way); its summary: the whole way.
   const stepLi = ev.target.closest('.ot-steps li[data-leg]');
   if (stepLi && card?.kind === 'plans' && card.sel >= 0) return frameStep(Number(stepLi.dataset.leg));
   const planBtn = ev.target.closest('[data-plan]');
   if (planBtn && card?.kind === 'plans' && Number(planBtn.dataset.plan) === card.sel) return frameStep(-1);
-  if (planBtn) return selectPlan(Number(planBtn.dataset.plan));
+  if (planBtn) {
+    const index = Number(planBtn.dataset.plan);
+    selectPlan(index);
+    if (ev.detail === 0) $('card').querySelector(`button[data-plan="${index}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   // A way of moving on or off for this search (never all of them), and plan again.
   // (The mode toggles themselves: the sheet's own data-mode once matched here, so every tap on a trip's card planned it again and did nothing else.)
   // 偏好電輔車 on or off for this search, and plan again.
@@ -2314,24 +2338,29 @@ function plansHtml(c) {
     const arr = all.at(-1).arr;
     const sum = k => all.reduce((a, q) => a + (q[k] || 0), 0);
     // (The price before the walk, which matters less. The line wraps between facts, never inside one: at 320 px it ended in … and the walk was lost; feedback.)
+    const departure = sharedNow ? '' : leaveText(p);
+    const duration = Math.max(0, arr - p.dep);
+    const travelShare = Math.round(100 * Math.min(1, duration / Math.max(1, longest)));
     const facts = !c.then?.length
-      ? [leaveText(p), p.ticket ? '' : p.transfers ? W(`轉乘 ${p.transfers} 次`, `${p.transfers} change${p.transfers > 1 ? 's' : ''}`) : W('不必轉乘', 'No changes'), p.fareText || (p.fare ? `NT$${p.fare}` : ''), p.walk > 50 ? W(`步行 ${distText(p.walk)}`, `walk ${distText(p.walk)}`) : '']
+      ? [departure, p.ticket ? '' : p.transfers ? W(`轉乘 ${p.transfers} 次`, `${p.transfers} change${p.transfers > 1 ? 's' : ''}`) : W('不必轉乘', 'No changes'), p.fareText || (p.fare ? `NT$${p.fare}` : ''), p.walk > 50 ? W(`步行 ${distText(p.walk)}`, `walk ${distText(p.walk)}`) : '']
       : !later
-        ? [leaveText(p), W(`後面 ${c.then?.length} 段規劃中…`, `Planning ${c.then?.length} more…`)]
-        : [leaveText(p), sum('transfers') ? W(`轉乘 ${sum('transfers')} 次`, `${sum('transfers')} changes`) : W('不必轉乘', 'No changes'), sum('fare') ? `NT$${sum('fare')}` : '', sum('walk') > 50 ? W(`步行 ${distText(sum('walk'))}`, `walk ${distText(sum('walk'))}`) : ''];
+        ? [departure, W(`後面 ${c.then?.length} 段規劃中…`, `Planning ${c.then?.length} more…`)]
+        : [departure, sum('transfers') ? W(`轉乘 ${sum('transfers')} 次`, `${sum('transfers')} changes`) : W('不必轉乘', 'No changes'), sum('fare') ? `NT$${sum('fare')}` : '', sum('walk') > 50 ? W(`步行 ${distText(sum('walk'))}`, `walk ${distText(sum('walk'))}`) : ''];
     // (Nothing gets there from one stop on: said, the time up to it.)
     const short = later?.short != null ? W(`${[c.to, ...c.then][later.short].name || '這一站'}之後找不到方案`, `Nothing found after ${[c.to, ...c.then][later.short].name || 'this stop'}`) : '';
     // With stops, each stretch short so the whole trip is one line: its rides, or its walk or ride all of it.
     // (Two tags at most, 推薦 first: five ran past the card at 320 px; the rest show on the cards beside it.)
     // (Each fact's ・ after it, never before: wrapped, the next line had begun with 「· 步行 230 公尺」; feedback.)
     const chips = q => (c.then?.length ? stretchChips(q) : legChips(q.legs));
-    return `<button class="ot-plan${on ? ' on' : ''}${mini ? ' mini' : ''}" type="button" data-plan="${i}">
-        <div class="ot-plan-top">${picked(c, p) ? `<span class="ot-pinned" title="${W('釘選的方案', 'Pinned route')}">${icon('star')}</span>` : ''}<b class="ot-plan-dur">${e(minsText((arr - p.dep) / 1000))}</b><span class="ot-plan-time">${e(hm(p.dep))} – <strong>${e(hm(arr))}</strong></span></div>
-        <div class="ot-legs">${all.map((q, k) => `${k ? `<span class="ot-leg-stop" aria-label="${W(`第 ${k} 站`, `Stop ${k}`)}">${k}</span>` : ''}${chips(q)}`).join('')}</div>${on ? deps(lead, i) : ''}
+    const summaryClass = on ? 'ot-plan-summary' : `ot-plan${mini ? ' mini' : ''}`;
+    return `${on ? '<div class="ot-plan on">' : ''}<button class="${summaryClass}" type="button" data-plan="${i}">
+        <div class="ot-plan-top">${picked(c, p) ? `<span class="ot-pinned" title="${W('釘選的方案', 'Pinned route')}">${icon('star')}</span>` : ''}<b class="ot-plan-dur">${e(minsText((arr - p.dep) / 1000))}</b><span class="ot-plan-time"><small>${sharedNow ? W('抵達','Arrive') : e(hm(p.dep)) + ' →'}</small><strong>${e(hm(arr))}</strong></span></div>
+        ${compare ? `<div class="ot-compare-meter" aria-hidden="true"><i style="--travel-share:${travelShare}%"></i></div>` : ''}
+        <div class="ot-legs">${all.map((q, k) => `${k ? `<span class="ot-leg-stop" aria-label="${W(`第 ${k} 站`, `Stop ${k}`)}">${k}</span>` : ''}${chips(q)}`).join('')}</div>
         ${mini ? '' : `<div class="ot-plan-sub facts">${[...p.tags.filter(t => t !== 'YouBike' && t !== '電輔車').slice(0, 1).map(t => `<span class="ot-tag${t === '推薦' ? ' best' : t === '即時' ? ' live' : ''}">${t === '推薦' && kitUI.icons?.ai ? `<span class="ot-tag-ai" aria-hidden="true">${kitUI.icons.ai}</span>` : ''}${e(tagText(t))}</span>`), ...facts.filter(Boolean).map(e)].map((h, k, all) => `<span class="ot-plan-fact">${h}${k < all.length - 1 ? ' ·' : ''}</span>`).join(' ')}</div>`}${!mini && short ? `<div class="ot-plan-sub warn">${e(short)}</div>` : ''}${!mini && p.keep ? `<div class="ot-plan-sub">${!c.then?.length ? W('騎著的這台，到這裡還', 'Return the bike you’re on here') : bikeSwap(ctx.data.prefs) ? W('同一台騎到底，快滿 30 分鐘時在站旁換一台', 'Keep riding; swap at a dock near 30 minutes') : W('同一台騎到最後才還，停留時也在計費', 'Keep one bike to the end; stops are charged too')}</div>` : !mini && later ? returnsAt(all) : ''}
         ${!mini && (p.miss || p.off || p.late || lateShown(p, p.arr) || p.note || p.rivers?.length) ? `<div class="ot-plan-sub${p.miss || p.off || p.late || lateShown(p, p.arr) ? ' warn' : ' note'}">${e(p.off || p.miss || p.late || (lateShown(p, p.arr) ? W(`比 ${hm(p.deadline)} 晚 ${lateShown(p, p.arr)} 分到`, `${lateShown(p, p.arr)} min after ${hm(p.deadline)}`) : '') || p.note || W(`${p.riverBy || '騎車'}過${p.rivers.join('、')}（汽車橋）`, `${tagText(p.riverBy || '騎車')} across ${p.rivers.join(', ')} (road bridge)`))}</div>` : ''}
-        ${on ? stepsHtml(p, c) : ''}
-      </button>`;
+      </button>
+      ${on ? `${deps(lead, i)}${stepsHtml(p, c)}</div>` : ''}`;
   };
   // The routes' cards: the recommendations in full, then the other good ways a row each under them, best
   // first (the owner: all the good ways, never the bad ones; a way set aside shows only when pinned).
@@ -2342,8 +2371,32 @@ function plansHtml(c) {
   // (Your pinned ways first, then the recommendations best first: as 交通's card has them.)
   const tops = leads.filter(([p]) => p.top || picked(c, p)).sort(([a], [b]) => picked(c, b) - picked(c, a) || (a.score ?? 0) - (b.score ?? 0) || a.arr - b.arr);
   const rest = goodRest(tops.map(([p]) => p), leads.filter(([p]) => !p.top && !picked(c, p))).sort(([a], [b]) => (a.score ?? 0) - (b.score ?? 0) || a.arr - b.arr);
-  return `${top}<div class="ot-plans">${tops.map(x => card_(x)).join('')}</div>
-    ${rest.length ? `<h3 class="ot-plans-more">${W(`其他 ${rest.length} 種走法`, `${rest.length} other ways`)}</h3><div class="ot-plans ot-plans-rest">${rest.map(x => card_(x, true)).join('')}</div>` : ''}`;
+  const order = c.routeOrder || 'recommended';
+  const visible = [...tops, ...rest].map(([, i]) => c.plans[shownAt(i)]);
+  const compare = visible.length > 1 && !c.then?.length && !open;
+  const longest = Math.max(1, ...visible.map(p => p.arr - p.dep));
+  const sharedNow = when.by === 'now' && visible.length > 1 && visible.every(p => Math.abs(p.dep - Date.now()) < 60000);
+  const modes = [
+    ['recommended', W('推薦', 'Recommended')],
+    ['arrival', W('最早到', 'Earliest arrival')],
+    ['walk', W('少走路', 'Least walking')]
+  ];
+  const controls = compare ? `<div class="ot-compare-head">
+    <h3>${W('比較路線', 'Compare routes')}</h3>
+    <div class="ot-compare-options" role="group" aria-label="${W('排序方式', 'Sort routes')}">${modes.map(([key, text]) =>
+      `<button class="q-chip" type="button" data-route-order="${key}" aria-pressed="${order === key}">${text}</button>`).join('')}</div>
+  </div>` : '';
+  if (compare && order !== 'recommended') {
+    const sorted = [...tops, ...rest].sort(([, i], [, j]) => {
+      const a = c.plans[shownAt(i)];
+      const b = c.plans[shownAt(j)];
+      return Number(picked(c, b)) - Number(picked(c, a)) ||
+        (order === 'walk' ? (a.walk || 0) - (b.walk || 0) : 0) || a.arr - b.arr;
+    });
+    return `${top}${controls}<div class="ot-plans ot-compare-plans">${sorted.map(x => card_(x)).join('')}</div>`;
+  }
+  return `${top}${controls}<div class="ot-plans${compare ? ' ot-compare-plans' : ''}">${tops.map(x => card_(x)).join('')}</div>
+    ${rest.length ? `<h3 class="ot-plans-more">${W(`其他 ${rest.length} 種走法`, `${rest.length} other ways`)}</h3><div class="ot-plans ot-plans-rest${compare ? ' ot-compare-plans' : ''}">${rest.map(x => card_(x, !compare)).join('')}</div>` : ''}`;
 }
 // The ways under the recommendations worth a row: none another way beats (leaves no sooner, there no
 // later, no more changes), none half as long again as the quickest of the recommendations (and 20
@@ -2446,7 +2499,7 @@ function stepsHtml(p, c = card) {
   // (Each step its place in the whole way, as drawPlan draws it: a tap frames it.)
   const at = [p, ...later].map((q, k, all) => all.slice(0, k).reduce((a, x) => a + x.legs.length, 0));
   return `<ol class="ot-steps">${[p, ...later].map((q, k) => `${k ? stopAt([p, ...later][k - 1], k - 1) : ''}${stepItems(q.legs, at[k])}`).join('')}<li class="end" data-leg="end"><span class="ot-step-time">${e(hm((later.at(-1) || p).arr))}</span><span class="ot-step-i">${icon('pin')}</span><span class="ot-step-what"><b>${W('抵達', 'Arrive')}${c.then?.length ? ` ${e(shown([c.to, ...c.then][later.length].name || ''))}` : ''}</b></span></li></ol>
-    <span class="ot-plan-acts">${canNav(p) ? `<span class="q-btn primary" role="button" data-card="nav">${icon('route')} ${W('開始導航', 'Start')}</span>` : `<span class="ot-nav-later">${W(`${e(hm(p.dep - NAV_LEAD))} 起可以開始導航`, `Directions from ${e(hm(p.dep - NAV_LEAD))}`)}</span>`}${p.aboard ? '' : `<span class="q-btn${picked(c, p) ? ' on' : ''}" role="button" data-card="pick">${icon('star')} ${picked(c, p) ? W('已釘選', 'Pinned') : W('釘選這個方案', 'Pin route')}</span>`}</span>`;
+    <span class="ot-plan-acts">${canNav(p) ? `<button type="button" class="q-btn primary" data-card="nav">${icon('route')} ${W('開始導航', 'Start')}</button>` : `<span class="ot-nav-later">${W(`${e(hm(p.dep - NAV_LEAD))} 起可以開始導航`, `Directions from ${e(hm(p.dep - NAV_LEAD))}`)}</span>`}${p.aboard ? '' : `<button type="button" class="q-btn${picked(c, p) ? ' on' : ''}" data-card="pick">${icon('star')} ${picked(c, p) ? W('已釘選', 'Pinned') : W('釘選這個方案', 'Pin route')}</button>`}</span>`;
 }
 function stepItems(legs, from = 0) {
   return legs
