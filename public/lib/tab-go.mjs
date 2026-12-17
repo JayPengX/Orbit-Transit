@@ -29,7 +29,7 @@ import { lateShown } from './nav.mjs';
 import { loadNotices, onNotices } from './service.mjs';
 import { mapsNear } from './metro.mjs';
 import { cleanPin, slotOf, tripOver, MAX_PINS, PLACE_ICONS } from './store.mjs';
-import { sheet, sheetHead, icon, trainKind, trainName, stationLabel, legColor, trainColor, legChips, fitLegs, journeyLine } from './ui.mjs';
+import { sheet, sheetHead, icon, trainKind, trainName, stationLabel, trainColor, legChips, fitLegs } from './ui.mjs';
 import { boardRow, whenHtml } from './board.mjs';
 import { COLOR, PLACE_COLOR, tile, tripTile, section, rowCard, tick, navTitle, noticesHtml } from './look.mjs';
 import { e, hm, distText, meters, tw, twAt, addDays, dayLabel, holidayOn, weekdaysOnly, isRide, readJson, readSaved, UNREAD, writeJson, workday, shown as nameIn } from './util.mjs';
@@ -678,8 +678,6 @@ function render() {
 // A trip's row with no ride to show says why, never nothing: the read failed,
 // it's being read, none now, or not read yet (a tap reads it).
 export const tripWhy = st => (st?.error && !st.plans?.length ? st.error : st ? (st.loading ? W('找班次…', 'Finding rides…') : W('現在沒有班次', 'No rides now')) : W('點一下找班次', 'Tap for rides'));
-// A way as one line through it (ui.mjs journeyLine): each ride its line's colour, a walk dotted.
-const wayLine = p => journeyLine(p.legs.filter(l => !(l.mode === 'walk' && l.dur < 120)).map(l => (l.mode === 'walk' ? { walk: true, min: l.dur / 60 } : { min: (l.dur || (l.arr - l.dep) / 1000) / 60, color: legColor(l) })));
 const warnOf = p => {
   const late = lateShown(p, p.arr);
   return p.off || p.miss || p.late || (late ? W(`晚 ${late} 分到`, `${late} min late`) : '');
@@ -721,7 +719,8 @@ function tripCard({ t, w }) {
     when: whenHtml(p.dep, tw(p.dep).date === tw().date ? W('出發', 'Leave') : `${dayLabel(tw(p.dep).date)}${W(' 出發', '')}`, p.live),
     attrs: `data-all-trip="${e(w.id)}"`
   });
-  const way = `<button class="ob-trip-way q-press" type="button" data-nav-trip="${e(w.id)}" data-i="${i}"><span class="ob-trip-line">${wayLine(p)}<b>${e(hm(p.arr))}<small>${W('到', ' arrive')}</small></b></span><span class="ot-legs">${legChips(p.legs)}</span></button>`;
+  // (Its rides as chips, then when you're there: no line drawn through it, Jay 12-17.)
+  const way = `<button class="ob-trip-way q-press" type="button" data-nav-trip="${e(w.id)}" data-i="${i}"><span class="ot-legs">${legChips(p.legs)}</span><span class="ob-trip-arr"><b>${e(hm(p.arr))}<small>${W(' 到', ' arrive')}</small></b><small>${e(W(`${Math.round(p.dur / 60)} 分`, `${Math.round(p.dur / 60)} min`))}</small></span></button>`;
   const more = otherWays(first, rest, p);
   const others = more.length
     ? `<div class="ob-ways"><span class="ob-ways-h">${W('其他班次', 'Other ways')}</span>${more

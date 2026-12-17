@@ -4053,11 +4053,9 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 .ot-jny + .ot-jny {
   margin-top: 8px;
 }
+/* (下一班: the card in a wash of the accent, no ring; Jay 12-17.) */
 .ot-jny.next {
-  box-shadow: inset 0 0 0 2px var(--q-accent);
-}
-.ot-jny.on {
-  box-shadow: inset 0 0 0 2px var(--q-blue);
+  background: color-mix(in srgb, var(--q-accent) 16%, var(--q-surface));
 }
 .ot-jny-next {
   color: var(--q-accent);
@@ -4088,40 +4086,15 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   min-width: 0;
   text-align: center;
 }
+/* (How long, in a flat pill between the two times: no line drawn, Jay 12-17.) */
 .ot-jny-mid small {
+  justify-self: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--q-fill-4, rgba(120, 120, 128, 0.12));
   color: var(--q-label-2);
-  font: 500 12px/14px var(--q-font);
+  font: 600 13px/16px var(--q-font);
   white-space: nowrap;
-}
-/* A journey as one line (ui.mjs journeyLine): each ride its colour, as long as
-   its minutes; a walk dotted; a change a ring between two rides. */
-.ot-jl {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  height: 10px;
-  min-width: 0;
-}
-.ot-jl i {
-  flex: var(--f, 1) 1 0;
-  min-width: 8px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--c, var(--q-label-3));
-}
-.ot-jl i.walk {
-  min-width: 6px;
-  height: 2px;
-  border-radius: 0;
-  background: radial-gradient(circle, var(--q-label-3) 1px, transparent 1.4px) 0 50% / 5px 2px repeat-x;
-}
-.ot-jl b.chg {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  box-sizing: border-box;
-  border: 2px solid var(--q-label-2);
-  border-radius: 50%;
 }
 .ot-jny-foot {
   display: flex;
@@ -6538,7 +6511,7 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 
 .ot-jny .ot-jny-top { font-variant-numeric: tabular-nums; align-items: center; }
 .ot-jny .ot-jny-top > b { font: 700 clamp(20px,5.8vw,27px)/1.16 var(--q-font-rounded); letter-spacing: -.035em; }
-.ot-jny:has(.ot-jny-more:not([hidden])) { background: var(--q-surface); box-shadow: var(--a-depth); }
+.ot-jny:has(.ot-jny-more:not([hidden])) { background: var(--q-surface); }
 .ot-jny .ot-jny-more { margin-block-start: 4px; }
 .ot-jny .ot-jny-plan { min-height: 44px; }
 .ot-od { background: var(--q-surface); border-radius: 20px; box-shadow: var(--a-depth); }
@@ -6593,8 +6566,11 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 html[data-app] .ot-fav.ghost .q-tile { border: 0; background: var(--q-fill-2); color: var(--t); }
 /* Adaptive: a trip's way is its two places in words, where it goes bold (no dot, line and pin
    between them, Jay 12-17 "abandon the line design or dot"; the place's name was cut to fit them). */
-html[data-app] .ot-tl-route { display: none; }
-html[data-app] .ot-tl-names { display: grid; grid-row: 1 / span 2; gap: 2px; }
-html[data-app] .ot-tl-names > span:first-child { max-width: none; color: var(--q-label-2); font: 600 13px/18px var(--q-font); }
-html[data-app] .ot-tl-names > span:last-child { text-align: left; color: var(--q-label); font: 700 17px/22px var(--q-font); }
-html[data-app] .ot-tl-t > b { font-weight: 700; }
+
+/* 查時刻 on a phone: its day strip scrolls away with the question (Jay 12-17: the
+   pinned strip hid 現在 | 全部 台鐵 高鐵 and cut the stations under it). A wide
+   screen keeps it pinned over the column beside the trains. */
+:root:not(.q-wide) #panel-train > .q-day-bar {
+  position: relative;
+  top: auto;
+}
