@@ -154,7 +154,9 @@ html[data-look='native'] .ob-trips {
 }
 html[data-look='native'] .ob-trip-way {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   padding: 2px 16px 14px;
   border: 0;
@@ -164,20 +166,23 @@ html[data-look='native'] .ob-trip-way {
   font: inherit;
   cursor: pointer;
 }
-html[data-look='native'] .ob-trip-line {
+html[data-look='native'] .ob-trip-arr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
-html[data-look='native'] .ob-trip-line > b small {
-  margin-left: 2px;
-  font: 400 12px/1 var(--q-font);
-}
-html[data-look='native'] .ob-trip-line > b {
-  font: 600 15px/1 var(--q-font);
+  justify-items: end;
+  gap: 2px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html[data-look='native'] .ob-trip-arr > b {
+  font: 800 20px/24px var(--q-font-rounded, var(--q-font));
+}
+html[data-look='native'] .ob-trip-arr > b small {
   color: var(--q-label-2);
+  font: 600 13px/1 var(--q-font);
+}
+html[data-look='native'] .ob-trip-arr > small {
+  color: var(--q-label-2);
+  font: 500 12px/14px var(--q-font);
 }
 html[data-look='native'] .ob-ways {
   position: relative;
@@ -241,12 +246,9 @@ html[data-look='native'] .ob-way-arr small {
   font: 400 12px/1 var(--q-font);
 }
 
-/* 我的's trip (tab-me tripCardHtml) as a picture (feedback: "all just word, feel null"):
-   its tile, its name and under it a week strip, the days it runs lit in the trip's colour
-   (--trip); then each way a little route: the place it leaves and the one it reaches as their
-   own coloured glyphs (--c) joined by a line, their names under them, the time big and light
-   at the right (native: big numbers light and tabular), its word under it; the days whose time
-   differs a quiet pill under that way. */
+/* 我的's trip (tab-me tripCardHtml): its tile, its name and its days in words (in the trip's
+   colour, --trip); then each way a line, from → to in bold, its time big at the right and its
+   word under it; the days whose time differs a quiet pill under that way (feedback). */
 .q-rowcard > .q-ritem.ot-trip {
   display: grid;
   gap: 4px;
@@ -273,27 +275,8 @@ html[data-look='native'] .ob-way-arr small {
   white-space: nowrap;
 }
 .ot-trip-when {
-  color: var(--q-label-2);
-  font: 400 15px/20px var(--q-font);
-}
-.ot-week {
-  display: flex;
-  gap: 4px;
-}
-.ot-wk {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  color: var(--q-label-3);
-  font: 500 11px/1 var(--q-font);
-  font-style: normal;
-}
-.ot-wk.on {
-  background: color-mix(in srgb, var(--trip, var(--q-accent)) 22%, transparent);
-  color: var(--trip, var(--q-accent));
-  font-weight: 700;
+  color: var(--trip, var(--q-label-2));
+  font: 600 14px/18px var(--q-font);
 }
 .ot-trip-go {
   flex: none;
@@ -317,43 +300,15 @@ html[data-look='native'] .ob-way-arr small {
 .ot-tl + .ot-tl {
   border-top: var(--q-hairline) solid var(--q-sep);
 }
-.ot-tl-route {
-  display: flex;
-  align-items: center;
-  grid-column: 1;
-  grid-row: 1;
-  min-width: 0;
-}
-.ot-tl-end {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--c) 20%, transparent);
-  color: var(--c);
-}
-.ot-tl-end .ot-i {
-  width: 17px;
-  height: 17px;
-}
-.ot-tl-line {
-  flex: 1;
-  height: 2px;
-  margin: 0 6px;
-  border-radius: 1px;
-  background: var(--q-label-4, var(--q-sep));
-}
 .ot-tl-names {
   display: flex;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 1 / span 2;
   min-width: 0;
   color: var(--q-label);
-  font: 400 15px/20px var(--q-font);
+  font: 700 17px/22px var(--q-font);
 }
 .ot-tl-names > span {
   overflow: hidden;
@@ -362,11 +317,16 @@ html[data-look='native'] .ob-way-arr small {
 }
 .ot-tl-names > span:first-child {
   flex: none;
-  max-width: 60%;
+  max-width: 45%;
+}
+.ot-tl-names > .ot-tl-to {
+  flex: none;
+  color: var(--q-label-3);
+  font-weight: 600;
 }
 .ot-tl-names > span:last-child {
+  flex: 0 1 auto;
   min-width: 0;
-  text-align: right;
 }
 .ot-tl-t {
   display: grid;
@@ -377,8 +337,7 @@ html[data-look='native'] .ob-way-arr small {
 }
 .ot-tl-t > b {
   color: var(--q-label);
-  font: 300 30px/34px var(--q-font);
-  font-size: clamp(26px, 7.8vw, 30px);
+  font: 700 26px/30px var(--q-font);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }

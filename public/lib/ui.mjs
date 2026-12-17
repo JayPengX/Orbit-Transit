@@ -138,21 +138,6 @@ export function legLabel(l) {
   if (l.mode === 'tra' && l.train?.type && l.train?.no && /-/.test(l.short || l.name || '')) return `${trainKind(l.train.type)} ${l.train.no}`;
   return l.short || l.name || MODE_NAME[l.mode];
 }
-// A journey as one line (feedback, the old time-scaled bar "look like shit": a long wait
-// at a change left a stub, the stops' dots read as breaks). Each ride a stretch in its line's
-// colour, as long as its minutes (never too short to see), a walk a dotted stretch, a change a
-// ring between two rides; the time spent waiting is never drawn, the times beside say it.
-// `parts`: [{ min, color, walk }] in order.
-export function journeyLine(parts) {
-  const out = [];
-  parts.forEach((p, i) => {
-    const prev = parts[i - 1];
-    if (prev && !prev.walk && !p.walk) out.push('<b class="chg"></b>');
-    const f = Math.max(p.walk ? 2 : 6, Math.round(p.min || 0));
-    out.push(p.walk ? `<i class="walk" style="--f:${f}"></i>` : `<i style="--f:${f};--c:${e(p.color)}"></i>`);
-  });
-  return `<span class="ot-jl" aria-hidden="true">${out.join('')}</span>`;
-}
 // A plan's legs as a row of chips (the short walks left out).
 // A route's departures as times to pick (its bus or train's own time; the
 // train's kind too when they differ, 區間 or 自強). `plans`: the list, `idx`:

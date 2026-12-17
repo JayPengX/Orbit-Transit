@@ -14,7 +14,7 @@ import { remember, trainKey } from './store.mjs';
 import { pinTrain } from './tab-go.mjs';
 import { trainBookHtml, openBooking } from './book.mjs';
 import { tpassOf, passTrainTrip } from './tpass.mjs';
-import { sheet, sheetHead, icon, trainKind, trainColor, inkOn, stationLabel, fitLegs, journeyLine } from './ui.mjs';
+import { sheet, sheetHead, icon, trainKind, trainColor, inkOn, stationLabel, fitLegs } from './ui.mjs';
 import { COLOR, tile, section, rowCard, emptyNote, noticesHtml } from './look.mjs';
 import { loadNotices } from './service.mjs';
 import { e, hm, minsText, tw, twAt, addDays, meters, distText, readJson, writeJson, shown, dayLabel } from './util.mjs';
@@ -373,8 +373,6 @@ const trainChip = t => {
   const c = trainColor(t);
   return `<span class="ot-leg" style="--c:${c};--ink:${inkOn(c)}">${icon(t.sys)}<b><span class="k">${e(kindName(t))} </span>${e(t.no)}</b></span>`;
 };
-// The journey as one line (ui.mjs journeyLine): each train in its colour, a change a ring.
-const barHtml = j => journeyLine(j.legs.map(l => (l.walk ? { walk: true, min: l.min } : { min: (l.arr - l.dep) / 60_000, color: trainColor(l.trip) })));
 // What changes the choice: late or run only if the weather allows (a tag: the exception),
 // on time by the live board (plain green text: a fact, DESIGN.md §6), or not on its
 // way yet (quiet grey: every 台鐵 train today says one of these once the board is read).
@@ -406,7 +404,7 @@ function journeyHtml(j, i, next, day = '') {
   const eyebrow = next ? `<span class="ot-jny-next">${day ? `${e(day)} · ` : ''}${W('下一班', 'Next train')} · <b data-leave="${leaveAt(j)}">${e(leaveText(leaveAt(j)))}</b></span>` : day ? `<span class="ot-jny-next ot-jny-day">${e(day)}</span>` : '';
   return `<button class="ot-jny${i === state.open ? ' on' : ''}${next ? ' next' : ''}" type="button" data-j="${i}" aria-expanded="${i === state.open}">
     ${eyebrow}
-    <span class="ot-jny-top"><b>${e(hm(j.dep))}</b><span class="ot-jny-mid"><small>${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small>${barHtml(j)}</span><b>${e(hm(j.arr))}</b></span>
+    <span class="ot-jny-top"><b>${e(hm(j.dep))}</b><span class="ot-jny-mid"><small>${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small></span><b>${e(hm(j.arr))}</b></span>
     <span class="ot-jny-foot${rides.length === 1 ? ' one' : ''}"><span class="ot-jny-legs">${legs}</span>${state_}</span>
     ${i === state.open ? `<span class="ot-jny-more">${detailHtml(j)}</span>` : ''}
   </button>`;
