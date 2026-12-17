@@ -687,6 +687,7 @@ html[data-look='native'] .ot-hc-field input::placeholder {
   font: 500 13px/18px var(--q-font);
 }
 .ot-dep {
+  border: 0;
   flex: none;
   padding: 5px 11px;
   border-radius: 999px;
@@ -6532,3 +6533,68 @@ html[data-book-off~='hsr'] [data-book-sys='hsr'],
 html[data-book-off~='tra'] [data-book-sys='tra'] {
   display: none !important;
 }
+
+/* Adaptive */
+
+.ot-jny .ot-jny-top { font-variant-numeric: tabular-nums; align-items: center; }
+.ot-jny .ot-jny-top > b { font: 700 clamp(20px,5.8vw,27px)/1.16 var(--q-font-rounded); letter-spacing: -.035em; }
+.ot-jny:has(.ot-jny-more:not([hidden])) { background: var(--q-surface); box-shadow: var(--a-depth); }
+.ot-jny .ot-jny-more { margin-block-start: 4px; }
+.ot-jny .ot-jny-plan { min-height: 44px; }
+.ot-od { background: var(--q-surface); border-radius: 20px; box-shadow: var(--a-depth); }
+.ot-od .ot-od-x { border-radius: 50%; background-color: var(--a-tint); }
+.ot-nav-top { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion:no-preference) {
+  .ot-jny .ot-jny-more:not([hidden]) { animation: ot-unfold .2s ease-out; }
+  @keyframes ot-unfold { from { opacity: .4; transform: translateY(-4px); } }
+}
+
+.ot-plan .ot-plan-top { flex-wrap:wrap; gap:4px 8px; align-items:baseline; }
+.ot-plan .ot-plan-time { display:inline-flex; align-items:baseline; gap:4px; font-size:12px; flex-wrap:wrap; }
+.ot-plan .ot-plan-time strong { font:700 18px/1.2 var(--q-font-rounded); font-variant-numeric:tabular-nums; }
+.ot-plans > .ot-plan { border-radius:18px; box-shadow:inset 0 0 0 1px var(--a-line); }
+.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plans > .ot-plan.on {
+  background:var(--q-surface);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q-accent) 40%, transparent),var(--a-depth);
+}
+.ot-plan.on .ot-plan-time strong { color:var(--q-accent); }
+.ot-plan.mini .ot-plan-time strong { font-size:15px; }
+
+.ot-plan-summary {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.ot-plan-summary:focus-visible {
+  outline: 2px solid var(--q-accent);
+  outline-offset: 3px;
+}
+
+.ot-compare-head { padding: 13px 0 2px; }
+.ot-compare-head h3 { margin: 0 0 10px; color: var(--q-label); font: 650 17px/1.3 var(--q-font); }
+.ot-compare-options { display: flex; flex-wrap: wrap; gap: 5px; }
+.ot-compare-options button { min-height: 35px; }
+.ot-compare-options button[aria-pressed="true"] { color: var(--q-label); background: var(--a-tint); box-shadow: inset 0 0 0 1px var(--q-accent); }
+.ot-compare-plans .ot-plan { padding: 15px; border-radius: 22px; }
+.ot-compare-plans .ot-plan-top { align-items: center; }
+.ot-compare-plans .ot-plan-dur { font-size: clamp(21px, 7vw, 31px); line-height: 1.1; }
+.ot-compare-plans .ot-plan-time { display: grid; justify-items: end; gap: 1px; }
+.ot-compare-plans .ot-plan-time strong { font-size: 24px; }
+.ot-compare-meter { height: 4px; border-radius: 8px; overflow: hidden; margin: 10px 0 13px; background: var(--q-fill-3); }
+.ot-compare-meter i { display: block; width: var(--travel-share); height: 100%; border-radius: inherit; background: var(--q-accent); }
+
+/* Adaptive: a shortcut still to fill in (家, 公司) is a plain solid tile with its ＋, never a dashed ring. */
+html[data-app] .ot-fav.ghost .q-tile { border: 0; background: var(--q-fill-2); color: var(--t); }
+/* Adaptive: a trip's way is its two places in words, where it goes bold (no dot, line and pin
+   between them, feedback "abandon the line design or dot"; the place's name was cut to fit them). */
+html[data-app] .ot-tl-route { display: none; }
+html[data-app] .ot-tl-names { display: grid; grid-row: 1 / span 2; gap: 2px; }
+html[data-app] .ot-tl-names > span:first-child { max-width: none; color: var(--q-label-2); font: 600 13px/18px var(--q-font); }
+html[data-app] .ot-tl-names > span:last-child { text-align: left; color: var(--q-label); font: 700 17px/22px var(--q-font); }
+html[data-app] .ot-tl-t > b { font-weight: 700; }
