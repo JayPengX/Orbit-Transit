@@ -31,7 +31,7 @@ import { mapsNear } from './metro.mjs';
 import { cleanPin, slotOf, tripOver, MAX_PINS, PLACE_ICONS } from './store.mjs';
 import { sheet, sheetHead, icon, trainKind, trainName, stationLabel, trainColor, legChips, fitLegs } from './ui.mjs';
 import { boardRow, whenHtml } from './board.mjs';
-import { COLOR, PLACE_COLOR, tile, tripTile, section, rowCard, tick, navTitle, noticesHtml } from './look.mjs';
+import { COLOR, PLACE_COLOR, tile, tripTile, tripIconKey, section, rowCard, tick, navTitle, noticesHtml } from './look.mjs';
 import { e, hm, distText, meters, tw, twAt, addDays, dayLabel, holidayOn, weekdaysOnly, isRide, readJson, readSaved, UNREAD, writeJson, workday, shown as nameIn } from './util.mjs';
 
 import { W } from '#kit/lang.mjs';
@@ -704,7 +704,9 @@ function tripCard({ t, w }) {
   const { first, rest } = tripPlans(all, t.picks);
   const lead = first[0];
   const where = `${w.from ? nameIn(w.from.name) : W('這裡', 'Here')} → ${nameIn(w.to?.name || W('這裡', 'Here'))}`;
-  const mark = tripTile(w.rev ? '' : t.name || '', ctx.data.places.find(q => w.to && meters(q.lat, q.lon, w.to.lat, w.to.lon) < 80), !!t.date);
+  const endPlace = ctx.data.places.find(q => w.to && meters(q.lat, q.lon, w.to.lat, w.to.lon) < 80);
+  const mark = tripTile(w.rev ? '' : t.name || '', endPlace, !!t.date);
+  const tint = PLACE_COLOR[tripIconKey(w.rev ? '' : t.name || '', endPlace, !!t.date)] || COLOR.route;
   if (!lead) return `<div class="q-rowcard ob-trip">${boardRow({ lead: mark, main: e(w.label), note: e(tripWhy(st)), attrs: st ? `data-all-trip="${e(w.id)}"` : `data-load-trip="${e(t.id)}"` })}</div>`;
   const at = all.indexOf(lead);
   const i = S.choice.get(`${w.id}:${at}`) ?? at;
@@ -715,12 +717,13 @@ function tripCard({ t, w }) {
     main: e(w.label),
     // (The last ways moved on to today, while they're found again: said so, not where it goes.)
     note: st.guess ? e(W('更新中…', 'Updating…')) : warn ? `<span class="ot-warn">${e(warn)}</span>` : e(where),
-    // (Another day's: its day said, 明天 出發, beside its way now.)
-    when: whenHtml(p.dep, tw(p.dep).date === tw().date ? W('出發', 'Leave') : `${dayLabel(tw(p.dep).date)}${W(' 出發', '')}`, p.live),
     attrs: `data-all-trip="${e(w.id)}"`
   });
-  // (Its rides as chips, then when you're there: no line drawn through it, feedback.)
-  const way = `<button class="ob-trip-way q-press" type="button" data-nav-trip="${e(w.id)}" data-i="${i}"><span class="ot-legs">${legChips(p.legs)}</span><span class="ob-trip-arr"><b>${e(hm(p.arr))}<small>${W(' 到', ' arrive')}</small></b><small>${e(W(`${Math.round(p.dur / 60)} 分`, `${Math.round(p.dur / 60)} min`))}</small></span></button>`;
+  // (The way in a block of the trip's colour, feedback "step up": when to leave big, counting
+  // down, when you're there at the right, its rides as chips under them; no line drawn through.
+  // Another day's says its day, 明天 出發.)
+  const leave = whenHtml(p.dep, tw(p.dep).date === tw().date ? W('出發', 'Leave') : `${dayLabel(tw(p.dep).date)}${W(' 出發', '')}`, p.live);
+  const way = `<button class="ob-trip-way q-press" type="button" data-nav-trip="${e(w.id)}" data-i="${i}"><span class="ob-trip-times">${leave}<span class="ob-trip-arr"><b>${e(hm(p.arr))}<small>${W(' 到', ' arrive')}</small></b><small>${e(W(`${Math.round(p.dur / 60)} 分`, `${Math.round(p.dur / 60)} min`))}</small></span></span><span class="ot-legs">${legChips(p.legs)}</span></button>`;
   const more = otherWays(first, rest, p);
   const others = more.length
     ? `<div class="ob-ways"><span class="ob-ways-h">${W('其他班次', 'Other ways')}</span>${more
@@ -730,7 +733,7 @@ function tripCard({ t, w }) {
         })
         .join('')}</div>`
     : '';
-  return `<div class="q-rowcard ob-trip">${head}${way}${others}</div>`;
+  return `<div class="q-rowcard ob-trip" style="--trip:${tint}">${head}${way}${others}</div>`;
 }
 // A pinned bus's row, as 釘選's (its way round a tap on its tag), in the order pinned.
 function boardBuses() {
