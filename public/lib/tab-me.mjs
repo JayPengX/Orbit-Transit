@@ -50,30 +50,24 @@ const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const daysText = d => (!d.length ? '' : d.length === 5 && [1, 2, 3, 4, 5].every(x => d.includes(x)) ? W('平日', 'Weekdays') : d.length === 7 ? W('每天', 'Daily') : d.length === 2 && d.includes(0) && d.includes(6) ? W('週末', 'Weekends') : W(`每週${d.map(x => DAYS[x]).join('、')}`, d.map(x => DAYS_EN[x]).join(', ')));
 const placeTile = p => tile(PLACE_ICONS[p.icon] || 'pin', PLACE_COLOR[p.icon] || COLOR.place);
 
-// 我的's trip as a picture (feedback: "all just word, feel null"; before, 2026-11-03: the
-// old row, a tile and times in a heap): its tile and name, its days a week strip (the days it
-// runs lit in its colour); then each way a little route, the place it leaves and the place it
-// reaches as their own coloured glyphs joined by a line, their names under them, its time big
-// and light beside it (the word under); the days whose time differs a pill under that way.
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const WEEK_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+// 我的's trip (feedback: "all just word, feel null"; 12-17: no line-and-dot route): its tile,
+// its name and its days in words; then each way a line, where from → where to, its time big at
+// the right (the word under); the days whose time differs a pill under that way.
 const endOf = (pt, places) => {
   const p = pt && places.find(q => meters(q.lat, q.lon, pt.lat, pt.lon) < 80);
-  const k = pt ? (PLACE_ICONS[p?.icon] ? p.icon : 'pin') : 'locate';
-  return { k, glyph: PLACE_ICONS[k] || k, color: PLACE_COLOR[k] || (pt ? COLOR.place : 'var(--q-accent)'), name: pt ? shown(p?.name || pt.name) : W('目前位置', 'Here') };
+  return { name: pt ? shown(p?.name || pt.name) : W('目前位置', 'Here') };
 };
 export function tripCardHtml(t, places) {
   const tint = PLACE_COLOR[tripIconKey(t.name || '', places.find(p => meters(p.lat, p.lon, t.to.lat, t.to.lon) < 80), !!t.date)] || COLOR.route;
-  const week = t.date
-    ? `<small class="ot-trip-when">${e(dayLabel(t.date))}</small>`
-    : t.days.length
-      ? `<span class="ot-week" role="img" aria-label="${e(daysText(t.days))}">${WEEK.map(d => `<i class="ot-wk${t.days.includes(d) ? ' on' : ''}" aria-hidden="true">${en ? WEEK_EN[d] : DAYS[d]}</i>`).join('')}</span>`
-      : '';
+  // (Its days in words, 平日 or 每週一、三: not a row of seven circles, feedback.)
+  const when = t.date ? dayLabel(t.date) : daysText(t.days);
+  const week = when ? `<small class="ot-trip-when">${e(when)}</small>` : '';
   const altDays = a => (en ? a.days.map(x => DAYS_EN[x]).join(', ') : `週${a.days.map(x => DAYS[x]).join('、')}`);
-  const end = x => `<span class="ot-tl-end" data-k="${x.k}" style="--c:${x.color}">${icon(x.glyph)}</span>`;
+  // Each way one line, where from → where to, its time big at the right (feedback: a small grey
+  // 家 over a bold 學校 didn't say which way it went).
   const leg = (a, b, time, word, k) => {
     const alts = (t.alt || []).filter(x => x[k]).map(x => `<span class="ot-tl-alt">${e(altDays(x))} <b>${e(x[k])}</b> ${e(word)}</span>`).join('');
-    return `<span class="ot-tl"><span class="ot-tl-route">${end(a)}<i class="ot-tl-line"></i>${end(b)}</span><span class="ot-tl-t">${time ? `<b>${e(time)}</b>` : ''}<small>${e(word)}</small></span><span class="ot-tl-names"><span>${e(a.name)}</span><span>${e(b.name)}</span></span>${alts ? `<span class="ot-tl-alts">${alts}</span>` : ''}</span>`;
+    return `<span class="ot-tl"><span class="ot-tl-names"><span>${e(a.name)}</span><span class="ot-tl-to" aria-label="${W('到', 'to')}">→</span><span>${e(b.name)}</span></span><span class="ot-tl-t">${time ? `<b>${e(time)}</b>` : ''}<small>${e(word)}</small></span>${alts ? `<span class="ot-tl-alts">${alts}</span>` : ''}</span>`;
   };
   const from = endOf(t.from, places);
   const to = endOf(t.to, places);
