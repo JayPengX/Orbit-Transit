@@ -1144,7 +1144,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     const chips = plan.legs
       // (A step the trip has got past by itself is done: shown, never tapped back to; one you only
       // looked ahead past stays a tap away; the owner.)
-      .map((x, k) => `<button class="ot-nav-chip${k < state.reached ? ' done' : k === state.i ? ' on' : ''}" type="button"${k < state.reached ? ' disabled' : ` data-nav-go="${k}"`} style="--c:${e(legColor(x))}">${icon(x.mode)}<span>${e(chipText(x, state.liveAt.get(k)))}</span></button>`)
+      .map((x, k) => `<button class="ot-nav-chip${k < state.reached ? ' done' : k === state.i ? ' on' : ''}" type="button"${k < state.reached ? ' disabled' : ` data-nav-go="${k}"`} style="--c:${e(legColor(x))}">${icon(k < state.reached ? 'check' : x.mode)}<span>${e(chipText(x, state.liveAt.get(k)))}</span></button>`)
       .join('') +
       // (The stretches after each stop, as they're planned: the whole trip in one row.)
       (plan.later || []).map((q, n) => `<span class="ot-nav-chip stop">${icon('pin')}<span>${e(shortPlace([plan.dest, ...(plan.then || [])][n]?.name || ''))}</span></span>${q.legs.map((x, j) => `<button class="ot-nav-chip later" type="button" data-nav-peek="${n}:${j}" style="--c:${e(legColor(x))}">${icon(x.mode)}<span>${e(chipText(x))}</span></button>`).join('')}`).join('');
@@ -1215,8 +1215,10 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
       onAction?.('cards');
     }
     // The bar on every other tab (and the map, shrunk): the step, its number, live; a tap goes back.
+    // (On foot, the colour of what you walk to: a walk's own grey read plain; feedback.)
+    const toward = l.mode === 'walk' ? plan.legs.slice(state.i + 1).find(x => x.mode !== 'walk') : null;
     if (mini)
-      mini.innerHTML = `<button class="ot-nav-mini-b${offNext ? ' alert' : ''}${coming ? ' coming' : ''}" type="button" data-nav="open" style="--c:${e(legColor(l))}" aria-label="${W('回到導航', 'Back to navigation')}">
+      mini.innerHTML = `<button class="ot-nav-mini-b${offNext ? ' alert' : ''}${coming ? ' coming' : ''}" type="button" data-nav="open" style="--c:${e(legColor(toward || l))}" aria-label="${W('回到導航', 'Back to navigation')}">
           <span class="ot-nav-i">${icon(state.done ? 'pin' : offNext ? 'bell' : l.mode)}</span>
           <span class="ot-nav-mini-t"><b>${e(title)}</b><small>${liveNow ? '<i class="ot-nav-dot"></i>' : ''}${e(paceText || sub || '')}</small></span>
           ${big ? `<span class="ot-nav-mini-big"${cd}>${big}</span>` : ''}

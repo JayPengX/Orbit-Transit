@@ -56,7 +56,8 @@ export function inTaiwan(lat, lon) {
 
 // Minutes, written the way a timetable says them: 「8 分」, 「1 小時 5 分」.
 export function minsText(sec) {
-  const m = Math.max(0, Math.round(sec / 60));
+  // (Under half a minute, still a minute: a 30 m walk said 「0 分」, feedback.)
+  const m = sec > 0 ? Math.max(1, Math.round(sec / 60)) : 0;
   if (m < 60) return W(`${m} 分`, `${m} min`);
   return W(`${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ''}`, `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 }

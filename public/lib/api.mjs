@@ -105,6 +105,10 @@ async function get(path, opts = {}) {
     // bus's estimates are asked again on the next beat anyway, and a second
     // 8 s held a trip's second round 15–20 s on one slow city, 桃園 11-17.)
     if (opts.once && err.code === 'TIMEOUT') throw err;
+    // (The proxy's TDX share spent, its minute or its month: asked again 1.5 s
+    // later it says the same. Each such read held a trip's plans 1.5 s, a
+    // trip had several in a row (feedback: "too slow"); the last copy instead.)
+    if (/^(TDX_BUSY|DEV_TDX_CAP|BUILD_TDX_CAP)$/.test(err.code || '')) throw err;
     await sleep(err.status === 429 ? 1500 : 700);
     return ask(path, opts);
   }

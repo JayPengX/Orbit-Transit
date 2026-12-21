@@ -421,15 +421,18 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
     // (A 台鐵 ride the alerts stop that only a planner still has: the same.)
     const tN = performance.now();
     // (The first round on the notices at hand; the second waits for the fresh ones.)
-    const tra = (await (stage === 1 && twoRounds ? traNoticesSoon(NOTICE_WAIT) : traNotices()).catch(() => null))?.rules || [];
+    // (台鐵's and the buses' read side by side: one after the other, the first
+    // round waited NOTICE_WAIT twice.)
+    const traAsk = (stage === 1 && twoRounds ? traNoticesSoon(NOTICE_WAIT) : traNotices()).catch(() => null);
+    const busOffs = list.map(p => (p.stopped ? Promise.resolve(p.off) : p.off ? Promise.resolve('') : stoppedOn(p.legs, now, { wait: stage === 1 && twoRounds ? NOTICE_WAIT : 0 }).catch(() => '')));
+    const tra = (await traAsk)?.rules || [];
     const stationAt = pt => net && [...net.st.entries()].filter(([, s]) => s.sys === 'tra').map(([key, s]) => ({ key, m: meters(pt.lat, pt.lon, s.lat, s.lon) })).sort((a, b) => a.m - b.m).find(x => x.m < 400)?.key;
     const offs = await Promise.all(
-      list.map(async p => {
+      list.map(async (p, i) => {
         const t = p.legs.find(l => traLegOff(l, tra, stationAt));
         if (t) return t.short || t.name;
         // (Which bus: its name, before the label.)
-        const off = p.stopped ? p.off : p.off ? '' : await stoppedOn(p.legs, now, { wait: stage === 1 && twoRounds ? NOTICE_WAIT : 0 }).catch(() => '');
-        return off.replace(/ \S+$/, '');
+        return (await busOffs[i]).replace(/ \S+$/, '');
       })
     );
     for (const o of offs) if (o) stopped.add(o);
