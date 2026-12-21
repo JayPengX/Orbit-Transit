@@ -6651,7 +6651,7 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 .ot-plan .ot-plan-time { display:inline-flex; align-items:baseline; gap:4px; font-size:12px; flex-wrap:wrap; }
 .ot-plan .ot-plan-time strong { font:700 18px/1.2 var(--q-font-rounded); font-variant-numeric:tabular-nums; }
 .ot-plans > .ot-plan { border-radius:18px; box-shadow:inset 0 0 0 1px var(--a-line); }
-.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plans > .ot-plan.on {
+button.ot-plan, .ot-plans > .ot-plan.on {
   background:var(--q-surface);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q-accent) 40%, transparent),var(--a-depth);
 }
@@ -6684,8 +6684,6 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 .ot-compare-plans .ot-plan-dur { font-size: clamp(21px, 7vw, 31px); line-height: 1.1; }
 .ot-compare-plans .ot-plan-time { display: grid; justify-items: end; gap: 1px; }
 .ot-compare-plans .ot-plan-time strong { font-size: 24px; }
-.ot-compare-meter { height: 4px; border-radius: 8px; overflow: hidden; margin: 10px 0 13px; background: var(--q-fill-3); }
-.ot-compare-meter i { display: block; width: var(--travel-share); height: 100%; border-radius: inherit; background: var(--q-accent); }
 
 /* Adaptive: a shortcut still to fill in (家, 公司) is a plain solid tile with its ＋, never a dashed ring. */
 /* Adaptive: a trip's way is its two places in words, where it goes bold (no dot, line and pin
@@ -6699,18 +6697,23 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
   top: auto;
 }
 
-/* The way to take, bold (feedback: "the ugly come from too plain"): 比較路線's
-   first card, and a way opened, are a solid block in its main ride's colour
-   (--pc, tab-map row), white over it, its chips white with the line's colour
-   as ink: as 地圖's 建議 (.ot-sgx). The other cards keep the surface, their
-   bar in their own colour. */
-.ot-plans:not(:has(.on)) > .ot-plan:first-child,
+/* The ways, bold (feedback: "the ugly come from too plain", "the search
+   result with a line, what is that"): every way's card, and a way opened, is
+   a solid block in its main ride's colour (--pc, tab-map row), white over it,
+   its chips white with the line's colour as ink, as 地圖's 建議 (.ot-sgx).
+   No bar of its length under the time. */
+button.ot-plan,
 .ot-plan.on > .ot-plan-summary {
   background: color-mix(in oklab, var(--pc, var(--q-accent)) 74%, #000);
   box-shadow: none;
   color: #fff;
 }
-.ot-plan.on {
+/* (A way opened is no card of its own: its block and its steps run to the
+   sheet's edges, as the cards did. feedback: "the two sides you give it empty".) */
+.ot-plans > .ot-plan.on {
+  padding: 0;
+  border-radius: 0;
+  background: none;
   box-shadow: none;
 }
 .ot-plan.on > .ot-plan-summary {
@@ -6722,43 +6725,38 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 .ot-plan-dur {
   font-weight: 700;
 }
-:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) :is(.ot-plan-time, .ot-plan-time small, .ot-plan-time strong, .ot-plan-dur) {
+:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) :is(.ot-plan-time, .ot-plan-time small, .ot-plan-time strong, .ot-plan-dur) {
   color: #fff;
 }
-:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-dur {
+:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-plan-dur {
   font-weight: 800;
 }
-:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-sub {
+:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-plan-sub {
   color: rgba(255, 255, 255, 0.86);
 }
-:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-sub.warn {
+:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-plan-sub.warn {
   color: #ffd68a;
 }
-:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-tag {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
+/* (html[data-look]: over the native look's tags as plain words in the app's colour, board.css.) */
+html[data-look] :is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: color-mix(in oklab, var(--pc, var(--q-accent)) 80%, #000);
+  font-weight: 700;
 }
-:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg:not(.walk) {
+:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-leg:not(.walk) {
   background: #fff;
   color: color-mix(in oklab, var(--c, var(--pc)) 80%, #000);
 }
-:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg.bike {
+:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-leg.bike {
   color: var(--ot-ink-amber);
 }
-:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg.bike b {
+:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-leg.bike b {
   color: #1c1c1e;
 }
-:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) :is(.ot-leg.walk, .ot-leg-sep) {
+:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) :is(.ot-leg.walk, .ot-leg-sep) {
   color: rgba(255, 255, 255, 0.86);
-}
-.ot-compare-meter i {
-  background: var(--pc, var(--q-accent));
-}
-.ot-plans:not(:has(.on)) > .ot-plan:first-child .ot-compare-meter {
-  background: rgba(255, 255, 255, 0.24);
-}
-.ot-plans:not(:has(.on)) > .ot-plan:first-child .ot-compare-meter i {
-  background: #fff;
 }
 
 /* Navigation shrunk: a block in the step's colour (--c), white over it, never a grey pill. */
@@ -6784,4 +6782,85 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 }
 .ot-nav-mini-t b {
   font-weight: 700;
+}
+
+/* A way opened, its steps (feedback: "still plain, the two sides empty"):
+   each a block across the sheet, its glyph, what to do, its time on the right.
+   A ride is a block of its line's colour with white over it; a walk, a stop
+   and the end are grey. No line between them: the blocks follow one another. */
+.ot-plan.on .ot-steps {
+  gap: 6px;
+  margin-top: 4px;
+}
+.ot-plan.on .ot-steps li {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-areas: 'i what time';
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--q-fill-3);
+}
+.ot-plan.on .ot-steps li::before {
+  display: none;
+}
+.ot-plan.on .ot-step-i {
+  grid-area: i;
+  align-self: start;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.ot-plan.on .ot-step-what {
+  grid-area: what;
+}
+.ot-plan.on .ot-step-time {
+  grid-area: time;
+  align-self: start;
+  padding-top: 0;
+  color: var(--q-label);
+  font: 700 17px/22px var(--q-font-rounded);
+  text-align: right;
+}
+.ot-plan.on .ot-steps li.walk .ot-step-i {
+  background: var(--q-fill-1);
+  color: var(--q-label);
+}
+.ot-plan.on .ot-steps li.ride {
+  background: color-mix(in oklab, var(--c) 74%, #000);
+  color: #fff;
+}
+.ot-plan.on .ot-steps li.ride :is(.ot-step-time, .ot-step-what b) {
+  color: #fff;
+}
+.ot-plan.on .ot-steps li.ride .ot-step-what small {
+  color: rgba(255, 255, 255, 0.84);
+}
+.ot-plan.on .ot-steps li.ride .ot-step-i:not(.ot-logo) {
+  background: #fff;
+  color: color-mix(in oklab, var(--c) 80%, #000);
+}
+.ot-plan.on .ot-steps li.ride .ot-live {
+  color: #ffd68a;
+}
+.ot-plan.on .ot-steps li.ride .ot-step-gm {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.ot-plan.on .ot-steps li.end {
+  background: color-mix(in oklab, #ff453a 80%, #000);
+  color: #fff;
+}
+.ot-plan.on .ot-steps li.end :is(.ot-step-time, .ot-step-what b) {
+  color: #fff;
+}
+.ot-plan.on .ot-steps li.end .ot-step-i {
+  background: #fff;
+  color: #d70015;
+}
+.ot-plan.on .ot-steps li.lit {
+  box-shadow: 0 0 0 3px var(--q-label);
+}
+.ot-plan.on .ot-steps li.walk.lit {
+  background: var(--q-fill-2);
 }

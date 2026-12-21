@@ -1521,7 +1521,7 @@ function closeResults({ keep = false } = {}) {
 // One row a place: the same name (台/臺, spaces and brackets aside) once when
 // it's the same spot (within 300 m, the same address, or one without a
 // place on the map), the first copy kept (yours, then stations, then the
-// search's). The owner, 2026-10-18: 星城購物中心 listed over and over.
+// search's). The owner, 2026-10-18: 巨城購物中心 listed over and over.
 const STATION_KINDS = new Set(['tra', 'hsr', 'metro']);
 // The place before its parts: a search's rows by how much they are the place
 // asked for, the search's own order kept within each (feedback, 高雄駁二: 駁二藝術特區
@@ -1529,7 +1529,7 @@ const STATION_KINDS = new Set(['tra', 'hsr', 'metro']);
 // in brackets (… 大勇區 C5倉庫), or a car park, door, warehouse or stop of it.
 // Then: a name that starts with what was typed (the city in front aside), then one
 // that has it, then the rest.
-const CITY = /^(臺|台)?(北|中|南|東)?(新北|桃園|月港|苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|臺東|台東|澎湖|金門|連江|基隆|高雄|臺北|台北|臺中|台中|臺南|台南)(市|縣)?/;
+const CITY = /^(臺|台)?(北|中|南|東)?(新北|桃園|新竹|苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|臺東|台東|澎湖|金門|連江|基隆|高雄|臺北|台北|臺中|台中|臺南|台南)(市|縣)?/;
 const PART = /(停車場|停車格|出口|入口|出入口|\d+號?門|門口|倉庫|廁所|站牌|月台|服務台|售票處|ATM)$/i;
 // (Any case: 桃園sogo finds 遠東SOGO. A branch after a space, 遠東SOGO 中壢店,
 // is the place, not a part of it. A shop in it is under it: another brand in
@@ -1556,25 +1556,25 @@ export function uniqueResults(rows) {
     const n = norm(r.name);
     const at = kept.findIndex(k => {
       if ((r.gid && (k.gid === r.gid || k.id === r.gid)) || (r.id && (k.id === r.id || k.gid === r.id))) return true;
-      // A station and Google's names for it (台鐵月港車站, 月港火車站, 月港 at
+      // A station and Google's names for it (台鐵新竹車站, 新竹火車站, 新竹 at
       // its door; feedback: four rows for one station): one, the station's.
       const st = STATION_KINDS.has(k.kind) ? k : STATION_KINDS.has(r.kind) ? r : null;
       const other = st === k ? r : k;
       if (st && !STATION_KINDS.has(other.kind) && Number.isFinite(other.lat) && stationKey(other.name.replace(/^(臺|台)鐵/, '')) === stationKey(st.name.replace(/^(臺|台)鐵/, '')) && meters(st.lat, st.lon, other.lat, other.lon) < 450) return true;
-      // (星城購物中心 and 星城購物中心 Big City at the same door: one.)
+      // (巨城購物中心 and 巨城購物中心 Big City at the same door: one.)
       const kn = norm(k.name);
       if (kn !== n) return Number.isFinite(k.lat) && Number.isFinite(r.lat) && Math.min(kn.length, n.length) >= 3 && (kn.includes(n) || n.includes(kn)) && meters(k.lat, k.lon, r.lat, r.lon) < 150;
       if (!Number.isFinite(k.lat) || !Number.isFinite(r.lat)) return norm(k.sub) === norm(r.sub) || !k.sub || !r.sub;
       return meters(k.lat, k.lon, r.lat, r.lon) < 300 || (r.sub && norm(k.sub) === norm(r.sub));
     });
     if (at < 0) kept.push(r);
-    // The same place twice: its full name kept (遠東星城購物中心, not 星城購物,
+    // The same place twice: its full name kept (遠東巨城購物中心, not 巨城購物,
     // the owner), in the first one's place; a pinned place stays yours.
     else if (kept[at].kind !== 'place' && !STATION_KINDS.has(kept[at].kind) && norm(r.name).length > norm(kept[at].name).length) kept[at] = { ...r, dist: r.dist ?? kept[at].dist };
   }
   return kept;
 }
-// An address without its 里 (新竹市示範區復中里琥珀路229號 -> 新竹市示範區琥珀路229號): shorter, as Maps says it.
+// An address without its 里 (新竹市東區復中里中央路229號 -> 新竹市東區中央路229號): shorter, as Maps says it.
 export const shortAddress = s => String(s || '').replace(/([區鄉鎮市])[^\s區鄉鎮路街段巷道里]{1,4}里(?=\S)/, '$1').replace(/(\d)\s+(?=[號樓])/g, '$1');
 const resultRow = r =>
   `<button class="ot-res" type="button" data-res="${e(JSON.stringify(r))}"><span class="ot-res-i">${r.kind === 'place' ? icon(PLACE_ICONS[r.icon] || 'pin') : r.kind === 'trip' ? icon('clock') : r.kind === 'tra' ? icon('tra') : r.kind === 'hsr' ? icon('hsr') : r.kind === 'metro' ? icon('metro') : r.kind === 'here' ? icon('locate') : r.kind === 'map' ? icon('layers') : icon('pin')}</span><span class="ot-res-t"><b>${e(shown(r.name))}</b><small>${e([r.dist ? distText(r.dist) : '', shortAddress(r.sub)].filter(Boolean).join(' · '))}</small></span></button>`;
@@ -1662,12 +1662,12 @@ async function localMatches(t) {
     // Metro stations of the systems loaded already and those around you.
     if (ctx.here) await metroSystems(ctx.here).catch(() => []);
     const metro = (await metroSystems().catch(() => [])).flatMap(s => s.stations);
-    // Nearest first (星河 before 北竹).
+    // Nearest first (竹北 before 北竹).
     const c = ctx.here || map?.center();
     stations = [...rail, ...metro]
       .filter(s => stationKey(s.name).includes(stationKey(T)))
       .map(s => ({ s, d: c ? meters(c.lat, c.lon, s.lat, s.lon) : 0, exact: stationKey(s.name) === stationKey(T) }))
-      // (The railway the words name first: 月港火車站 is 台鐵's, not 高鐵月港 because it's nearer.)
+      // (The railway the words name first: 新竹火車站 is 台鐵's, not 高鐵新竹 because it's nearer.)
       .sort((a, b) => b.exact - a.exact || (b.s.sys === said) - (a.s.sys === said) || a.d - b.d)
       .map(x => ({ ...x.s, dist: c ? x.d : null }))
       .slice(0, 6)
@@ -2339,8 +2339,6 @@ function plansHtml(c) {
     const sum = k => all.reduce((a, q) => a + (q[k] || 0), 0);
     // (The price before the walk, which matters less. The line wraps between facts, never inside one: at 320 px it ended in … and the walk was lost; feedback.)
     const departure = sharedNow ? '' : leaveText(p);
-    const duration = Math.max(0, arr - p.dep);
-    const travelShare = Math.round(100 * Math.min(1, duration / Math.max(1, longest)));
     const facts = !c.then?.length
       ? [departure, p.ticket ? '' : p.transfers ? W(`轉乘 ${p.transfers} 次`, `${p.transfers} change${p.transfers > 1 ? 's' : ''}`) : W('不必轉乘', 'No changes'), p.fareText || (p.fare ? `NT$${p.fare}` : ''), p.walk > 50 ? W(`步行 ${distText(p.walk)}`, `walk ${distText(p.walk)}`) : '']
       : !later
@@ -2358,7 +2356,6 @@ function plansHtml(c) {
     const pc = main ? legColor(main) : '';
     return `${on ? '<div class="ot-plan on">' : ''}<button class="${summaryClass}" type="button" data-plan="${i}"${pc ? ` style="--pc:${e(pc)}"` : ''}>
         <div class="ot-plan-top">${picked(c, p) ? `<span class="ot-pinned" title="${W('釘選的方案', 'Pinned route')}">${icon('star')}</span>` : ''}<b class="ot-plan-dur">${e(minsText((arr - p.dep) / 1000))}</b><span class="ot-plan-time"><small>${sharedNow ? W('抵達','Arrive') : e(hm(p.dep)) + ' →'}</small><strong>${e(hm(arr))}</strong></span></div>
-        ${compare ? `<div class="ot-compare-meter" aria-hidden="true"><i style="--travel-share:${travelShare}%"></i></div>` : ''}
         <div class="ot-legs">${all.map((q, k) => `${k ? `<span class="ot-leg-stop" aria-label="${W(`第 ${k} 站`, `Stop ${k}`)}">${k}</span>` : ''}${chips(q)}`).join('')}</div>
         ${mini ? '' : `<div class="ot-plan-sub facts">${[...p.tags.filter(t => t !== 'YouBike' && t !== '電輔車').slice(0, 1).map(t => `<span class="ot-tag${t === '推薦' ? ' best' : t === '即時' ? ' live' : ''}">${t === '推薦' && kitUI.icons?.ai ? `<span class="ot-tag-ai" aria-hidden="true">${kitUI.icons.ai}</span>` : ''}${e(tagText(t))}</span>`), ...facts.filter(Boolean).map(e)].map((h, k, all) => `<span class="ot-plan-fact">${h}${k < all.length - 1 ? ' ·' : ''}</span>`).join(' ')}</div>`}${!mini && short ? `<div class="ot-plan-sub warn">${e(short)}</div>` : ''}${!mini && p.keep ? `<div class="ot-plan-sub">${!c.then?.length ? W('騎著的這台，到這裡還', 'Return the bike you’re on here') : bikeSwap(ctx.data.prefs) ? W('同一台騎到底，快滿 30 分鐘時在站旁換一台', 'Keep riding; swap at a dock near 30 minutes') : W('同一台騎到最後才還，停留時也在計費', 'Keep one bike to the end; stops are charged too')}</div>` : !mini && later ? returnsAt(all) : ''}
         ${!mini && (p.miss || p.off || p.late || lateShown(p, p.arr) || p.note || p.rivers?.length) ? `<div class="ot-plan-sub${p.miss || p.off || p.late || lateShown(p, p.arr) ? ' warn' : ' note'}">${e(p.off || p.miss || p.late || (lateShown(p, p.arr) ? W(`比 ${hm(p.deadline)} 晚 ${lateShown(p, p.arr)} 分到`, `${lateShown(p, p.arr)} min after ${hm(p.deadline)}`) : '') || p.note || W(`${p.riverBy || '騎車'}過${p.rivers.join('、')}（汽車橋）`, `${tagText(p.riverBy || '騎車')} across ${p.rivers.join(', ')} (road bridge)`))}</div>` : ''}
@@ -2377,7 +2374,6 @@ function plansHtml(c) {
   const order = c.routeOrder || 'recommended';
   const visible = [...tops, ...rest].map(([, i]) => c.plans[shownAt(i)]);
   const compare = visible.length > 1 && !c.then?.length && !open;
-  const longest = Math.max(1, ...visible.map(p => p.arr - p.dep));
   const sharedNow = when.by === 'now' && visible.length > 1 && visible.every(p => Math.abs(p.dep - Date.now()) < 60000);
   const modes = [
     ['recommended', W('推薦', 'Recommended')],
@@ -2409,7 +2405,7 @@ export function goodRest(tops, rest) {
   const dur = p => p.arr - p.dep;
   // (Each against the ways with no more riding on a YouBike than it: a bus
   // and 7 minutes is an option beside riding 20, or the train and riding 15,
-  // however much sooner they are; feedback, 青嵐站 → 示範公園, 晨光7號.)
+  // however much sooner they are; feedback, 竹中站 → 示範公園, 快捷8號.)
   const rode = p => p.legs.reduce((a, l) => a + (l.mode === 'bike' ? l.dur || 0 : 0), 0);
   const asMuch = (q, p) => rode(q) <= rode(p) + 3 * 60;
   const quick = p => Math.min(...(tops.length ? tops : all).filter(q => asMuch(q, p)).map(dur));
@@ -2516,7 +2512,7 @@ function stepItems(legs, from = 0) {
             : `<b>${e(MODE_NAME[l.mode])} ${e(l.mode === 'tra' ? trainKind(l.short || l.name) : l.short || l.name)}</b>${wayText(l) ? ` ${e(wayText(l))}` : ''}<small class="ot-step-line q-fit-wrap" title="${e(l.agency || '')}">${l.aboard ? W('在車上', 'On board') : e(shown(l.from.name))} → ${e(shown(l.to.name))}${l.stops ? `\u00a0· ${W(`${l.stops} 站`, `${l.stops} stops`)}` : ''}</small><span class="ot-live" data-live="${e(`${l.mode}|${l.short || l.name}|${l.from.lat}|${l.from.lon}`)}"></span>${rideBookHtml(l)}`;
       // (The ride you're on: from now, not from the station it left.)
       const t0 = l.aboard ? l.aboard.at : l.dep;
-      return `<li style="--c:${e(c)}" data-leg="${from + k}"><span class="ot-step-time">${e(hm(t0))}${l.live ? `<i class="ot-livedot" title="${W('即時', 'Live')}"></i>` : ''}</span>${l.mode === 'bike' ? '<span class="ot-step-i ot-logo"><img src="./img/youbike.png" alt="" width="28" height="28" decoding="async"></span>' : `<span class="ot-step-i">${icon(l.mode)}</span>`}<span class="ot-step-what">${what}<small class="ot-step-dur">${e(minsText(l.aboard ? (l.arr - t0) / 1000 : l.dur))}</small></span></li>`;
+      return `<li class="${l.mode === 'walk' ? 'walk' : 'ride'}" style="--c:${e(c)}" data-leg="${from + k}"><span class="ot-step-time">${e(hm(t0))}${l.live ? `<i class="ot-livedot" title="${W('即時', 'Live')}"></i>` : ''}</span>${l.mode === 'bike' ? '<span class="ot-step-i ot-logo"><img src="./img/youbike.png" alt="" width="28" height="28" decoding="async"></span>' : `<span class="ot-step-i">${icon(l.mode)}</span>`}<span class="ot-step-what">${what}<small class="ot-step-dur">${e(minsText(l.aboard ? (l.arr - t0) / 1000 : l.dur))}</small></span></li>`;
     })
     .join('');
 }
@@ -2571,7 +2567,7 @@ async function roadLegs(p, { lit = -1, roads = true } = {}) {
     }),
     ...rails.map(async l => {
       // A train that stops between: by its own stops, a hop at a time (the
-      // shortest way along the track took 普悠瑪 107 月港 → 彰化 by the 海線; it
+      // shortest way along the track took 普悠瑪 107 新竹 → 彰化 by the 海線; it
       // runs the 山線 by 台中, feedback). Else, or a train the stops
       // can't place, the shortest way along its line.
       const stops = l.mode === 'metro' ? null : await trainStops(l).catch(() => null);
@@ -2648,7 +2644,7 @@ function legPath(l) {
 // A walk's or a ride's line without its detour past either end: a road path
 // taken to the road point nearest a YouBike station inside a block went on
 // past the station and back, so the walk to it and the ride from it ran over
-// each other there (feedback, 楓林: "these lines are broke"). From
+// each other there (feedback, 六家: "these lines are broke"). From
 // each end the line is cut where it stops coming nearer the place it ends
 // at (or starts from), and joined to the place itself.
 export function trimEnds(path, from, to) {
@@ -2794,7 +2790,7 @@ function drawPlan(p, { fit = true, lit = -1 } = {}) {
   const lines = [];
   const pts = [];
   // Each stretch drawn from where the one before it ends and on to its own stop: a ride's road starts on the
-  // street, a few metres from the dock and the walk to it, and the lines stood apart (feedback: 楓林, "the
+  // street, a few metres from the dock and the walk to it, and the lines stood apart (feedback: 六家, "the
   // line should connect"). (Joined only across a gap of a few metres to 60: a real gap is a real walk.)
   let prev = null;
   for (const [k, l] of p.legs.entries()) {
@@ -3061,7 +3057,7 @@ function navDraw(plan, i) {
   navView(plan, i);
   // A train changed on the way (another run taken, the one you're on found)
   // has lost its line: found again along the track, never left a straight
-  // line across the country (feedback: 自強 105 drawn 月港 → 彰化 straight,
+  // line across the country (feedback: 自強 105 drawn 新竹 → 彰化 straight,
   // his dot on the 海線 km off it, the trip didn't see him on board).
   // (And the stretches after a stop, planned once navigation had begun: their roads, never straight.)
   const need = tripLegs(plan).filter(needsRoad);
@@ -3499,7 +3495,7 @@ async function restAfter({ k, at }) {
 const nextOf = n => {
   const rs = n.ride;
   // (The stop navigation follows you to, when it knows it: the nearest stop to you was the
-  // wrong one on a way that loops back past itself (晨光7號支 round 楓林), and 改下車站 then
+  // wrong one on a way that loops back past itself (快捷8號支 round 六家), and 改下車站 then
   // offered only stops after the one you're getting off at; feedback.)
   if (n.next != null && n.phase === 'on') return Math.max(rs.i + 1, Math.min(n.next, rs.stops.length - 1));
   let best = rs.i + 1;
