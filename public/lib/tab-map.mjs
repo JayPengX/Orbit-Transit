@@ -2339,8 +2339,6 @@ function plansHtml(c) {
     const sum = k => all.reduce((a, q) => a + (q[k] || 0), 0);
     // (The price before the walk, which matters less. The line wraps between facts, never inside one: at 320 px it ended in … and the walk was lost; feedback.)
     const departure = sharedNow ? '' : leaveText(p);
-    const duration = Math.max(0, arr - p.dep);
-    const travelShare = Math.round(100 * Math.min(1, duration / Math.max(1, longest)));
     const facts = !c.then?.length
       ? [departure, p.ticket ? '' : p.transfers ? W(`轉乘 ${p.transfers} 次`, `${p.transfers} change${p.transfers > 1 ? 's' : ''}`) : W('不必轉乘', 'No changes'), p.fareText || (p.fare ? `NT$${p.fare}` : ''), p.walk > 50 ? W(`步行 ${distText(p.walk)}`, `walk ${distText(p.walk)}`) : '']
       : !later
@@ -2358,7 +2356,6 @@ function plansHtml(c) {
     const pc = main ? legColor(main) : '';
     return `${on ? '<div class="ot-plan on">' : ''}<button class="${summaryClass}" type="button" data-plan="${i}"${pc ? ` style="--pc:${e(pc)}"` : ''}>
         <div class="ot-plan-top">${picked(c, p) ? `<span class="ot-pinned" title="${W('釘選的方案', 'Pinned route')}">${icon('star')}</span>` : ''}<b class="ot-plan-dur">${e(minsText((arr - p.dep) / 1000))}</b><span class="ot-plan-time"><small>${sharedNow ? W('抵達','Arrive') : e(hm(p.dep)) + ' →'}</small><strong>${e(hm(arr))}</strong></span></div>
-        ${compare ? `<div class="ot-compare-meter" aria-hidden="true"><i style="--travel-share:${travelShare}%"></i></div>` : ''}
         <div class="ot-legs">${all.map((q, k) => `${k ? `<span class="ot-leg-stop" aria-label="${W(`第 ${k} 站`, `Stop ${k}`)}">${k}</span>` : ''}${chips(q)}`).join('')}</div>
         ${mini ? '' : `<div class="ot-plan-sub facts">${[...p.tags.filter(t => t !== 'YouBike' && t !== '電輔車').slice(0, 1).map(t => `<span class="ot-tag${t === '推薦' ? ' best' : t === '即時' ? ' live' : ''}">${t === '推薦' && kitUI.icons?.ai ? `<span class="ot-tag-ai" aria-hidden="true">${kitUI.icons.ai}</span>` : ''}${e(tagText(t))}</span>`), ...facts.filter(Boolean).map(e)].map((h, k, all) => `<span class="ot-plan-fact">${h}${k < all.length - 1 ? ' ·' : ''}</span>`).join(' ')}</div>`}${!mini && short ? `<div class="ot-plan-sub warn">${e(short)}</div>` : ''}${!mini && p.keep ? `<div class="ot-plan-sub">${!c.then?.length ? W('騎著的這台，到這裡還', 'Return the bike you’re on here') : bikeSwap(ctx.data.prefs) ? W('同一台騎到底，快滿 30 分鐘時在站旁換一台', 'Keep riding; swap at a dock near 30 minutes') : W('同一台騎到最後才還，停留時也在計費', 'Keep one bike to the end; stops are charged too')}</div>` : !mini && later ? returnsAt(all) : ''}
         ${!mini && (p.miss || p.off || p.late || lateShown(p, p.arr) || p.note || p.rivers?.length) ? `<div class="ot-plan-sub${p.miss || p.off || p.late || lateShown(p, p.arr) ? ' warn' : ' note'}">${e(p.off || p.miss || p.late || (lateShown(p, p.arr) ? W(`比 ${hm(p.deadline)} 晚 ${lateShown(p, p.arr)} 分到`, `${lateShown(p, p.arr)} min after ${hm(p.deadline)}`) : '') || p.note || W(`${p.riverBy || '騎車'}過${p.rivers.join('、')}（汽車橋）`, `${tagText(p.riverBy || '騎車')} across ${p.rivers.join(', ')} (road bridge)`))}</div>` : ''}
@@ -2377,7 +2374,6 @@ function plansHtml(c) {
   const order = c.routeOrder || 'recommended';
   const visible = [...tops, ...rest].map(([, i]) => c.plans[shownAt(i)]);
   const compare = visible.length > 1 && !c.then?.length && !open;
-  const longest = Math.max(1, ...visible.map(p => p.arr - p.dep));
   const sharedNow = when.by === 'now' && visible.length > 1 && visible.every(p => Math.abs(p.dep - Date.now()) < 60000);
   const modes = [
     ['recommended', W('推薦', 'Recommended')],
@@ -2516,7 +2512,7 @@ function stepItems(legs, from = 0) {
             : `<b>${e(MODE_NAME[l.mode])} ${e(l.mode === 'tra' ? trainKind(l.short || l.name) : l.short || l.name)}</b>${wayText(l) ? ` ${e(wayText(l))}` : ''}<small class="ot-step-line q-fit-wrap" title="${e(l.agency || '')}">${l.aboard ? W('在車上', 'On board') : e(shown(l.from.name))} → ${e(shown(l.to.name))}${l.stops ? `\u00a0· ${W(`${l.stops} 站`, `${l.stops} stops`)}` : ''}</small><span class="ot-live" data-live="${e(`${l.mode}|${l.short || l.name}|${l.from.lat}|${l.from.lon}`)}"></span>${rideBookHtml(l)}`;
       // (The ride you're on: from now, not from the station it left.)
       const t0 = l.aboard ? l.aboard.at : l.dep;
-      return `<li style="--c:${e(c)}" data-leg="${from + k}"><span class="ot-step-time">${e(hm(t0))}${l.live ? `<i class="ot-livedot" title="${W('即時', 'Live')}"></i>` : ''}</span>${l.mode === 'bike' ? '<span class="ot-step-i ot-logo"><img src="./img/youbike.png" alt="" width="28" height="28" decoding="async"></span>' : `<span class="ot-step-i">${icon(l.mode)}</span>`}<span class="ot-step-what">${what}<small class="ot-step-dur">${e(minsText(l.aboard ? (l.arr - t0) / 1000 : l.dur))}</small></span></li>`;
+      return `<li class="${l.mode === 'walk' ? 'walk' : 'ride'}" style="--c:${e(c)}" data-leg="${from + k}"><span class="ot-step-time">${e(hm(t0))}${l.live ? `<i class="ot-livedot" title="${W('即時', 'Live')}"></i>` : ''}</span>${l.mode === 'bike' ? '<span class="ot-step-i ot-logo"><img src="./img/youbike.png" alt="" width="28" height="28" decoding="async"></span>' : `<span class="ot-step-i">${icon(l.mode)}</span>`}<span class="ot-step-what">${what}<small class="ot-step-dur">${e(minsText(l.aboard ? (l.arr - t0) / 1000 : l.dur))}</small></span></li>`;
     })
     .join('');
 }
