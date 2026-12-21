@@ -6697,14 +6697,26 @@ button.ot-plan, .ot-plans > .ot-plan.on {
   top: auto;
 }
 
-/* The ways, bold (feedback: "the ugly come from too plain", "the search
-   result with a line, what is that"): every way's card, and a way opened, is
-   a solid block in its main ride's colour (--pc, tab-map row), white over it,
-   its chips white with the line's colour as ink, as 地圖's 建議 (.ot-sgx).
-   No bar of its length under the time. */
-button.ot-plan,
+/* The ways, bold but readable (feedback: "too plain", "the search result
+   with a line, what is that", then with every card a block "it's hard to
+   read"): the first way, and a way opened, is a solid block in its main
+   ride's colour (--pc, tab-map row), dark enough for white over it, its chips
+   white with the line's colour as ink, as 地圖's 建議 (.ot-sgx). The other ways
+   are a light tint of their colour, dark words, their chips in their own
+   colours. No bar of its length under the time. */
+button.ot-plan {
+  background: color-mix(in oklab, var(--pc, var(--q-accent)) 16%, var(--q-surface));
+  box-shadow: none;
+}
+html[data-look] button.ot-plan .ot-plan-dur {
+  font-weight: 700;
+}
+button.ot-plan .ot-plan-sub:not(.warn) {
+  color: var(--q-label);
+}
+.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child,
 .ot-plan.on > .ot-plan-summary {
-  background: color-mix(in oklab, var(--pc, var(--q-accent)) 74%, #000);
+  background: color-mix(in oklab, var(--pc, var(--q-accent)) 62%, #000);
   box-shadow: none;
   color: #fff;
 }
@@ -6725,43 +6737,43 @@ button.ot-plan,
 .ot-plan-dur {
   font-weight: 700;
 }
-:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) :is(.ot-plan-time, .ot-plan-time small, .ot-plan-time strong, .ot-plan-dur) {
+:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) :is(.ot-plan-time, .ot-plan-time small, .ot-plan-time strong, .ot-plan-dur) {
   color: #fff;
 }
-:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-plan-dur {
+:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-dur {
   font-weight: 800;
 }
-:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-plan-sub {
-  color: rgba(255, 255, 255, 0.86);
+:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-sub {
+  color: #fff;
 }
-:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-plan-sub.warn {
+:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-sub.warn {
   color: #ffd68a;
 }
 /* (html[data-look]: over the native look's tags as plain words in the app's colour, board.css.) */
-html[data-look] :is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-tag {
+html[data-look] :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-tag {
   padding: 2px 8px;
   border-radius: 999px;
   background: #fff;
   color: color-mix(in oklab, var(--pc, var(--q-accent)) 80%, #000);
   font-weight: 700;
 }
-:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-leg:not(.walk) {
+:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg:not(.walk) {
   background: #fff;
   color: color-mix(in oklab, var(--c, var(--pc)) 80%, #000);
 }
-:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-leg.bike {
+:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg.bike {
   color: var(--ot-ink-amber);
 }
-:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-leg.bike b {
+:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg.bike b {
   color: #1c1c1e;
 }
-:is(button.ot-plan, .ot-plan.on > .ot-plan-summary) :is(.ot-leg.walk, .ot-leg-sep) {
+:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) :is(.ot-leg.walk, .ot-leg-sep) {
   color: rgba(255, 255, 255, 0.86);
 }
 
 /* Navigation shrunk: a block in the step's colour (--c), white over it, never a grey pill. */
 .ot-nav-mini-b {
-  background: color-mix(in oklab, var(--c, var(--q-accent)) 74%, #000);
+  background: color-mix(in oklab, var(--c, var(--q-accent)) 62%, #000);
   color: #fff;
 }
 .ot-nav-mini-b .ot-nav-i,
@@ -6774,7 +6786,7 @@ html[data-look] :is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-tag {
   background: color-mix(in oklab, var(--q-orange) 80%, #000);
 }
 .ot-nav-mini-b.coming {
-  background: color-mix(in oklab, var(--q-green) 74%, #000);
+  background: color-mix(in oklab, var(--q-green) 62%, #000);
 }
 .ot-nav-mini-t small,
 .ot-nav-mini-big small {
@@ -6827,7 +6839,7 @@ html[data-look] :is(button.ot-plan, .ot-plan.on > .ot-plan-summary) .ot-tag {
   color: var(--q-label);
 }
 .ot-plan.on .ot-steps li.ride {
-  background: color-mix(in oklab, var(--c) 74%, #000);
+  background: color-mix(in oklab, var(--c) 62%, #000);
   color: #fff;
 }
 .ot-plan.on .ot-steps li.ride :is(.ot-step-time, .ot-step-what b) {
