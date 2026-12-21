@@ -9,7 +9,6 @@ import { readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
 const css = read('transit.css');
 const rule = sel => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? null;
-const px = (body, prop) => Number(body.match(new RegExp(`(?:^|\\s|;)${prop}:\\s*([\\d.]+)px`))?.[1]);
 
 test('交通: a trip row with no ride says why, never nothing (read failed, being read, none now, not read yet)', async () => {
   const { tripWhy } = await import('../public/lib/tab-go.mjs');
@@ -29,19 +28,17 @@ test('交通: a trip row with a ride says when to leave (whenHtml), on the badge
   assert.match(row, /style="--line:#2f9e44;--ink:#fff"/);
 });
 
-test("a route's stops: 進站中 / 即將進站 at the list's own size, no pill, no red; the bus a dot of the line's green a size up", () => {
+test("a route's stops: 進站中 / 即將進站 at the list's own size, no pill, no red; the bus a dot of the line's green", () => {
   const now = rule('.ot-rs-eta.now');
   const soon = rule('.ot-rs-eta.soon');
   for (const [name, body] of [['now', now], ['soon', soon]]) {
     assert.doesNotMatch(body, /background|font|padding|q-red|animation/, `${name}: colour only, steady`);
   }
-  // 即將進站 (four characters at 15 px) fits the time column at 320 (68 px) with its padding.
   const at = rule('.ot-route-stops li.at .ot-rs-dot');
   const between = rule('.ot-rs-bus');
   for (const [name, body] of [['on a stop', at], ['between stops', between]]) {
     assert.match(body, /background:\s*var\(--q-green\)/, `${name}: the line's green`);
     assert.doesNotMatch(body, /q-red/, `${name}: not red`);
-    assert.ok(px(body, 'width') <= 22 && px(body, 'height') <= 22, `${name}: at most 22 px (a stop's dot is 14)`);
   }
 });
 

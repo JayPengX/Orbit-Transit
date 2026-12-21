@@ -3532,9 +3532,6 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   background: var(--q-fill-3);
   color: var(--q-label);
 }
-.ot-park-set small {
-  color: var(--q-label-2);
-}
 .ot-nav-ask.ot-park-set button {
   background: var(--q-fill-3);
   color: var(--q-accent);
@@ -3838,7 +3835,6 @@ body.ot-navigating.ot-nav-min .ot-nav-mini {
   border-radius: 999px;
   background: var(--q-sheet-cell, var(--q-grouped-2));
   box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.35);
-  color: var(--q-label);
   font: inherit;
   text-align: left;
   transition: transform var(--q-dur-snappy) var(--q-spring-snappy);
@@ -3850,17 +3846,10 @@ body.ot-navigating.ot-nav-min .ot-nav-mini {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--c);
 }
 .ot-nav-mini-b .ot-nav-i .ot-i {
   width: 22px;
   height: 22px;
-}
-.ot-nav-mini-b.alert .ot-nav-i {
-  background: var(--q-orange);
-}
-.ot-nav-mini-b.coming .ot-nav-i {
-  background: var(--q-green);
 }
 .ot-nav-mini-t {
   display: grid;
@@ -3880,7 +3869,6 @@ body.ot-navigating.ot-nav-min .ot-nav-mini {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--q-label-2);
   font: 500 12px/16px var(--q-font);
 }
 .ot-nav-mini-t small .ot-nav-dot {
@@ -3899,7 +3887,6 @@ body.ot-navigating.ot-nav-min .ot-nav-mini {
 }
 .ot-nav-mini-big small {
   margin-top: 2px;
-  color: var(--q-label-2);
   font: 600 11px/13px var(--q-font);
 }
 /* The sheet stands above that bar, which sits on a strip of the sheet's own
@@ -5644,9 +5631,6 @@ html[lang='en'] .ot-sn-tap {
    ringed in the sheet's colour so it sits on the line (on a stop's dot when
    it's there, between two stops when it's on its way). */
 .ot-route-stops li.at .ot-rs-dot {
-  width: 22px;
-  height: 22px;
-  margin-left: 4px;
   border: 0;
   background: var(--q-green);
   box-shadow: 0 0 0 2.5px var(--q-sheet);
@@ -6652,7 +6636,6 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 .ot-plans > .ot-plan { border-radius:18px; box-shadow:inset 0 0 0 1px var(--a-line); }
 button.ot-plan, .ot-plans > .ot-plan.on {
   background:var(--q-surface);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q-accent) 40%, transparent),var(--a-depth);
 }
 .ot-plan.on .ot-plan-time strong { color:var(--q-accent); }
 .ot-plan.mini .ot-plan-time strong { font-size:15px; }
