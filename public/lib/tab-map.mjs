@@ -2353,7 +2353,10 @@ function plansHtml(c) {
     // (Each fact's ・ after it, never before: wrapped, the next line had begun with 「· 步行 230 公尺」; feedback.)
     const chips = q => (c.then?.length ? stretchChips(q) : legChips(q.legs));
     const summaryClass = on ? 'ot-plan-summary' : `ot-plan${mini ? ' mini' : ''}`;
-    return `${on ? '<div class="ot-plan on">' : ''}<button class="${summaryClass}" type="button" data-plan="${i}">
+    // (Its colour: the longest ride's, else the YouBike's, else walking's; the first card and an open one are a block of it, feedback "too plain".)
+    const main = [...p.legs].sort((a, b) => (isRide(b) - isRide(a)) || (b.mode === 'bike') - (a.mode === 'bike') || (b.dur || 0) - (a.dur || 0))[0];
+    const pc = main ? legColor(main) : '';
+    return `${on ? '<div class="ot-plan on">' : ''}<button class="${summaryClass}" type="button" data-plan="${i}"${pc ? ` style="--pc:${e(pc)}"` : ''}>
         <div class="ot-plan-top">${picked(c, p) ? `<span class="ot-pinned" title="${W('釘選的方案', 'Pinned route')}">${icon('star')}</span>` : ''}<b class="ot-plan-dur">${e(minsText((arr - p.dep) / 1000))}</b><span class="ot-plan-time"><small>${sharedNow ? W('抵達','Arrive') : e(hm(p.dep)) + ' →'}</small><strong>${e(hm(arr))}</strong></span></div>
         ${compare ? `<div class="ot-compare-meter" aria-hidden="true"><i style="--travel-share:${travelShare}%"></i></div>` : ''}
         <div class="ot-legs">${all.map((q, k) => `${k ? `<span class="ot-leg-stop" aria-label="${W(`第 ${k} 站`, `Stop ${k}`)}">${k}</span>` : ''}${chips(q)}`).join('')}</div>

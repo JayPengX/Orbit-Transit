@@ -56,7 +56,8 @@ export function inTaiwan(lat, lon) {
 
 // Minutes, written the way a timetable says them: 「8 分」, 「1 小時 5 分」.
 export function minsText(sec) {
-  const m = Math.max(0, Math.round(sec / 60));
+  // (Under half a minute, still a minute: a 30 m walk said 「0 分」, feedback.)
+  const m = sec > 0 ? Math.max(1, Math.round(sec / 60)) : 0;
   if (m < 60) return W(`${m} 分`, `${m} min`);
   return W(`${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ''}`, `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 }
@@ -92,8 +93,8 @@ export const etaAge = (r, now = Date.now()) => {
 };
 // The same, not capped (null without a DataTime). TDX's estimates are
 // usually 1 to 3.5 minutes old when they reach the phone; one older than 4
-// (ETA_STALE) is a feed that stopped: 晨光7號's froze at 17:37:54 on
-// 2026-11-03, and at 17:43 金穗街口 still said 進站中 with the bus 5 minutes
+// (ETA_STALE) is a feed that stopped: 快捷8號's froze at 17:37:54 on
+// 2026-11-03, and at 17:43 富貴街口 still said 進站中 with the bus 5 minutes
 // on (the owner took the wrong bus). Older than 15 (ETA_GHOST) it is no bus
 // on the road at all (a tracker gone quiet hours ago).
 export const ETA_STALE = 240;
@@ -202,9 +203,9 @@ const EN_NAMES = new Map();
 export const cleanEn = s => String(s || '').replace(/\s*_\s*/g, ' ').trim();
 export const shown = name => (en && (EN_NAMES.get(name) || routeEn(name) || stopEn(name))) || name;
 // A bus stop named for a station or a bus station TDX gives no English for
-// (月港站, 苗栗站 as a bus's headsign, 港南轉運站, a city's 火車站): the
+// (新竹站, 苗栗站 as a bus's headsign, 香山轉運站, a city's 火車站): the
 // station's own English and the kind of place. (They were left in Chinese:
-// "Walk to 月港站", "Bus 5803 to 苗栗站".) Anything else as it is.
+// "Walk to 新竹站", "Bus 5803 to 苗栗站".) Anything else as it is.
 const STOP_WORDS = [[/^(.+?)(?:火車站|車站)(?:[（(][^)）]*[)）])?$/, 'Station'], [/^(.+?)(?:轉運站|總站)$/, 'Bus Station'], [/^(.+?)站$/, 'Station']];
 const ALONE = { 火車站: 'Train Station', 車站: 'Station', 轉運站: 'Bus Station', 總站: 'Bus Terminal' };
 export const stopEn = name => {
@@ -243,9 +244,9 @@ export const holidayOn = (date, trip = null) => Boolean(globalThis.ORBIT_TEST?.f
 export const workday = date => kitDays.twWorkday(date);
 export const weekdaysOnly = days => days.length > 0 && !days.includes(0) && !days.includes(6);
 
-// Google's and TDX's names for one route differ (晨光7經雲杉大橋, 晨光7號;
+// Google's and TDX's names for one route differ (快捷8經興隆大橋, 快捷8號;
 // 藍1區間車, 藍1): the same when one is the other plus words, never 5 and 5608.
-// Chinese numerals as digits too (Google's 晨光七號 is TDX's 晨光7號).
+// Chinese numerals as digits too (Google's 快捷八號 is TDX's 快捷8號).
 const NUM = { 〇: 0, 零: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const digits = s =>
   s.replace(/([一二三四五六七八九]?)十([一二三四五六七八九]?)/g, (_, a, b) => `${a ? NUM[a] : 1}${b ? NUM[b] : 0}`).replace(/[〇零一二兩三四五六七八九](?=[號号路線线支區]|$)/g, c => NUM[c]);
@@ -260,13 +261,13 @@ export function sameRoute(a, b) {
 }
 
 // A station's name however a source or a person writes it (台 or 臺, 臺鐵 or
-// 高鐵 before it, 火車站, 車站 or 站 after): 星河火車站, 臺鐵星河車站 and 星河 are one.
+// 高鐵 before it, 火車站, 車站 or 站 after): 竹北火車站, 臺鐵竹北車站 and 竹北 are one.
 export const stationKey = n => {
   const s = String(n || '').replace(/\s+/g, '').replace(/台/g, '臺');
   return s.replace(/^(臺鐵|高鐵)/, '').replace(/(火車站|車站|站)$/, '') || s;
 };
 // A pinned way (plan.mjs pickSig) kept from before its lines were read by
-// routeNorm (晨光七號 as 晨光7): read by the rule now, so the pin still holds.
+// routeNorm (快捷八號 as 快捷8): read by the rule now, so the pin still holds.
 export const pinSig = k => String(k).split('|').map(x => (/^(tra|hsr):/.test(x) ? x : x.replace(/^(\w+):(.*)$/, (_, m, n) => `${m}:${routeNorm(n)}`))).join('|');
 
 // A trip's stretch on the map joined to the one before it and to its own stop (tab-map drawPlan, feedback:

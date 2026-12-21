@@ -756,22 +756,23 @@ html.q-tabrail .ot-map-panel {
   font-size: 10px;
 }
 
-/* Over the map the glass is nearly solid: the map's pins, busy and bright,
-   would otherwise show through the buttons as if on top of them (they're
-   under: the map is its own layer at z-index 0). */
+/* Over the map everything is solid: the map's names showed through
+   navigation's cards and its bar (feedback, "ugly or broken"; the family's
+   look has no glass). */
 body.tab-map {
-  --q-glass: rgba(250, 250, 252, 0.9);
-  --q-glass-strong: rgba(250, 250, 252, 0.95);
+  --q-glass: rgb(250, 250, 252);
+  --q-glass-strong: rgb(250, 250, 252);
+  --q-glass-blur: none;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) body.tab-map {
-    --q-glass: rgba(34, 34, 37, 0.9);
-    --q-glass-strong: rgba(40, 40, 43, 0.94);
+    --q-glass: rgb(34, 34, 37);
+    --q-glass-strong: rgb(40, 40, 43);
   }
 }
 :root[data-theme='dark'] body.tab-map {
-  --q-glass: rgba(34, 34, 37, 0.9);
-  --q-glass-strong: rgba(40, 40, 43, 0.94);
+  --q-glass: rgb(34, 34, 37);
+  --q-glass-strong: rgb(40, 40, 43);
 }
 
 /* The bar over the map: only the kit's account buttons now (the search lives
@@ -3784,9 +3785,14 @@ html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [da
   height: 16px;
   color: var(--c);
 }
+/* A step behind you: a tick, quiet but plainly there (at 45% it read as broken, feedback). */
 .ot-nav-chip.done {
-  opacity: 0.45;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--q-fill-2);
   pointer-events: none;
+}
+.ot-nav-chip.done .ot-i {
+  color: var(--q-label-2);
 }
 .ot-nav-chip.on {
   background: var(--c);
@@ -3808,7 +3814,7 @@ html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [da
   color: var(--q-red);
 }
 
-/* Shrunk, or on another tab: one glass bar above the tab bar. */
+/* Shrunk, or on another tab: one solid bar above the tab bar. */
 .ot-nav-mini {
   display: none;
 }
@@ -3831,10 +3837,8 @@ body.ot-navigating.ot-nav-min .ot-nav-mini {
   padding: 7px 16px 7px 7px;
   border: 0;
   border-radius: 999px;
-  background: var(--q-glass-strong);
-  -webkit-backdrop-filter: var(--q-glass-blur);
-  backdrop-filter: var(--q-glass-blur);
-  box-shadow: var(--q-glass-rim), var(--q-glass-drop);
+  background: var(--q-sheet-cell, var(--q-grouped-2));
+  box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.35);
   color: var(--q-label);
   font: inherit;
   text-align: left;
@@ -3899,9 +3903,24 @@ body.ot-navigating.ot-nav-min .ot-nav-mini {
   color: var(--q-label-2);
   font: 600 11px/13px var(--q-font);
 }
-/* The sheet stands above that bar. */
+/* The sheet stands above that bar, which sits on a strip of the sheet's own
+   colour: the sheet's foot. (The sheet runs on below its stop, so the plans
+   showed through the bar; feedback.) */
 body.tab-map.ot-navigating.ot-nav-min .ot-msheet {
   bottom: 74px;
+}
+@media (max-width: 639px) {
+  body.tab-map.ot-navigating.ot-nav-min #panel-map::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 37;
+    height: 74px;
+    background: var(--q-sheet);
+    pointer-events: none;
+  }
 }
 body.ot-navigating:not(.tab-map) .ot-scroll::after {
   content: '';
@@ -6678,4 +6697,91 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 :root:not(.q-wide) #panel-train > .q-day-bar {
   position: relative;
   top: auto;
+}
+
+/* The way to take, bold (feedback: "the ugly come from too plain"): 比較路線's
+   first card, and a way opened, are a solid block in its main ride's colour
+   (--pc, tab-map row), white over it, its chips white with the line's colour
+   as ink: as 地圖's 建議 (.ot-sgx). The other cards keep the surface, their
+   bar in their own colour. */
+.ot-plans:not(:has(.on)) > .ot-plan:first-child,
+.ot-plan.on > .ot-plan-summary {
+  background: color-mix(in oklab, var(--pc, var(--q-accent)) 74%, #000);
+  box-shadow: none;
+  color: #fff;
+}
+.ot-plan.on {
+  box-shadow: none;
+}
+.ot-plan.on > .ot-plan-summary {
+  box-sizing: border-box;
+  margin-bottom: 12px;
+  padding: 14px 15px;
+  border-radius: 20px;
+}
+.ot-plan-dur {
+  font-weight: 700;
+}
+:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) :is(.ot-plan-time, .ot-plan-time small, .ot-plan-time strong, .ot-plan-dur) {
+  color: #fff;
+}
+:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-dur {
+  font-weight: 800;
+}
+:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-sub {
+  color: rgba(255, 255, 255, 0.86);
+}
+:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-sub.warn {
+  color: #ffd68a;
+}
+:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-tag {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg:not(.walk) {
+  background: #fff;
+  color: color-mix(in oklab, var(--c, var(--pc)) 80%, #000);
+}
+:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg.bike {
+  color: var(--ot-ink-amber);
+}
+:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg.bike b {
+  color: #1c1c1e;
+}
+:is(.ot-plans:not(:has(.on)) > .ot-plan:first-child, .ot-plan.on > .ot-plan-summary) :is(.ot-leg.walk, .ot-leg-sep) {
+  color: rgba(255, 255, 255, 0.86);
+}
+.ot-compare-meter i {
+  background: var(--pc, var(--q-accent));
+}
+.ot-plans:not(:has(.on)) > .ot-plan:first-child .ot-compare-meter {
+  background: rgba(255, 255, 255, 0.24);
+}
+.ot-plans:not(:has(.on)) > .ot-plan:first-child .ot-compare-meter i {
+  background: #fff;
+}
+
+/* Navigation shrunk: a block in the step's colour (--c), white over it, never a grey pill. */
+.ot-nav-mini-b {
+  background: color-mix(in oklab, var(--c, var(--q-accent)) 74%, #000);
+  color: #fff;
+}
+.ot-nav-mini-b .ot-nav-i,
+.ot-nav-mini-b.alert .ot-nav-i,
+.ot-nav-mini-b.coming .ot-nav-i {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.ot-nav-mini-b.alert {
+  background: color-mix(in oklab, var(--q-orange) 80%, #000);
+}
+.ot-nav-mini-b.coming {
+  background: color-mix(in oklab, var(--q-green) 74%, #000);
+}
+.ot-nav-mini-t small,
+.ot-nav-mini-big small {
+  color: rgba(255, 255, 255, 0.82);
+}
+.ot-nav-mini-t b {
+  font-weight: 700;
 }

@@ -105,6 +105,10 @@ async function get(path, opts = {}) {
     // bus's estimates are asked again on the next beat anyway, and a second
     // 8 s held a trip's second round 15–20 s on one slow city, 桃園 11-17.)
     if (opts.once && err.code === 'TIMEOUT') throw err;
+    // (The proxy's TDX share spent, its minute or its month: asked again 1.5 s
+    // later it says the same. Each such read held a trip's plans 1.5 s, a
+    // trip had several in a row (feedback: "too slow"); the last copy instead.)
+    if (/^(TDX_BUSY|DEV_TDX_CAP|BUILD_TDX_CAP)$/.test(err.code || '')) throw err;
     await sleep(err.status === 429 ? 1500 : 700);
     return ask(path, opts);
   }
@@ -439,7 +443,7 @@ export function townships() {
   if (towns) return Promise.resolve(towns);
   return (townsAsk ||= readTownships().finally(() => (townsAsk = null)));
 }
-// The township and village at a point (a spot tapped on the map: 星河市 斗崙里附近).
+// The township and village at a point (a spot tapped on the map: 竹北市 斗崙里附近).
 export const whereIs = pt => get(`/weather/where?lat=${pt.lat.toFixed(5)}&lon=${pt.lon.toFixed(5)}`, { wait: 8000 });
 async function readTownships() {
   const k = readJson(TOWNS_KEY);
@@ -470,7 +474,7 @@ const geo = { id: null, last: null, fns: new Set(), waiting: new Set(), answered
 const restartable = () => geo.answered || Date.now() - geo.at > UNANSWERED_MS;
 // (`at`: when the device took it, by its own stamp: an iPhone back from the
 // background can hand over the last fix it had, minutes old, as if new; Jay
-// 2026-11-07, on 普悠瑪 107 past 港南, the trip took his fix at 月港 as him still
+// 2026-11-07, on 普悠瑪 107 past 香山, the trip took his fix at 新竹 as him still
 // there and said he'd missed it. A stamp a day off or ahead isn't believed.)
 // Older than this when it comes: handed over late, not where you are now.
 const LATE_MS = 30_000;
@@ -666,7 +670,7 @@ export const walkTo = (from, to, opts) => walksTo(from, [to], opts).then(r => r[
 // The metres a YouBike rides between stations (and from a station to a
 // trip's end), by OpenStreetMap's bike router: one table ask, the stations
 // near a trip's start to those near its end. The station to leave a bike at
-// is chosen on these, never on the straight line (feedback: from 星河's
+// is chosen on these, never on the straight line (feedback: from 竹北's
 // 示範街 to 示範公園 the straight line made 示範體育場, near the door,
 // look quicker than 示範公園, 250 m; by the roads they ride the same).
 // Kept on the phone, the newest 400. → nothing; rideKnown(a, b) → metres or null.
@@ -710,8 +714,8 @@ export function bikeRides(froms, tos) {
 // a plan's legs when it's opened), kept for the session.
 const OSRM = { bike: 'https://routing.openstreetmap.de/routed-bike', walk: 'https://routing.openstreetmap.de/routed-foot' };
 const roads = new Map();
-// A ride by the bike lane where one goes the way (示範溪南岸自行車道 from 石泉
-// to 雲谷, not 中興路's traffic beside it: feedback): of the router's ways,
+// A ride by the bike lane where one goes the way (頭前溪南岸自行車道 from 上員
+// to 竹東, not 中興路's traffic beside it: feedback): of the router's ways,
 // the one with the most of it named a bike lane (自行車道, 自行車專用道),
 // at most a tenth longer than the shortest. → a route or undefined.
 const LANE = /自行車|cycleway|bikeway/i;
