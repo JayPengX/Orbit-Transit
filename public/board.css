@@ -4,7 +4,7 @@
    of one shape, what's near. The only colour on a row is its line's badge. */
 
 /* 要去哪裡: one bar under the title; a tap opens the place search. */
-html[data-look='native'] .ob-plan {
+html[data-app] .ob-plan {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -22,24 +22,24 @@ html[data-look='native'] .ob-plan {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-html[data-look='native'] .ob-plan .ot-i {
+html[data-app] .ob-plan .ot-i {
   flex: none;
   width: 20px;
   height: 20px;
 }
 
 /* ✦ beside it: 用說的查路線 (lib/say-trip.mjs), the Orbit AI mark. */
-html[data-look='native'] .ob-plan-row {
+html[data-app] .ob-plan-row {
   display: flex;
   gap: 8px;
   margin: 4px 0 0;
 }
-html[data-look='native'] .ob-plan-row .ob-plan {
+html[data-app] .ob-plan-row .ob-plan {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
 }
-html[data-look='native'] .ob-say {
+html[data-app] .ob-say {
   display: grid;
   flex: none;
   place-items: center;
@@ -51,7 +51,7 @@ html[data-look='native'] .ob-say {
   background: var(--q-fill-3);
   cursor: pointer;
 }
-html[data-look='native'] .ob-say svg {
+html[data-app] .ob-say svg {
   width: 24px;
   height: 24px;
 }
@@ -67,7 +67,7 @@ html[data-look='native'] .ob-say svg {
 .ot-say-foot { margin-top: 12px; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); border-top: 0; }
 
 /* Your places under it, a row to scroll: a tap is its ways from here. */
-html[data-look='native'] .ob-places {
+html[data-app] .ob-places {
   display: flex;
   gap: 8px;
   margin: 10px calc(-1 * var(--q-s-4, 16px)) 0;
@@ -75,10 +75,10 @@ html[data-look='native'] .ob-places {
   overflow-x: auto;
   scrollbar-width: none;
 }
-html[data-look='native'] .ob-places::-webkit-scrollbar {
+html[data-app] .ob-places::-webkit-scrollbar {
   display: none;
 }
-html[data-look='native'] .ob-place {
+html[data-app] .ob-place {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -93,67 +93,67 @@ html[data-look='native'] .ob-place {
   white-space: nowrap;
   cursor: pointer;
 }
-html[data-look='native'] .ob-place .q-tile {
+html[data-app] .ob-place .q-tile {
   width: 28px;
   height: 28px;
   border-radius: 14px;
 }
-html[data-look='native'] .ob-place .q-tile .ot-i {
+html[data-app] .ob-place .q-tile .ot-i {
   width: 16px;
   height: 16px;
 }
 
 /* A line's badge in its own colour: a trip's first ride, a train's kind. */
-html[data-look='native'] .ot-strip-no[style*='--line'] {
+html[data-app] .ot-strip-no[style*='--line'] {
   background: var(--line);
   color: var(--ink, #fff);
 }
-html[data-look='native'] .ot-strip-no.ob-glyph .ot-i {
+html[data-app] .ot-strip-no.ob-glyph .ot-i {
   width: 22px;
   height: 22px;
 }
 
 /* The time on the right: the countdown (its 分 small), a word under it. */
-html[data-look='native'] .ob-when b {
+html[data-app] .ob-when b {
   display: block;
 }
-html[data-look='native'] .ob-n {
+html[data-app] .ob-n {
   display: inline-flex;
   align-items: baseline;
   gap: 2px;
   font: inherit;
 }
-html[data-look='native'] .ob-when .ob-n small {
+html[data-app] .ob-when .ob-n small {
   color: inherit;
   font: 500 13px/1 var(--q-font);
 }
 
 /* Nothing pinned yet: a line on what goes here and the way to add one. */
-html[data-look='native'] .ob-empty {
+html[data-app] .ob-empty {
   display: grid;
   justify-items: start;
   gap: 12px;
   padding: 16px;
 }
-html[data-look='native'] .ob-empty p {
+html[data-app] .ob-empty p {
   margin: 0;
   color: var(--q-label-2);
   font: 400 15px/20px var(--q-font);
 }
 
 /* The board's sections closer together: rows to scan, not cards apart. */
-html[data-look='native'] .ob-page .ot-sec {
+html[data-app] .ob-page .ot-sec {
   margin-top: 22px;
 }
 
 /* A trip as its own card (tab-go tripCard): its row on top (tile, name, where), then the way
    it takes in a block of the trip's colour (--trip): when to leave big and counting down, when
    you're there at the right, its rides as chips under them; then the other ways (feedback). */
-html[data-look='native'] .ob-trips {
+html[data-app] .ob-trips {
   display: grid;
   gap: 12px;
 }
-html[data-look='native'] .ob-trip-way {
+html[data-app] .ob-trip-way {
   display: grid;
   gap: 10px;
   width: calc(100% - 24px);
@@ -167,17 +167,17 @@ html[data-look='native'] .ob-trip-way {
   font: inherit;
   cursor: pointer;
 }
-html[data-look='native'] .ob-trip .ot-strip-what b {
+html[data-app] .ob-trip .ot-strip-what b {
   font-weight: 700;
 }
-html[data-look='native'] .ob-trip-times {
+html[data-app] .ob-trip-times {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
 }
-html[data-look='native'] .ob-trip-way .ob-when {
+html[data-app] .ob-trip-way .ob-when {
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -185,24 +185,24 @@ html[data-look='native'] .ob-trip-way .ob-when {
   color: var(--q-label);
   white-space: nowrap;
 }
-html[data-look='native'] .ob-trip-way .ob-when.live {
+html[data-app] .ob-trip-way .ob-when.live {
   color: var(--q-good);
 }
-html[data-look='native'] .ob-trip-way .ob-when > b {
+html[data-app] .ob-trip-way .ob-when > b {
   font: 800 34px/38px var(--q-font-rounded, var(--q-font));
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
-html[data-look='native'] .ob-trip-way .ob-when .ob-n small {
+html[data-app] .ob-trip-way .ob-when .ob-n small {
   font: 700 17px/1 var(--q-font);
 }
-html[data-look='native'] .ob-trip-way .ob-when > small {
+html[data-app] .ob-trip-way .ob-when > small {
   overflow: hidden;
   color: inherit;
   font: 700 17px/22px var(--q-font);
   text-overflow: ellipsis;
 }
-html[data-look='native'] .ob-trip-arr {
+html[data-app] .ob-trip-arr {
   display: grid;
   flex: none;
   justify-items: end;
@@ -210,29 +210,29 @@ html[data-look='native'] .ob-trip-arr {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-html[data-look='native'] .ob-trip-arr > b {
+html[data-app] .ob-trip-arr > b {
   font: 800 20px/24px var(--q-font-rounded, var(--q-font));
 }
-html[data-look='native'] .ob-trip-arr > b small {
+html[data-app] .ob-trip-arr > b small {
   color: var(--q-label-2);
   font: 600 14px/1 var(--q-font);
 }
-html[data-look='native'] .ob-trip-arr > small {
+html[data-app] .ob-trip-arr > small {
   color: var(--q-label-2);
   font: 600 13px/16px var(--q-font);
 }
-html[data-look='native'] .ob-ways {
+html[data-app] .ob-ways {
   position: relative;
   padding: 0 0 6px 16px;
 }
-html[data-look='native'] .ob-ways-h {
+html[data-app] .ob-ways-h {
   display: block;
   padding: 2px 0 2px;
   color: var(--q-label-2);
   font: 600 13px/18px var(--q-font);
 }
 /* The other ways: a line each, when to leave, its rides as chips, when you're there. */
-html[data-look='native'] .ob-way {
+html[data-app] .ob-way {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -246,38 +246,38 @@ html[data-look='native'] .ob-way {
   text-align: left;
   font: inherit;
 }
-html[data-look='native'] .ob-way + .ob-way {
+html[data-app] .ob-way + .ob-way {
   border-top: var(--q-hairline) solid var(--q-sep);
 }
-html[data-look='native'] .ob-way-when {
+html[data-app] .ob-way-when {
   min-width: 46px;
   font: 700 16px/1 var(--q-font-rounded, var(--q-font));
   font-variant-numeric: tabular-nums;
 }
-html[data-look='native'] .ob-way-when.live {
+html[data-app] .ob-way-when.live {
   color: var(--q-good);
 }
-html[data-look='native'] .ob-way-mid {
+html[data-app] .ob-way-mid {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
-html[data-look='native'] .ob-way-mid .ot-warn {
+html[data-app] .ob-way-mid .ot-warn {
   font: 400 12px/1.2 var(--q-font);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-html[data-look='native'] .ob-way-arr {
+html[data-app] .ob-way-arr {
   display: grid;
   justify-items: end;
   gap: 1px;
 }
-html[data-look='native'] .ob-way-arr b {
+html[data-app] .ob-way-arr b {
   font: 600 15px/1 var(--q-font);
   font-variant-numeric: tabular-nums;
 }
-html[data-look='native'] .ob-way-arr small {
+html[data-app] .ob-way-arr small {
   color: var(--q-label-2);
   font: 400 12px/1 var(--q-font);
 }
@@ -400,7 +400,7 @@ html[data-look='native'] .ob-way-arr small {
 
 /* The map's sheet is a surface too: its buttons lie flat, as in the kit's sheets
    (Orbit-Core orbit.css; feedback: the glassy 3D buttons). */
-html[data-look='native'] .ot-msheet :is(.q-icon-btn, .q-close):not(.q-glass) {
+html[data-app] .ot-msheet :is(.q-icon-btn, .q-close):not(.q-glass) {
   background: var(--q-fill-3);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -409,27 +409,27 @@ html[data-look='native'] .ot-msheet :is(.q-icon-btn, .q-close):not(.q-glass) {
 
 /* 路線 (tab-map plansHtml), Orbit's own look (feedback: "this need redesign"). The
    tags are words: 推薦 in the app's colour, the rest grey, no pills (DESIGN §11). A way's
-   note that's no trouble (騎車過頭前溪, a bridge on the way) is grey with the facts; only
+   note that's no trouble (騎車過示範溪, a bridge on the way) is grey with the facts; only
    late, missed or stopped is red. This search's ways of moving sit on one quiet track,
    the ones on lit, the ones off faint. */
-html[data-look='native'] .ot-plan .ot-tag {
+html[data-app] .ot-plan .ot-tag {
   padding: 0;
   background: none;
   color: var(--q-label-2);
   font: inherit;
 }
-html[data-look='native'] .ot-plan .ot-tag.best,
-html[data-look='native'] .ot-plan .ot-tag.live {
+html[data-app] .ot-plan .ot-tag.best,
+html[data-app] .ot-plan .ot-tag.live {
   color: var(--q-accent);
   font-weight: 600;
 }
-html[data-look='native'] .ot-plan-sub.warn {
+html[data-app] .ot-plan-sub.warn {
   color: var(--q-red);
 }
-html[data-look='native'] .ot-plan-dur {
+html[data-app] .ot-plan-dur {
   font: 600 24px/28px var(--nv-display, var(--q-font));
 }
-html[data-look='native'] .ot-mtogs {
+html[data-app] .ot-mtogs {
   flex: 0 1 auto;
   margin-left: auto;
   padding: 3px;
@@ -437,31 +437,31 @@ html[data-look='native'] .ot-mtogs {
   border-radius: 999px;
   background: var(--q-fill-3);
 }
-html[data-look='native'] .ot-mtog {
+html[data-app] .ot-mtog {
   width: 34px;
   height: 32px;
   background: none;
   box-shadow: none;
 }
-html[data-look='native'] .ot-mtog[aria-pressed='true'] {
+html[data-app] .ot-mtog[aria-pressed='true'] {
   background: var(--nv-card, var(--q-surface));
   color: var(--q-label);
 }
-html[data-look='native'] .ot-mtog[aria-pressed='false'] {
+html[data-app] .ot-mtog[aria-pressed='false'] {
   color: var(--q-label-3);
 }
 @media (max-width: 359px) {
-  html[data-look='native'] .ot-mtog {
+  html[data-app] .ot-mtog {
     width: 27px;
   }
 }
-html[data-look='native'] .ot-when-pick {
+html[data-app] .ot-when-pick {
   background: var(--q-fill-3);
 }
 
 /* The map's own round buttons (layers, where I am): solid graphite with a soft shadow over
    the map, no glass rim (feedback: "glassy 3D"). */
-html[data-look='native'] .ot-fab {
+html[data-app] .ot-fab {
   width: 44px;
   height: 44px;
   background: var(--nv-card, var(--q-surface));

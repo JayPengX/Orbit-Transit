@@ -63,7 +63,7 @@ body {
 /* A page: the page's margin in, room under its last card for the tab bar. */
 .ot-page {
   box-sizing: border-box;
-  padding: 0 16px calc(var(--q-nav, 0px) + 32px);
+  padding: 0 var(--q-margin) calc(var(--q-nav, 0px) + 32px);
 }
 .ot-i {
   flex: none;
@@ -321,10 +321,10 @@ button.ot-hero {
 }
 /* (Orbit's own look: the hero a plain card, so what's typed is in the label's
    colour; white, it was unseen on a light screen.) */
-html[data-look='native'] .ot-hc-field input {
+html[data-app] .ot-hc-field input {
   color: var(--q-label);
 }
-html[data-look='native'] .ot-hc-field input::placeholder {
+html[data-app] .ot-hc-field input::placeholder {
   color: var(--q-label-3);
 }
 
@@ -1399,7 +1399,7 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
   gap: 12px;
   min-width: 0;
 }
-html[data-look] .ot-sgx-top > .q-tile:not(.ot-logo) {
+html[data-app] .ot-sgx-top > .q-tile:not(.ot-logo) {
   flex: none;
   background: rgba(255, 255, 255, 0.2);
   box-shadow: none;
@@ -1434,8 +1434,8 @@ html[data-look] .ot-sgx-top > .q-tile:not(.ot-logo) {
   gap: 12px;
   min-width: 0;
 }
-html[data-look][data-look] .ot-sgx .ot-count,
-html[data-look][data-look] .ot-sgx .q-focus-value {
+html[data-app][data-app] .ot-sgx .ot-count,
+html[data-app][data-app] .ot-sgx .q-focus-value {
   display: flex;
   align-items: baseline;
   gap: 4px;
@@ -1445,7 +1445,7 @@ html[data-look][data-look] .ot-sgx .q-focus-value {
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
-html[data-look][data-look] .ot-sgx .ot-count small {
+html[data-app][data-app] .ot-sgx .ot-count small {
   color: #fff;
   font: 700 20px/1 var(--q-font);
   letter-spacing: 0;
@@ -1563,7 +1563,7 @@ html[data-look][data-look] .ot-sgx .ot-count small {
 /* Forget a recent: the ✕ alone, grey, in a 44px target (feedback: a circle in a circle
    in the card was "too layered"); a fill only under the finger. Above the kit's flat-button
    fill (kit CSS loads after this file). */
-html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x,
+html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x,
 .ot-rec .ot-rec-x {
   flex: none;
   width: 44px;
@@ -1575,7 +1575,7 @@ html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x,
   backdrop-filter: none;
   color: var(--q-label-3);
 }
-html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press]) {
+html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press]) {
   background: var(--q-fill-3);
 }
 .ot-rec .ot-rec-x .ot-i {
@@ -4293,7 +4293,7 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   font-weight: 500;
 }
 /* 查車次: a search bar at the top of 火車 (as 交通's 要去哪裡), a tap its sheet. */
-html[data-look='native'] .ot-tn-bar {
+html[data-app] .ot-tn-bar {
   margin: 0 0 var(--q-s-3, 12px);
 }
 /* 未發車: not on its way yet (台鐵's board lists only trains that are), quiet. */
@@ -6707,7 +6707,7 @@ button.ot-plan {
   background: color-mix(in oklab, var(--pc, var(--q-accent)) 16%, var(--q-surface));
   box-shadow: none;
 }
-html[data-look] button.ot-plan .ot-plan-dur {
+html[data-app] button.ot-plan .ot-plan-dur {
   font-weight: 700;
 }
 button.ot-plan .ot-plan-sub:not(.warn) {
@@ -6748,8 +6748,8 @@ button.ot-plan .ot-plan-sub:not(.warn) {
 :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-plan-sub.warn {
   color: #ffd68a;
 }
-/* (html[data-look]: over the native look's tags as plain words in the app's colour, board.css.) */
-html[data-look] :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-tag {
+/* (html[data-app]: over the native look's tags as plain words in the app's colour, board.css.) */
+html[data-app] :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-tag {
   padding: 2px 8px;
   border-radius: 999px;
   background: #fff;
