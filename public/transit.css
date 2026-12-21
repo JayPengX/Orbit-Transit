@@ -60,9 +60,8 @@ body {
 .ot-scroll {
   min-height: calc(100dvh - var(--ot-tabs));
 }
-/* A page: 16 px in, room under its last card for the tab bar. */
+/* A page: the page's margin in, room under its last card for the tab bar. */
 .ot-page {
-  --q-margin: 16px;
   box-sizing: border-box;
   padding: 0 16px calc(var(--q-nav, 0px) + 32px);
 }
