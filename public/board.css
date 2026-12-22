@@ -66,43 +66,6 @@ html[data-app] .ob-say svg {
 .ot-say-line { margin: 0; font: 600 17px/1.4 var(--q-font); }
 .ot-say-foot { margin-top: 12px; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); border-top: 0; }
 
-/* Your places under it, a row to scroll: a tap is its ways from here. */
-html[data-app] .ob-places {
-  display: flex;
-  gap: 8px;
-  margin: 10px calc(-1 * var(--q-s-4, 16px)) 0;
-  padding: 0 var(--q-s-4, 16px) 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-html[data-app] .ob-places::-webkit-scrollbar {
-  display: none;
-}
-html[data-app] .ob-place {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px 0 6px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--q-fill-3);
-  color: var(--q-label);
-  font: 500 15px/20px var(--q-font);
-  white-space: nowrap;
-  cursor: pointer;
-}
-html[data-app] .ob-place .q-tile {
-  width: 28px;
-  height: 28px;
-  border-radius: 14px;
-}
-html[data-app] .ob-place .q-tile .ot-i {
-  width: 16px;
-  height: 16px;
-}
-
 /* A line's badge in its own colour: a trip's first ride, a train's kind. */
 html[data-app] .ot-strip-no[style*='--line'] {
   background: var(--line);
@@ -128,18 +91,6 @@ html[data-app] .ob-when .ob-n small {
   font: 500 13px/1 var(--q-font);
 }
 
-/* Nothing pinned yet: a line on what goes here and the way to add one. */
-html[data-app] .ob-empty {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-  padding: 16px;
-}
-html[data-app] .ob-empty p {
-  margin: 0;
-  color: var(--q-label-2);
-  font: 400 15px/20px var(--q-font);
-}
 
 /* The board's sections closer together: rows to scan, not cards apart. */
 html[data-app] .ob-page .ot-sec {
@@ -282,7 +233,7 @@ html[data-app] .ob-way-arr small {
   font: 400 12px/1 var(--q-font);
 }
 
-/* 我的's trip (tab-me tripCardHtml): its tile, its name big and its days a pill in the trip's
+/* A saved trip in 行程's sheet (mine.mjs tripCardHtml): its tile, its name big and its days a pill in the trip's
    colour (--trip); under it each way a block tinted with that colour, there and back side by
    side: which way, the time big with its word, from → to; the days whose time differs a pill
    at its foot (feedback: "redesign to step up"). */
@@ -409,7 +360,7 @@ html[data-app] .ot-msheet :is(.q-icon-btn, .q-close):not(.q-glass) {
 
 /* 路線 (tab-map plansHtml), Orbit's own look (feedback: "this need redesign"). The
    tags are words: 推薦 in the app's colour, the rest grey, no pills (DESIGN §11). A way's
-   note that's no trouble (騎車過示範溪, a bridge on the way) is grey with the facts; only
+   note that's no trouble (騎車過頭前溪, a bridge on the way) is grey with the facts; only
    late, missed or stopped is red. This search's ways of moving sit on one quiet track,
    the ones on lit, the ones off faint. */
 html[data-app] .ot-plan .ot-tag {
@@ -472,3 +423,90 @@ html[data-app] .ot-fab {
 /* 這班為什麼慢: a late 台鐵 train's 晚 N 分, a tap with the Orbit AI mark (lib/slow.mjs). */
 .ot-late.ot-slow { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
 .ot-late.ot-slow svg { flex: none; width: 12px; height: 12px; }
+
+/* The next trip as the page's hero (tab-go tripCard, feedback "rich hero"): the same card on
+   its place's colour (the kit's .q-hero-card, its words as the colour needs: --q-hc-on, the
+   quiet line --q-hc-quiet); its tile white with the colour's glyph, the way and the other
+   ways straight on the colour, a solid line between them. */
+html[data-app] .ob-trip.ob-hero {
+  gap: 0;
+  padding: 4px 0 6px;
+}
+html[data-app] .ob-hero .ot-strip-main {
+  color: var(--q-hc-on);
+}
+html[data-app] .ob-hero .ot-strip .q-tile {
+  background: var(--q-hc-on);
+  color: var(--q-hc-b);
+}
+html[data-app] .ob-hero :is(.ot-strip-what b, .ot-strip-what) {
+  color: var(--q-hc-on);
+}
+html[data-app] .ob-hero :is(.ot-strip-note, .ot-strip-note small) {
+  color: var(--q-hc-quiet);
+}
+html[data-app] .ob-hero .ob-trip-way {
+  width: 100%;
+  margin: 0;
+  padding: 2px 18px 14px;
+  background: none;
+  color: var(--q-hc-on);
+}
+html[data-app] .ob-hero .ob-trip-way .ob-when,
+html[data-app] .ob-hero .ob-trip-way .ob-when.live {
+  color: var(--q-hc-on);
+}
+html[data-app] .ob-hero .ob-trip-way .ob-when > b {
+  font-size: 40px;
+  line-height: 44px;
+}
+/* (A live time: a dot after it, as the live colour can't sit on the hero's.) */
+html[data-app] .ob-hero .ob-trip-way .ob-when.live > b::after {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 0 0 6px 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+html[data-app] .ob-hero :is(.ob-trip-arr > b small, .ob-trip-arr > small, .ob-ways-h, .ob-way-arr small) {
+  color: var(--q-hc-quiet);
+}
+html[data-app] .ob-hero .ob-ways {
+  margin: 0 18px;
+  padding: 6px 0 4px;
+  border-top: 1px solid color-mix(in srgb, var(--q-hc-on) 22%, var(--q-hc-b));
+}
+html[data-app] .ob-hero :is(.ob-way, .ob-way-when, .ob-way-when.live) {
+  color: var(--q-hc-on);
+}
+html[data-app] .ob-hero .ob-way {
+  padding-right: 0;
+}
+html[data-app] .ob-hero .ob-way + .ob-way {
+  border-top-color: color-mix(in srgb, var(--q-hc-on) 16%, var(--q-hc-b));
+}
+html[data-app] .ob-hero .ot-warn {
+  color: var(--q-hc-on);
+}
+/* (Its rides keep their own colours; a walk and the › between in the quiet words, a
+   YouBike ride in the well, its minutes in the words: they read on any place's colour.) */
+html[data-app] .ob-hero :is(.ot-leg.walk, .ot-leg-sep) {
+  color: var(--q-hc-quiet);
+}
+html[data-app] .ob-hero .ot-leg.bike {
+  background: var(--q-hc-well);
+  color: var(--q-hc-on);
+}
+html[data-app] .ob-hero .ot-leg.bike b {
+  color: var(--q-hc-on);
+}
+/* Under the hero, your places as tiles (the kit's tileGrid): a little shorter than a tool's. */
+html[data-app] .ob-places .q-tcard {
+  min-height: 100px;
+}
+html[data-app] .ob-cols > div > .q-hero-card {
+  margin-top: 12px;
+}

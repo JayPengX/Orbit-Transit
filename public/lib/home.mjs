@@ -34,7 +34,7 @@ const NEAR_BUSES = 4;
 // A read of the pinned buses and the stops around you is this old before it is asked again.
 const FRESH_MS = 20_000;
 
-// 常用's tiles: the places in the order set in 我的 (feedback: it put 家, 公司, 學校 first
+// 常用's tiles: the places in the order set in 地點's 編輯 (feedback: it put 家, 公司, 學校 first
 // whatever that order was, so dragging there seemed to do nothing).
 const placeColor = kind => PLACE_COLOR[kind] || COLOR.place;
 export const favTiles = (places, here) =>

@@ -12,7 +12,7 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - A trip's YouBike stations with bikes and docks — `public/lib/tab-map.mjs`: `planBikes`
 - YouBike logo, 一般 and 電輔車 counted apart — `public/lib/look.mjs`: `bikeTile`, `bikeStats`
 - 偏好電輔車 per trip — `public/lib/plan.mjs`: `偏好電輔車`, `PREFER_SEC`
-- No riding the wrong way for a change (六家 → 新竹 for a 自強 back north): never built, never looked at, never shown; each plan once; never one way alone — `public/lib/plan.mjs`: `wrongWay`, `onlyOnce`, `Never one way alone`
+- No riding the wrong way for a change (楓林 → 月港 for a 自強 back north): never built, never looked at, never shown; each plan once; never one way alone — `public/lib/plan.mjs`: `wrongWay`, `onlyOnce`, `Never one way alone`
 - Place search: the place itself before its parts (駁二藝術特區 over … C5倉庫, its 停車場), and the store before the shops in it, any case (桃園sogo: 遠東SOGO 中壢店 over JINS遠東SOGO百貨… and IKIGAI…-中壢SOGO店) — `public/lib/tab-map.mjs`: `mainFirst`
 - A bus way the timetable hardly has (988 板橋 → 新市站: five night runs against 80 the other way) says the timetable is missing runs and goes by the live times, never 今天不行駛, its own runs shown only in the coming hour (at 02:00 never tonight's 23:40 as the next bus) — `public/lib/bus-ui.mjs`: `thinWay`
 - A city's bus pack built again since the phone's copy (the builds' index, read again after 5 minutes) is read again at once, once a build, never kept the day out (988's rebuilt timetable and fares not on the phone 20 minutes on) — `public/lib/packs.mjs`: `pack`, `ot-pack-built`
@@ -20,7 +20,7 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - A notice whose text opens as its title says it once, and opened says only its kind over the text (新北 1820's 停靠異動: no blank title, no title twice) — `public/lib/service.mjs`, `public/transit.css`: `saysTitle`, `.ot-said-row[open]`
 - One rule sets a way aside for another (feedback: no rules catching each other): another way, no more bother and there no later: a minute later with as much to do, onto the same train; 5 minutes with less to do (a YouBike ride over 20 minutes after the train counts as one: 高鐵 and 32′ from 高鐵桃園 loses to 高鐵 and the 5087); half an hour on a trip of an hour or more, 10 minutes shorter door to door, and then never brought back (高鐵 to 板橋 and the 988 over 高鐵, 機場線 and 990 to 八里); off the same first train sooner, for nothing more on the bike — `public/lib/plan.mjs`: `rank`
 - Never one way alone unless it's the only sensible one: the way brought back as a second choice rides none of the shown way's buses or trains (not the same trains on past the stop and a bus back), the fewest things to do first — `public/lib/plan.mjs`: `rank`
-- 偏好電輔車 in 我的, off by default (every trip's ⚡ starts on) — `public/lib/tab-me.mjs`: `ebikeRow`
+- 偏好電輔車 in 交通's 偏好, off by default (every trip's ⚡ starts on) — `public/lib/mine.mjs`: `ebikeRow`
 - 電輔車 counted first on station cards when preferred — `public/lib/look.mjs`: `ebikeFirst`
 - Under the recommendations, a way is weighed against the ways with no more YouBike riding than it: a bus and a short ride is listed beside riding most of the way (a bus and 7 minutes beside 20 minutes riding), never against how much sooner the long ride is — `public/lib/tab-map.mjs`: `goodRest`, `asMuch`
 - 換附近的站 only when a station runs low — `public/lib/nav.mjs`: `換附近的站`
@@ -41,7 +41,7 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - A route's 時刻表 at a stop past the first: the first stop's times plus the ride, said so — `public/lib/live.mjs`, `public/lib/bus-ui.mjs`: `stopTable`, `發車時間推估`
 - 查時刻: train kinds coloured, legs on one line — `public/lib/ui.mjs`: `trainColor`, `fitLegs`
 - 建議 guesses a place: 去公司 / 去學校 from the first day, 常去 by Taiwan's calendar, a card passed over too often stops coming — `public/lib/suggest.mjs`, `public/lib/learn.mjs`: `goScore`, `workday`, `placeItem`, `cardsShown`
-- Station picker on a county line map (winding rows, 新竹 one area, 高鐵 beside 台鐵 as one stop) — `public/lib/linemap.mjs`: `lineMapHtml`
+- Station picker on a county line map (winding rows, 月港 one area, 高鐵 beside 台鐵 as one stop) — `public/lib/linemap.mjs`: `lineMapHtml`
 - Bus arrival alerts — `public/lib/alerts.mjs`: `startAlerts`
 - At a bus stop 5 minutes before its timetable time, 2 before a bus seen live; trains as timed — `public/lib/plan.mjs`, `public/lib/planner.mjs`, `public/lib/tab-go.mjs`: `boardEarly`, `BUS_EARLY`
 - A bus seen gone is never planned or shown again; 趕不上了, never 快一點, when hurrying can't make it — `public/lib/live.mjs`, `public/lib/nav.mjs`: `seenAt`, `nextCatchable`, `pastHurry`, `趕不上了`
@@ -61,12 +61,13 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - 附近換車 from 25 minutes on a YouBike with the free half hour — `public/lib/nav.mjs`: `附近換車`, `splitRide`
 - A trip asked for while navigation has you on a train starts from that train (its stops ahead), 不在車上 to plan from the street; never guessed from the fixes alone (feedback) — `public/lib/aboard.mjs`, `public/lib/planner.mjs`, `public/lib/tab-map.mjs`: `trainRide`, `findAboard`, `planAboard`, `不在車上`
 - Navigating: on a bus come early (進站中 before the plan's time) as soon as you go its way, by its live time, never only after reopening the app — `public/lib/nav.mjs`, `tests/nav-early-bus.test.mjs`: `tripAt`, `live: state.liveAt`
-- 交通 as one board: 要去哪裡, your places, each trip its own card (its own icon (the place it ends at, else its name: 學校, 家, 公司), its way as one line, the other ways), every pin a row in your order — `public/lib/tab-go.mjs`, `public/lib/board.mjs`, `public/lib/look.mjs`: `renderBoard`, `tripCard`, `tripTile`, `boardBuses`, `boardTrains`, `boardRow`
+- 交通 as one board: 要去哪裡, the next trip as the hero in its place's colour (the glow with it), your places as tiles, each other trip its own card (its own icon (the place it ends at, else its name: 學校, 家, 公司), its way as one line, the other ways), every pin a row in your order — `public/lib/tab-go.mjs`, `public/lib/board.mjs`, `public/lib/look.mjs`: `renderBoard`, `tripCard`, `tripTile`, `placeTiles`, `boardBuses`, `boardTrains`, `boardRow`
 - A trip's row says when to leave, or why not; a tap opens its ways on the map — `public/lib/tab-go.mjs`: `tripWhy`, `whenHtml(p.dep`, `data-all-trip`
-- A place chip opens the place: its buses, its bikes, 怎麼去 — `public/lib/tab-go.mjs`: `openPlace`, `data-go-place`
-- Pinning a place (＋, 家 not set yet, 我的's 釘選地點) asks where first: a place or address typed, 目前位置 or a spot on the map, then its name and icon — `public/lib/tab-map.mjs`, `public/lib/tab-me.mjs`: `addPlace`, `ctx.addPlace`
-- 我的's trips at a glance: its name and its days in words, each way a block of the trip's colour (去程/回程, its time big, from → to), the days whose time differs a pill — `public/lib/tab-me.mjs`, `public/board.css`: `tripCardHtml`, `.ot-tl-k`, `.ot-trip-when`
-- Places in your order everywhere: 我的's 地點 put in order by their grips, the map's 常用 in that order (no kind first); a new 家 starts at the front — `public/lib/tab-me.mjs`, `public/lib/home.mjs`, `public/lib/store.mjs`: `favTiles`, `withPlace`
+- A place's tile opens the place: its buses, its bikes, 怎麼去, 編輯 — `public/lib/tab-go.mjs`: `openPlace`, `data-go-place`, `data-edit-place`
+- What 我的 kept, in 交通's sheets (feedback: 我的 folded in): 偏好 beside the title (TPASS, the ways of moving, YouBike, the maps app), 行程's 全部 (every trip, to edit, 新增行程), 地點's 編輯 (order, rename, remove), 釘選's 管理 (bus stop groups, trains removed) — `public/lib/mine.mjs`, `public/lib/tab-go.mjs`: `prefsSheet`, `tripsSheet`, `placesSheet`, `pinsSheet`, `data-keep`, `data-prefs`
+- Pinning a place (＋, 家 not set yet, 交通's 釘選地點 tile) asks where first: a place or address typed, 目前位置 or a spot on the map, then its name and icon — `public/lib/tab-map.mjs`, `public/lib/tab-go.mjs`: `addPlace`, `ctx.addPlace`
+- Every saved trip at a glance in 行程's 全部: its name and its days in words, each way a block of the trip's colour (去程/回程, its time big, from → to), the days whose time differs a pill — `public/lib/mine.mjs`, `public/board.css`: `tripCardHtml`, `.ot-tl-k`, `.ot-trip-when`
+- Places in your order everywhere: 地點's 編輯 puts them in order by their grips, 交通's tiles and the map's 常用 in that order (no kind first); a new 家 starts at the front — `public/lib/mine.mjs`, `public/lib/home.mjs`, `public/lib/store.mjs`: `favTiles`, `withPlace`, `reorder(`
 - 地圖's sheet in Orbit's look: 常用 solid tiles in each place's colour, 建議's first a solid block in its colour with the big number — `public/lib/home.mjs`: `favTiles`, `ot-sgx`
 - 公車站牌's groups as the family's lists: each group's name a label over its card (a tap renames it), each stop two short lines (its route; where it's ridden, → where it's left or 往 its headsign), a quiet ✕ with 復原 and the kit's grip, 新增群組 a row — `public/lib/bus-ui.mjs`: `manageSheet`, `stopRow`
 - A route's stops with its buses on the line (on a stop, between two), 進站中 / 即將進站 — `public/lib/bus-ui.mjs`, `public/transit.css`: `busAt`, `busBetween`, `ot-rs-bus`, `li.at .ot-rs-dot`

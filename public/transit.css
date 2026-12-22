@@ -12,14 +12,13 @@
      5. Navigation       the step card, the arrival bar, the shrunk bar
      6. 交通              trips, places
      7. 查時刻            the train search, journeys, buses, the metro map
-     8. 我的              the pass, settings
+     8. 偏好              the pass, settings (mine.mjs's sheets)
      9. Sheets           fields, lists, a route's stops, timetables, trips
     10. The narrowest phone */
 
 /* ==== 1. Base ==================================================================================== */
 
 :root {
-  --q-status-bg: var(--q-page);
   --ot-max: 640px;
   --ot-tabs: var(--q-nav, 0px);
   --ot-bike: #f5b301;
@@ -3986,7 +3985,7 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 .q-rowcard.ot-near-bikes {
   margin-top: 12px;
 }
-/* (The map's sheet showing a trip, as it was; never 我的's trip rows, which are rows of their card,
+/* (The map's sheet showing a trip, as it was; never 行程's trip rows, which are rows of their card,
    not cards of their own.) */
 :where(.ot-msheet).ot-trip {
   overflow: hidden;
@@ -4029,18 +4028,18 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 #panel-metro {
   margin-top: 16px;
 }
-/* 火車: the search as an iOS list: 出發 over 抵達 (⇅ beside them), then the
-   time and which railways. Any change asks at once. */
-.ot-tq {
-  display: grid;
+/* 火車: the search is the tab's hero (the kit's .q-hero-card, the app's colour): 出發 over
+   抵達 in a well (⇅ beside them), then the time and which railways. Any change asks at once. */
+.ot-tq.q-hero-card {
   gap: 10px;
+  padding: 12px;
 }
 .ot-tq-pair {
   position: relative;
   display: grid;
   overflow: hidden;
-  border-radius: 18px;
-  background: var(--q-surface);
+  border-radius: 14px;
+  background: var(--q-hc-well, var(--q-surface));
 }
 .ot-tq-st {
   display: flex;
@@ -4051,17 +4050,18 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   padding: 14px 64px 14px 16px;
   border: 0;
   background: none;
-  color: var(--q-label);
+  color: var(--q-hc-on);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .ot-tq-st + .ot-tq-st {
-  background: linear-gradient(var(--q-sep), var(--q-sep)) 16px 0 / calc(100% - 80px) 0.5px no-repeat;
+  --ot-tq-line: color-mix(in srgb, var(--q-hc-on) 22%, var(--q-hc-a));
+  background: linear-gradient(var(--ot-tq-line), var(--ot-tq-line)) 16px 0 / calc(100% - 80px) 1px no-repeat;
 }
 .ot-tq-st small {
   flex: none;
-  color: var(--q-label-2);
+  color: var(--q-hc-quiet);
   font: 500 15px/22px var(--q-font);
 }
 .ot-tq-st b {
@@ -4070,7 +4070,7 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   overflow-wrap: anywhere;
 }
 .ot-tq-st b.muted {
-  color: var(--q-label-3);
+  color: var(--q-hc-quiet);
   font-weight: 500;
 }
 .ot-tq-swap {
@@ -4085,8 +4085,8 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--q-fill-3);
-  color: var(--q-accent);
+  background: var(--q-hc-on);
+  color: var(--q-hc-a);
   cursor: pointer;
 }
 .ot-tq-swap .ot-i {
@@ -4111,13 +4111,13 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   height: 36px;
   padding: 0 12px;
   border-radius: 999px;
-  background: var(--q-fill-3);
-  color: var(--q-label);
+  background: var(--q-hc-well, var(--q-fill-3));
+  color: var(--q-hc-on);
 }
 .ot-tq-pill .ot-i {
   width: 16px;
   height: 16px;
-  color: var(--q-label-2);
+  color: var(--q-hc-quiet);
 }
 .ot-tq-pill b {
   font: 600 16px/36px var(--q-font);
@@ -4821,9 +4821,9 @@ html.mm-fulled body {
   margin-top: 16px;
 }
 
-/* ==== 8. 我的 ==================================================================================== */
+/* ==== 8. 偏好 (mine.mjs) ========================================================================= */
 
-/* A select over its row (or over the TPASS card): the row's look, the phone's picker. */
+/* A select over its row: the row's look, the phone's picker. */
 .ot-pass,
 .ot-pick-row {
   position: relative;
@@ -6091,7 +6091,7 @@ html[lang='en'] .ot-sn-tap {
   }
 }
 
-/* 我的: addresses, route lines and tags stay on one line */
+/* 交通's and 查時刻's rows: addresses, route lines and tags stay on one line */
 .ot-page .q-ritem-text small,
 .ot-page .q-ritem-title {
   overflow: hidden;
@@ -6117,7 +6117,7 @@ html[lang='en'] .ot-sn-tap {
 @media (max-width: 400px) { .ot-board-row .ot-times b:nth-child(n+4) { display: none; } }
 @media (max-width: 350px) { .ot-board-row .ot-times b:nth-child(n+3) { display: none; } }
 
-/* A saved trip (我的): the tile at the top beside its name and way, the times on a line under them,
+/* A saved trip (行程's 全部): the tile at the top beside its name and way, the times on a line under them,
    a word before each and the days that differ under the time they change. */
 .ot-tt {
   display: flex;
@@ -6159,14 +6159,14 @@ html[lang='en'] .ot-sn-tap {
   width: 1px;
 }
 
-/* 查時刻's and 我的's large titles sit straight in their panel: the page's margin is theirs to bring. */
-#panel-times > .q-nav-title,
-#panel-me > .q-nav-title {
+/* 查時刻's large title sits straight in its panel: the page's margin is its to bring. */
+#panel-times > .q-nav-title {
   box-sizing: border-box;
   padding-inline: 16px;
 }
 /* 交通's large title sits in the page's own margin (the kit's title brings one too: not twice). */
-.ot-page > .q-nav-title {
+.ot-page > .q-nav-title,
+.ot-page > .q-nav-row > .q-nav-title {
   padding-inline: 0;
 }
 
@@ -6387,8 +6387,8 @@ html[lang='en'] .ot-sn-tap {
 /* ==== 11. Wide screens (feedback: every screen, either way up) =============================
    The map is the whole screen with its panel at the left (section 3). The
    other tabs are laid out in two columns of a phone's width (DESIGN.md §10),
-   read left to right in the phone's order: 交通 its trips left, what's pinned
-   and near right; 我的 trips and places left, pinned and settings right;
+   read left to right in the phone's order: 交通 its hero and places left, its
+   trips and what's pinned right;
    查時刻 the question left and its trains right (one column until there are
    any), a bus search beside its routes. */
 :root.q-wide {

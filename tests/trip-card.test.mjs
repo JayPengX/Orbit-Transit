@@ -2,7 +2,7 @@
 // then where from → where to; its days said in words.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tripCardHtml } from '../public/lib/tab-me.mjs';
+import { tripCardHtml } from '../public/lib/mine.mjs';
 
 const home = { id: 'h', name: '家', icon: 'home', lat: 23.5, lon: 120.93 };
 const school = { id: 's', name: '學校', icon: 'school', lat: 23.51, lon: 121 };

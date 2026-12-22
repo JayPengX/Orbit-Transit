@@ -6,11 +6,11 @@
 //   地圖    the map: places, YouBike (regular and 電輔車), bus stops,
 //           stations; search, plans from here to anywhere (ranked by what's
 //           practical, the buses' real times in them), navigation
-//   交通    what's coming that you'd take: your trips' next ways to go,
-//           what you pinned, what's near, your places
+//   交通    what's coming that you'd take: your next trip as the hero, your
+//           places, your other trips, what you pinned; 偏好 and the sheets
+//           where you keep them (lib/mine.mjs: TPASS, places, trips, pins)
 //   查時刻  a timetable on purpose: 台鐵 / 高鐵 station to station, a bus
 //           route, the metro maps
-//   我的    TPASS, places, trips, pinned transit, settings
 
 import * as kitUI from '#kit/ui.mjs';
 import { orbitSession, topActions, installGate, watchUpdates, tabBar, schedulePush, notifyOn, notifyPrefs, setNotifyOn, storedAccount, keepOffline, onlineOnly } from '#kit/orbit.mjs';
@@ -26,7 +26,7 @@ import { useUnderWay } from './lib/underway.mjs';
 import { useEbikeFirst } from './lib/look.mjs';
 import * as mapTab from './lib/tab-map.mjs';
 import * as goTab from './lib/tab-go.mjs';
-import * as meTab from './lib/tab-me.mjs';
+import * as mine from './lib/mine.mjs';
 import { readSaved, UNREAD, writeJson } from './lib/util.mjs';
 import { keepLearning } from './lib/learn.mjs';
 import './lib/testing.mjs';
@@ -162,7 +162,7 @@ async function locateNow(force) {
   });
   return ctx.here;
 }
-// (A walk or a ride handed to Google's or Apple's Maps, as 我的 says.)
+// (A walk or a ride handed to Google's or Apple's Maps, as 偏好 says.)
 useMapsApp(() => ctx.data.prefs?.maps);
 useEbikeFirst(() => ctx.data.prefs?.ebike === true);
 
@@ -184,16 +184,20 @@ const timesTab = {
 const TABS = [
   { id: 'map', label: W('地圖', 'Map'), icon: '<path d="M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>', mod: mapTab },
   { id: 'go', label: W('交通', 'Transit'), icon: '<rect x="4.5" y="3.5" width="15" height="15" rx="3"/><path d="M4.5 11h15M8 18.5V21M16 18.5V21"/><path d="M12 3.5V11"/>', mod: goTab },
-  { id: 'times', label: W('查時刻', 'Times'), icon: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', mod: timesTab },
-  { id: 'me', label: W('我的', 'Me'), icon: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/>', mod: meTab }
+  { id: 'times', label: W('查時刻', 'Times'), icon: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', mod: timesTab }
 ];
 const started = new Set();
 let bar = null;
+// (The page opens framed for the map: body.tab-map from the start.)
+kitUI.setGlow?.(false);
 // The page's frame for a tab (body.tab-<id>: the map holds the page to one
 // screen). Also set by the kit's bar the moment a tab drawn before is shown,
 // so the place it was left at can be scrolled back to at once.
+// (The map fills the screen: no glow over it, the strip under the clock the
+// page's; every other tab the kit's glow, 交通 its next trip's colour.)
 function frame(id) {
   if (document.body.classList.contains(`tab-${id}`)) return;
+  kitUI.setGlow?.(id === 'map' ? false : null);
   for (const c of [...document.body.classList]) if (c.startsWith('tab-')) document.body.classList.remove(c);
   document.body.classList.add(`tab-${id}`);
 }
@@ -217,11 +221,8 @@ watchUpdates({ current: VERSION, key: 'orbitTransit', cachePrefix: 'orbit-transi
 // Pull to refresh (the page's, on a phone): the 交通 tab's read again; the map pans, so it keeps its drags.
 topActions(q, { refresh: () => (bar?.current === 'go' ? goTab.pull?.() : undefined) });
 $('panel-map')?.setAttribute('data-no-ptr', '');
-// A large title at the top of each tab but the first (the kit's navTitle, in the panel that scrolls).
-for (const [id, title, before] of [['times', W('查時刻', 'Times'), '.ot-page'], ['me', W('我的', 'Me'), '#me-main']]) {
-  const panel = $(`panel-${id}`);
-  if (panel) panel.insertBefore(kitUI.navTitle(title), panel.querySelector(before));
-}
+// 查時刻's large title (the kit's navTitle, in the panel that scrolls; 交通 draws its own).
+$('panel-times')?.insertBefore(kitUI.navTitle(W('查時刻', 'Times')), $('panel-times').querySelector('.ot-page'));
 
 async function boot() {
   bar = tabBar({ tabs: TABS, onSelect: (id, o) => select(id, o), onShow: frame, label: W('分頁', 'Tabs') });
@@ -272,10 +273,10 @@ async function boot() {
   // A ride being navigated when the app was swiped away: on with it, on the
   // map (or, shrunk to its bar, on the tab you were on).
   const was = savedNav();
-  const asked = /^#(map|go|times|me)/.exec(location.hash)?.[1] || 'map';
+  const asked = /^#(map|go|times)/.exec(location.hash)?.[1] || 'map';
   const want = was && !was.min ? 'map' : asked;
   mapTab.register(ctx);
-  meTab.register(ctx);
+  mine.register(ctx);
   // The first tab drawn behind the loading screen, which lifts onto it
   // finished: the map's tiles, what's in view, the strip (mapTab.ready), at
   // most 4 s (then as it stands).
@@ -309,7 +310,7 @@ async function boot() {
 // A notice tapped while the app is open (kit goNotice): its tab, a ride
 // being navigated (#nav) on the map. (Opening, the same: boot's `asked`.)
 window.addEventListener('hashchange', () => {
-  const m = /^#(map|go|times|me|nav)\b/.exec(location.hash);
+  const m = /^#(map|go|times|nav)\b/.exec(location.hash);
   const id = m && (m[1] === 'nav' ? 'map' : m[1]);
   if (id && bar && bar.current !== id) select(id);
 });

@@ -9,7 +9,7 @@
 //   4. YouBike near both ends and the stations, its ideas added;
 //   5. ranked by what's practical, what TPASS covers counted free; a trip
 //      inside your TPASS's area only by what the pass takes.
-// Only the ways of moving the person allows (我的 → 交通偏好) are used.
+// Only the ways of moving the person allows (交通 → 偏好) are used.
 
 import { routePlans, townships, walksTo, walkTo, walkKnown, bikeRides, rideKnown } from './api.mjs';
 import { cityBikes } from './bike.mjs';
@@ -238,7 +238,7 @@ export function searchFrom(t0, now, { by = 'depart', far = false, wide = false }
 // else the ways leaving 'now' (the deadline is too close); a wide search
 // already done stands (null).
 export const missedRetry = (at, now, wide = false) => (wide ? null : at - now > FAR_AHEAD ? 'wide' : 'now');
-// `ebike`: 偏好電輔車, this trip's own (withBikes); not said, the person's own in 我的.
+// `ebike`: 偏好電輔車, this trip's own (withBikes); not said, the person's own in 偏好.
 // `chase: false`: no YouBike to a bus further on (a trip replanned under way).
 export async function planTrip(data, from, to, { at = null, by = 'depart', modes: only = null, wide = false, ebike = null, chase = true, late = false } = {}) {
   ebike ??= data.prefs?.ebike === true;

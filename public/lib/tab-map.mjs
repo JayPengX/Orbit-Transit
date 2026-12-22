@@ -84,7 +84,7 @@ globalThis.document?.addEventListener('visibilitychange', () => {
 // What other tabs use before the map was ever opened: saving and editing trips.
 export function register(c) {
   ctx = c;
-  // Other tabs open a trip here (交通's plans, 我的's saved trips). Set before
+  // Other tabs open a trip here (交通's plans and saved trips). Set before
   // the map is made (the app opened on 交通): the trip waits for it.
   ctx.openTrip = (from, to, opts = {}) => {
     // (查時刻's 用這班規劃: the trip around that train.)
@@ -1913,12 +1913,12 @@ function layersSheet() {
 // ---- Plans: from here (or a chosen start) to a place --------------------------------------------------
 
 let when = { by: 'now', at: null };
-// This search's ways of moving (the chips under the time; 我的 → 交通偏好 is
+// This search's ways of moving (the chips under the time; 交通 → 偏好 is
 // only where they start): null until one is changed, kept for the next search.
 let tripModes = null;
 const modesNow = () => ({ ...ctx.data.prefs.modes, ...(tripModes || {}) });
 // 偏好電輔車: this search's too (the ⚡ after the ways of moving), kept for the next;
-// null until changed, starting as 我的's 偏好電輔車 (off unless turned on).
+// null until changed, starting as 偏好's 偏好電輔車 (off unless turned on).
 let tripEbike = null;
 const ebikeNow = () => (tripEbike ?? ctx.data.prefs.ebike === true) && modesNow().bike !== false;
 // The trip on the card planned again as it is (another time, a way of moving

@@ -1,13 +1,15 @@
-// 交通: what's coming that you'd actually take, in one place, refreshed
-// while it's open.
+// 交通: what's coming that you'd actually take, and everything you keep, in
+// one place, refreshed while it's open (feedback: 我的 folded in).
 //
-//   常用・釘選行程  your trips (家 → 學校 on weekday mornings, and the way
-//                  back by itself): the next few ways to go, from the
-//                  planner, with the buses' real times; one tap navigates
-//   釘選的公車・火車  what you pinned: a stop's bus, a connection (六家 → 竹東),
-//                  one train
-//   地點          a row of your places; one tapped: its buses, its bikes,
-//                  and how to get there from here
+//   the title    today and your trips today; 偏好 beside it (mine.mjs: TPASS,
+//                the ways of moving, YouBike, the maps app)
+//   the hero     your next trip in its place's colour: when to leave, counting
+//                down, when you're there, its rides; the other ways under it
+//   地點          your places as tiles; one tapped: its buses, its bikes, and
+//                how to get there; 編輯 reorders and renames them
+//   行程          your other trips, each its own card; 全部 lists every one
+//   釘選          what you pinned: a stop's bus, a connection (六家 → 竹東),
+//                one train; 管理 groups and removes them
 //
 // What's recommended is never pinned by itself: ☆ pins it.
 
@@ -28,10 +30,11 @@ import { steadyPlans, settled } from './steady.mjs';
 import { lateShown } from './nav.mjs';
 import { loadNotices, onNotices } from './service.mjs';
 import { mapsNear } from './metro.mjs';
-import { cleanPin, slotOf, tripOver, MAX_PINS, PLACE_ICONS } from './store.mjs';
+import { cleanPin, slotOf, tripOver, MAX_PINS, PLACE_ICONS, DAYS } from './store.mjs';
 import { sheet, sheetHead, icon, trainKind, trainName, stationLabel, trainColor, legChips, fitLegs } from './ui.mjs';
 import { boardRow, whenHtml } from './board.mjs';
 import { COLOR, PLACE_COLOR, tile, tripTile, tripIconKey, section, rowCard, tick, navTitle, noticesHtml } from './look.mjs';
+import { prefsSheet, tripsSheet, placesSheet, pinsSheet } from './mine.mjs';
 import { e, hm, distText, meters, tw, twAt, addDays, dayLabel, holidayOn, weekdaysOnly, isRide, readJson, readSaved, UNREAD, writeJson, workday, shown as nameIn } from './util.mjs';
 
 import { W } from '#kit/lang.mjs';
@@ -95,6 +98,7 @@ export function show() {
 }
 export function hide() {
   shown = false;
+  glowNow = undefined;
   clearInterval(timer);
   clearInterval(ticker);
 }
@@ -216,7 +220,7 @@ function trips(now = Date.now()) {
       const late = tripLate(t, ctx.here, now);
       return late ? [{ t, w: late }, { t, w }] : [{ t, w }];
     })
-    // (A one-time trip comes in as its day nears: from the day before; until then it waits in 我的.)
+    // (A one-time trip comes in as its day nears: from the day before; until then it waits in 行程's 全部.)
     .filter(x => x.w && !(x.t.date && x.t.date > addDays(tw(now).date, 1)))
     .sort((a, b) => (b.w.recurring && b.w.today) - (a.w.recurring && a.w.today));
 }
@@ -698,7 +702,8 @@ export function otherWays(first, rest, p, n = 2) {
   const tops = first.filter(near);
   return [...tops, ...rest.filter(near)].slice(0, Math.max(n, tops.length));
 }
-function tripCard({ t, w }) {
+// The first is the page's hero (feedback, "rich hero"): the same card on its place's colour.
+function tripCard({ t, w }, hero = false) {
   const st = tripOf(w);
   const all = st?.plans || [];
   const { first, rest } = tripPlans(all, t.picks);
@@ -707,7 +712,8 @@ function tripCard({ t, w }) {
   const endPlace = ctx.data.places.find(q => w.to && meters(q.lat, q.lon, w.to.lat, w.to.lon) < 80);
   const mark = tripTile(w.rev ? '' : t.name || '', endPlace, !!t.date);
   const tint = PLACE_COLOR[tripIconKey(w.rev ? '' : t.name || '', endPlace, !!t.date)] || COLOR.route;
-  if (!lead) return `<div class="q-rowcard ob-trip">${boardRow({ lead: mark, main: e(w.label), note: e(tripWhy(st)), attrs: st ? `data-all-trip="${e(w.id)}"` : `data-load-trip="${e(t.id)}"` })}</div>`;
+  const box = hero ? `class="q-hero-card ob-trip ob-hero" style="--trip:${tint};${kitUI.heroStyle?.(tint) || ''}"` : `class="q-rowcard ob-trip" style="--trip:${tint}"`;
+  if (!lead) return `<div ${box}>${boardRow({ lead: mark, main: e(w.label), note: e(tripWhy(st)), attrs: st ? `data-all-trip="${e(w.id)}"` : `data-load-trip="${e(t.id)}"` })}</div>`;
   const at = all.indexOf(lead);
   const i = S.choice.get(`${w.id}:${at}`) ?? at;
   const p = all[i];
@@ -733,7 +739,7 @@ function tripCard({ t, w }) {
         })
         .join('')}</div>`
     : '';
-  return `<div class="q-rowcard ob-trip" style="--trip:${tint}">${head}${way}${others}</div>`;
+  return `<div ${box}>${head}${way}${others}</div>`;
 }
 // A pinned bus's row, as 釘選's (its way round a tap on its tag), in the order pinned.
 function boardBuses() {
@@ -764,30 +770,61 @@ function boardTrains() {
     return boardRow({ no: kindOf({ ...x, sys }), color: trainColor({ sys, type: x.type }), main, note, when: whenHtml(x.dep, whenSmall(x.dep)), attrs: `data-times="${e(p.id)}"` });
   });
 }
+// The title's line of facts (DESIGN §1): today, and how many of your trips are on today.
+const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function headLine(ts) {
+  const day = tw();
+  const [, m, d] = day.date.split('-').map(Number);
+  const n = new Set(ts.filter(x => x.w.today).map(x => x.t.id)).size;
+  const pins = ctx.data.pins.length + ctx.data.groups.reduce((k, g) => k + g.items.length, 0);
+  return [W(`週${DAYS[day.dow]} ${m}/${d}`, `${DAYS_EN[day.dow]} ${m}/${d}`), n ? W(`今天 ${n} 段行程`, `${n} trip${n > 1 ? 's' : ''} today`) : pins ? W(`${pins} 個釘選`, `${pins} pinned`) : ''].filter(Boolean).join(' · ');
+}
+// A section's quiet link on its right (the kit's 全部 ›): what you keep, in its sheet.
+const keepLink = (what, label) => `<button class="q-sh-more" type="button" data-keep="${what}">${e(label)}<span style="display:contents">${icon('chevron')}</span></button>`;
+// Your places as tiles, each in its colour, how far it is under its name; the last adds one.
+function placeTiles() {
+  const here = ctx.here;
+  const items = ctx.data.places.map(p => {
+    const m = here ? meters(here.lat, here.lon, p.lat, p.lon) : null;
+    return { icon: icon(PLACE_ICONS[p.icon] || 'pin'), color: PLACE_COLOR[p.icon] || COLOR.place, name: nameIn(p.name), line: m == null ? '' : m < 100 ? W('這裡', 'Here') : distText(m), tap: '', data: { place: p.id } };
+  });
+  items.push({ icon: icon('plus'), color: 'var(--q-gray)', name: W('釘選地點', 'Pin a place'), line: items.length ? '' : W('家、學校、公司', 'Home, school, work'), tap: '', data: { 'add-place': '1' } });
+  return kitUI.tileGridHtml?.(items, { cls: 'ob-places' }) || '';
+}
+// The glow at the page's top takes the hero's colour (none: the app's).
+let glowNow;
+function glow(c) {
+  if (c === glowNow) return;
+  glowNow = c;
+  kitUI.setGlow?.(c || null);
+}
 function renderBoard(ts) {
   const box = $('panel-go');
   const keep = box.scrollTop;
-  const railX = box.querySelector('.ob-places')?.scrollLeft || 0;
   // (A notice opened stays open as the board is drawn again: it shut under the finger; 2026-11-12.)
   const opened = new Set([...box.querySelectorAll('details[open] > summary')].map(x => x.textContent));
-  const here = ctx.here;
-  const places = ctx.data.places.filter(p => !here || meters(here.lat, here.lon, p.lat, p.lon) > 300);
   // (✦ beside it: 用說的查路線, lib/say-trip.mjs.)
-  const plan = `<div class="ob-plan-row"><button class="ob-plan q-press" type="button" data-plan-to="1">${icon('search')}<span>${W('要去哪裡？', 'Where to?')}</span></button>${kitUI.icons?.ai ? `<button class="ob-say q-press" type="button" data-say-trip="1" data-ai-tap aria-label="${W('用說的查路線', 'Say your trip')}">${kitUI.icons.ai}</button>` : ''}</div>${places.length ? `<div class="ob-places">${places.map(p => `<button class="ob-place q-press" type="button" data-place="${e(p.id)}">${tile(PLACE_ICONS[p.icon] || 'pin', PLACE_COLOR[p.icon] || COLOR.place, 'sm')}<span>${e(nameIn(p.name))}</span></button>`).join('')}</div>` : ''}`;
-  // Your trips, each its own card; then what you've pinned, a row each in the order you keep
-  // them (on a wide screen beside the trips, where 附近 was: feedback, "basically useless";
-  // 要去哪裡 and your places across the top, so the trips and the pins start level: Jay's iPad
-  // 2026-11-11, one pinned row beside the search and a trip, a half screen empty under it).
-  const tripsHtml = ts.length ? section(W('行程', 'Trips'), `<div class="ob-trips">${ts.map(tripCard).join('')}</div>`) : '';
+  const plan = `<div class="ob-plan-row"><button class="ob-plan q-press" type="button" data-plan-to="1">${icon('search')}<span>${W('要去哪裡？', 'Where to?')}</span></button>${kitUI.icons?.ai ? `<button class="ob-say q-press" type="button" data-say-trip="1" data-ai-tap aria-label="${W('用說的查路線', 'Say where to')}">${kitUI.icons.ai}</button>` : ''}</div>`;
+  // The hero: your next trip, in its place's colour; none kept, a card asking for the first.
+  const [first, ...rest] = ts;
+  const endOfFirst = first && ctx.data.places.find(q => first.w.to && meters(q.lat, q.lon, first.w.to.lat, first.w.to.lon) < 80);
+  const tint = first ? PLACE_COLOR[tripIconKey(first.w.rev ? '' : first.t.name || '', endOfFirst, !!first.t.date)] || COLOR.route : '';
+  const hero = first
+    ? tripCard(first, true)
+    : kitUI.heroCardHtml({ eyebrow: W('常用行程', 'Your trips'), icon: icon('route'), title: W('每天的路線，打開就知道幾點出發', 'Your daily route: when to leave, at a glance'), actions: [{ label: W('新增行程', 'Add a trip'), tap: 'new-trip' }] });
+  glow(tint);
+  // Your other trips, each its own card, then a row to add one; 全部 lists every trip kept.
+  const addTrip = `<div class="q-rowcard"><button class="q-ritem q-add" type="button" data-new-trip="1"><span class="q-add-i" aria-hidden="true">${icon('plus')}</span><span class="q-ritem-text"><span class="q-ritem-title">${W('新增行程', 'Add a trip')}</span></span></button></div>`;
+  const tripsHtml = ctx.data.saved.length ? section(W('行程', 'Trips'), `<div class="ob-trips">${rest.map(x => tripCard(x)).join('')}${addTrip}</div>`, keepLink('trips', W('全部', 'All'))) : '';
   const pins = [...boardBuses(), ...boardTrains()].join('');
-  const pinsHtml = pins ? section(W('釘選', 'Pinned'), rowCard(pins)) : '';
-  const empty = !tripsHtml && !pinsHtml ? section(W('我的路線', 'My rides'), `<div class="q-rowcard ob-empty"><p>${W('釘選常搭的車，時間都在這裡', 'Pin what you ride: its times show here')}</p><button class="q-btn" type="button" data-new-trip="1">${icon('plus')} ${W('新增行程', 'Add a trip')}</button></div>`) : '';
+  const pinsHtml = pins ? section(W('釘選', 'Pinned'), rowCard(pins), keepLink('pins', W('管理', 'Manage'))) : '';
+  const placesHtml = section(W('地點', 'Places'), placeTiles(), ctx.data.places.length ? keepLink('places', W('編輯', 'Edit')) : '');
   box.innerHTML = `<div class="ot-page ob-page">
-    ${navTitle(W('交通', 'Transit'))}
-    <div class="q-cols ot-cols ob-cols${pinsHtml ? '' : ' ob-solo'}">
+    ${navTitle(W('交通', 'Transit'), { line: headLine(ts), act: { label: W('偏好', 'Settings'), icon: 'sliders', data: { prefs: '1' } } })}
+    <div class="q-cols ot-cols ob-cols">
       <div class="q-span">${noticesHtml(S.notices)}${plan}</div>
-      <div>${tripsHtml}${empty}</div>
-      ${pinsHtml ? `<div>${pinsHtml}</div>` : ''}
+      <div>${hero}${placesHtml}</div>
+      <div>${tripsHtml}${pinsHtml}</div>
     </div>
   </div>`;
   kitUI.wireNavTitles(box);
@@ -795,8 +832,6 @@ function renderBoard(ts) {
   fitLegs(box);
   for (const x of box.querySelectorAll('details > summary')) if (opened.has(x.textContent)) x.parentElement.open = true;
   box.scrollTop = keep;
-  const rail = box.querySelector('.ob-places');
-  if (rail) rail.scrollLeft = railX;
   if (placeOpen) placeOpen.draw();
 }
 
@@ -816,7 +851,7 @@ function openPlace(id) {
       ${!x ? `<div class="q-skel-lines" role="status" aria-label="${W('載入中', 'Loading')}"><i class="q-skel"></i><i class="q-skel"></i></div>` : x.error ? `<p class="ot-note bad">${e(x.error)}</p>` : ''}
       ${buses.length ? `<h3 class="q-sheet-h">${W('公車', 'Buses')}</h3>${rowCard(buses.map(busRow).join(''))}` : ''}
       ${x?.bikes.length ? `<h3 class="q-sheet-h">YouBike</h3>${nearBikes(x.bikes)}` : ''}
-      <button class="q-btn primary block ot-sheet-go" type="button" data-go-place="${e(id)}">${icon('route')} ${W('怎麼去', 'Directions')}</button>`;
+      <div class="ot-sheet-acts"><button class="q-btn" type="button" data-edit-place="${e(id)}">${icon('pencil')} ${W('編輯', 'Edit')}</button><button class="q-btn primary" type="button" data-go-place="${e(id)}">${icon('route')} ${W('怎麼去', 'Directions')}</button></div>`;
     fitStrips(d);
   };
   placeOpen = { id, draw };
@@ -833,6 +868,10 @@ function openPlace(id) {
     if (ev.target.closest('[data-go-place]')) {
       d.shut();
       return ctx.openTrip(null, { name: p.name, lat: p.lat, lon: p.lon, ...(p.gid ? { gid: p.gid } : {}) });
+    }
+    if (ev.target.closest('[data-edit-place]')) {
+      d.shut();
+      return ctx.editPlace?.(id);
     }
     onClick(ev);
   });
@@ -905,9 +944,14 @@ function onClick(ev) {
       return ctx.goTab('times');
     }
   }
+  // The title's 偏好, and each section's sheet of what you keep (mine.mjs).
+  if (ev.target.closest('[data-prefs]')) return prefsSheet();
+  const kp = ev.target.closest('[data-keep]')?.dataset.keep;
+  if (kp) return { trips: tripsSheet, places: placesSheet, pins: pinsSheet }[kp]?.();
+  if (ev.target.closest('[data-add-place]')) return ctx.addPlace?.();
   if (ev.target.closest('[data-plan-to]')) return ctx.planTo?.();
   if (ev.target.closest('[data-say-trip]')) return void import('./say-trip.mjs').then(m => m.openSayTrip(ctx)).catch(() => {});
-  if (ev.target.closest('[data-new-trip]')) return ctx.newTrip?.();
+  if (ev.target.closest('[data-new-trip], [data-tap="new-trip"]')) return ctx.newTrip?.();
 }
 
 // 這班為什麼慢 (lib/slow.mjs): a late 台鐵 train's delay with where it is, when it

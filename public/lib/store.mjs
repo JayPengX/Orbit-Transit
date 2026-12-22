@@ -14,7 +14,7 @@ export const MAX_ITEMS = 16;
 export const MAX_PLACES = 20;
 export const MAX_SAVED = 20;
 export const MAX_PINS = 24;
-// The ways of moving the planner may use (我的 → 交通偏好).
+// The ways of moving the planner may use (交通 → 偏好).
 export const MODES = { bus: W('公車', 'Bus'), tra: W('台鐵', 'TRA'), hsr: W('高鐵', 'HSR'), metro: W('捷運・輕軌', 'Metro'), bike: 'YouBike' };
 export const DAYS = '日一二三四五六';
 export const LAYERS = { bike: 'YouBike', bus: W('公車站', 'Bus stops'), rail: W('火車・高鐵', 'Trains'), metro: W('捷運', 'Metro') };
@@ -67,7 +67,7 @@ function cleanStop(x) {
 }
 // (The map's box, not inTaiwan: a place saved near its edge is never dropped.)
 const inBox = (lat, lon) => lat >= TAIWAN_BOX.s && lat <= TAIWAN_BOX.n && lon >= TAIWAN_BOX.w && lon <= TAIWAN_BOX.e;
-// A place pinned: at the end of your order, a 家 at its front (moved from there in 我的).
+// A place pinned: at the end of your order, a 家 at its front (moved from there in 地點's 編輯).
 export const withPlace = (places, p) => (p.icon === 'home' ? [p, ...places] : [...places, p]);
 
 export function cleanPlace(p) {
@@ -159,7 +159,7 @@ export function cleanPrefs(p) {
   if (!Object.values(d.modes).some(Boolean)) d.modes = defaultPrefs().modes;
   d.bike30 = p.bike30 === true;
   if (p.swap30 === 'on' || p.swap30 === 'off') d.swap30 = p.swap30;
-  // 偏好電輔車 (我的): every trip starts with the ⚡ on; off unless the person turned it on.
+  // 偏好電輔車 (偏好): every trip starts with the ⚡ on; off unless the person turned it on.
   d.ebike = p.ebike === true;
   d.tpass = str(p.tpass, 12);
   d.maps = p.maps === 'apple' ? 'apple' : 'google';

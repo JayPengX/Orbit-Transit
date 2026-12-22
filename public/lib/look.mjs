@@ -46,7 +46,8 @@ export function tick(box) {
 // big (html), title, sub, tags: [html], body (html), actions: [{ label,
 // attrs, ghost }], attrs (the whole card a button), color }.
 export function hero({ eyebrow = '', glyph = '', big = '', title = '', sub = '', tags = [], body = '', actions = [], attrs = '', color = '' }) {
-  const style = color ? ` style="--q-hc-b:${color};--q-hc-a:color-mix(in srgb, ${color} 58%, #0b1020)"` : '';
+  // (Its words white or near-black as the colour needs, the kit's heroStyle.)
+  const style = color ? ` style="${kitUI.heroStyle?.(color) || `--q-hc-b:${color}`}"` : '';
   const tagHtml = tags.filter(Boolean).join('');
   const inner = `${eyebrow || glyph ? `<span class="q-hc-eyebrow">${glyph ? icon(glyph) : ''}<span>${e(eyebrow)}</span></span>` : ''}${big}${title ? `<strong class="q-hc-title">${e(title)}</strong>` : ''}${sub ? `<p class="q-hc-sub">${e(sub)}</p>` : ''}${tagHtml ? `<span class="q-tags ot-hc-tags">${tagHtml}</span>` : ''}${body}${actions.length ? `<div class="q-hc-row">${actions.map(a => `<button class="q-hc-btn${a.ghost ? ' ghost' : ''}" type="button" ${a.attrs}>${a.label}</button>`).join('')}</div>` : ''}`;
   return attrs ? `<button class="q-hero-card q-press ot-hero" type="button" ${attrs}${style}>${inner}</button>` : `<div class="q-hero-card ot-hero"${style}>${inner}</div>`;
@@ -65,7 +66,7 @@ export function focus({ eyebrow = '', big = '', title = '', sub = '', facts = []
   return attrs ? `<button class="q-focus q-press ot-focus" type="button" ${attrs}>${inner}</button>` : `<section class="q-focus ot-focus">${inner}</section>`;
 }
 
-// 偏好電輔車 (我的): a station's 電輔車 counted first on its cards (the app hands
+// 偏好電輔車 (交通's 偏好): a station's 電輔車 counted first on its cards (the app hands
 // the person's choice in; off, the regular bikes first as always).
 let eFirst = () => false;
 export const useEbikeFirst = fn => (eFirst = fn);
@@ -83,8 +84,8 @@ export const bikeStats = s => {
 
 // Nothing here: the kit's empty state.
 export const emptyNote = title => kitUI.emptyHtml({ title });
-// A non-first tab's large title (the kit's navTitle).
-export const navTitle = title => kitUI.navTitleHtml(title);
+// A non-first tab's large title (the kit's navTitle): { line } of facts under it, { act } its one button.
+export const navTitle = (title, o) => kitUI.navTitleHtml(title, o);
 
 // What isn't running today (service.mjs summarize): a row each, opened in
 // place for the operator's own words. Nothing when nothing's off.

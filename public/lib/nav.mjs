@@ -233,7 +233,7 @@ export function appleMapsLink(to, mode, from = null) {
   if (from?.lat != null) p.set('source', `${from.lat},${from.lon}`);
   return `https://maps.apple.com/directions?${p}`;
 }
-// The app the person navigates with (我的 → 交通偏好 → 導航 App): its link and its name.
+// The app the person navigates with (交通 → 偏好 → 導航 App): its link and its name.
 let mapsApp = () => 'google';
 export const useMapsApp = get => (mapsApp = get);
 export const mapsLink = (to, mode, from = null) => (mapsApp() === 'apple' ? appleMapsLink(to, mode, from) : gmapsLink(to, mode, from));

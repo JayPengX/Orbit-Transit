@@ -129,8 +129,9 @@ function pickDay(d) {
   if (state.from && state.to) return search();
   render();
 }
-// The search is the page's card, as iOS lists it: 出發 over 抵達, ⇅ beside
-// them, the time and which railways under; any change asks at once (no 查詢).
+// The search is the page's hero (feedback, "rich hero"): on the app's colour, 出發 over
+// 抵達 in a well, ⇅ beside them, the time and which railways under; any change asks at
+// once (no 查詢).
 // A station in its railway's colour: 台鐵 blue, 高鐵 orange.
 // (Only when the two ends are on different railways: a pair all of one kind needs no tile, DESIGN.md §3.)
 const stPick = (which, st) => `<button class="ot-tq-st" type="button" data-pick="${which}"><small>${which === 'from' ? W('出發', 'From') : W('抵達', 'To')}</small>${st ? `${state.from && state.to && state.from.sys !== state.to.sys ? tile(st.sys === 'hsr' ? 'hsr' : 'tra', st.sys === 'hsr' ? COLOR.hsr : COLOR.tra) : ''}<b>${e(stationLabel(st))}</b>` : `<b class="muted">${W('選車站', 'Pick a station')}</b>`}</button>`;
@@ -165,7 +166,7 @@ function render() {
     <button class="ob-plan ot-tn-bar q-press" type="button" data-act="train-no">${icon('search')}<span>${W('查車次，例如 107', 'Train number, e.g. 107')}</span></button>
     <div class="ot-tq-days"></div>
     <div class="ot-tq-side">
-    <section class="ot-tq">
+    <section class="ot-tq q-hero-card">
       <div class="ot-tq-pair">${stPick('from', state.from)}${stPick('to', state.to)}<button class="ot-tq-swap" type="button" data-act="swap" aria-label="${W('對調', 'Swap')}">${icon('swap')}</button></div>
       <div class="ot-tq-when"><label class="ot-tq-pill">${icon('clock')}<b id="t-time-text">${e(timeText(date))}</b><input id="t-time" type="time" value="${state.time || (shownNow = tw().hm)}" aria-label="${W('出發時間', 'Leave at')}"></label><div class="q-seg ot-tq-sys" role="group" aria-label="${W('搭什麼', 'Trains')}">${[['all', W('全部', 'All')], ['tra', W('台鐵', 'TRA')], ['hsr', W('高鐵', 'HSR')]].map(([k, n]) => `<button type="button" data-mode="${k}" aria-pressed="${state.mode === k}">${n}</button>`).join('')}</div></div>
     </section>
@@ -411,7 +412,7 @@ function journeyHtml(j, i, next, day = '') {
 }
 
 const fareKey = l => `${l.from}>${l.to}:${l.trip.code}`;
-// Your TPASS (我的 → TPASS): a 台鐵 ride inside its cities, not a 太魯閣, 普悠瑪 or EMU3000.
+// Your TPASS (交通 → 偏好 → TPASS): a 台鐵 ride inside its cities, not a 太魯閣, 普悠瑪 or EMU3000.
 const pass = () => tpassOf(ctx.data.prefs.tpass);
 const inPassSt = key => Boolean(pass()?.cities.includes(net?.st.get(key)?.city));
 const onPass = l => Boolean(pass()) && passTrainTrip(l.trip) && inPassSt(l.from) && inPassSt(l.to);

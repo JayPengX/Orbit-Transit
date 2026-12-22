@@ -1,4 +1,4 @@
-// TPASS 行政院通勤月票: which pass you have (我的 → TPASS), and what of a
+// TPASS 行政院通勤月票: which pass you have (交通 → 偏好 → TPASS), and what of a
 // plan it covers: buses, 台鐵 and metros inside its cities (never 高鐵),
 // and YouBike's first 30 minutes where the pass includes it; 台鐵's
 // 太魯閣, 普悠瑪 and EMU3000 never. Prices are
@@ -69,7 +69,7 @@ export const tpassOf = id => TPASSES.find(p => p.id === id) || null;
 // Long rides cut every 30 minutes (每 30 分鐘換車): when set, and always
 // when your TPASS takes YouBike's first half hour, each half hour free (the
 // owner, 2026-10-12: riding 示範公園 → 示範高中 is two bikes for TPASS users).
-// Changing bikes every 30 minutes: the person's own choice in 我的 (`swap30` 'on' or 'off'; Jay
+// Changing bikes every 30 minutes: the person's own choice in 偏好 (`swap30` 'on' or 'off'; Jay
 // 2026-11-03: "not everyone want that"), else as before: on by 每 30 分換車, or with a pass whose
 // first half hour is free.
 export const bikeSwap = prefs => (prefs?.swap30 === 'on' ? true : prefs?.swap30 === 'off' ? false : prefs?.bike30 === true || !!tpassOf(prefs?.tpass)?.bike);

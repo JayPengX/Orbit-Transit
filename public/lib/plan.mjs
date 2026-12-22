@@ -1525,7 +1525,7 @@ export function dropOvershoots(list, net, d) {
 
 // A plan taken for you, with no card to choose on (navigation's rest from a
 // stop, a stretch after a stop): the trip's own kind of YouBike, never a
-// 電輔車 it didn't ask for (`ebike`: 偏好電輔車, the trip's or 我的's; Jay
+// 電輔車 it didn't ask for (`ebike`: 偏好電輔車, the trip's or 偏好's; Jay
 // 2026-11-20: off 1825 at 竹中, the rest came back on an e-bike with it off).
 // The 推薦 one of those, else the first shown, else the first.
 export function ownPick(plans, ebike = false) {
