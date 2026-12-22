@@ -610,9 +610,12 @@ const settled = (w, now = Date.now()) => Boolean(w && (w.g || now - (w.at || 0) 
 export const walkKnown = (a, b) => walksKept.get(walkKey(a, b)) || null;
 // (OpenStreetMap's walks from one point to many, one ask: its table, the
 // metres from each point to its nearest path added, which it leaves out.)
+// (Its time limit: it answers in 1.5 s on average, and timed out a third of the time at 8 s, D1
+// sources 12-22; past OSM_MS it isn't coming.)
+export const OSM_MS = 3000;
 async function osmWalks(from, tos) {
   const pts = [from, ...tos].map(p => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
-  const j = await fetch(`${OSRM.walk}/table/v1/driving/${pts}?sources=0&annotations=distance`, { signal: AbortSignal.timeout?.(8000) })
+  const j = await fetch(`${OSRM.walk}/table/v1/driving/${pts}?sources=0&annotations=distance`, { signal: AbortSignal.timeout?.(OSM_MS) })
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null);
   const row = j?.distances?.[0];
@@ -643,8 +646,37 @@ export async function walksTo(from, tos, { line = false } = {}) {
   await Promise.all(waits);
   return tos.map(t => walksKept.get(walkKey(from, t)) || null);
 }
+// Google's walks are shown as soon as they're in: OpenStreetMap's, asked beside them, gets
+// OSM_GRACE_MS more, and a walk it has shorter is taken then; one later still is kept for next
+// time (the shorter of the two all the same, feedback), never waited on. The screen waited for
+// both: 8 s on the walking times while Google's had been in for seconds, a third of the time.
+export const OSM_GRACE_MS = 400;
+const LATE = Symbol('late');
 async function askWalks(from, tos, need, line) {
-  const [asked, osm] = await Promise.all([get(`/transit/walk?from=${p5(from)}&to=${need.map(i => p5(tos[i])).join(';')}${line ? '&line=1' : ''}`).catch(() => null), osmWalks(from, need.map(i => tos[i]))]);
+  const google = get(`/transit/walk?from=${p5(from)}&to=${need.map(i => p5(tos[i])).join(';')}${line ? '&line=1' : ''}`).catch(() => null);
+  const osmAsk = osmWalks(from, need.map(i => tos[i]));
+  const asked = await google;
+  // (A walk Google didn't give is OpenStreetMap's alone: waited for, as before.)
+  const allGoogle = need.every((_, k) => asked?.walks?.[k]);
+  const osm = allGoogle ? await Promise.race([osmAsk, new Promise(r => setTimeout(r, OSM_GRACE_MS, LATE))]) : await osmAsk;
+  if (osm === LATE)
+    osmAsk
+      .then(late => {
+        // (Only where it's shorter than the walk now kept: Google's, from moments ago.)
+        let changed = false;
+        need.forEach((i, k) => {
+          const w = walksKept.get(walkKey(from, tos[i]));
+          if (late[k] != null && w && late[k] < w.dist) {
+            walksKept.set(walkKey(from, tos[i]), paced(late[k], { g: 1 }));
+            changed = true;
+          }
+        });
+        if (changed) keepWalks();
+      })
+      .catch(() => {});
+  await settleWalks(from, tos, need, line, asked, osm === LATE ? need.map(() => null) : osm);
+}
+async function settleWalks(from, tos, need, line, asked, osm) {
   await Promise.all(
     need.map(async (i, k) => {
       const g = asked?.walks?.[k];
