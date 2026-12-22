@@ -1,5 +1,5 @@
 // 追公車: a bus you'd miss at your stop, caught further along its way by
-// YouBike (the owner: 快捷8號支, ridden to 示範三公園 to catch it).
+// YouBike (feedback: a 晨光7號支 missed at the stop, caught at 示範三公園 by bike).
 // Of the stops between where the ride boards and where it gets off, within
 // a ride of you, each bus TDX sees due there ahead of the one you'd catch
 // walking, that a YouBike gets you to with room to spare (chaseSlack): the

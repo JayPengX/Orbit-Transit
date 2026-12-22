@@ -134,7 +134,7 @@ export function legLabel(l) {
   if (l.mode === 'bike') return l.ebike ? W('電輔車', 'E-bike') : 'YouBike';
   if (l.mode === 'bus') return l.short || l.name || MODE_NAME.bus;
   if (l.mode === 'hsr') return MODE_NAME.hsr;
-  // A planner's line (新竹-六家) once the train is known: its kind and number, as on its sign.
+  // A planner's line (月港-楓林) once the train is known: its kind and number, as on its sign.
   if (l.mode === 'tra' && l.train?.type && l.train?.no && /-/.test(l.short || l.name || '')) return `${trainKind(l.train.type)} ${l.train.no}`;
   return l.short || l.name || MODE_NAME[l.mode];
 }
@@ -147,10 +147,10 @@ export function depChips(plans, idx, on, attrs) {
   // The ride the times differ by (a bus to the station, then a choice of trains: the trains').
   const k = Math.max(0, rides(plans[idx[0]]).findIndex((l, j) => idx.some(i => rides(plans[i])[j]?.dep !== l.dep)));
   const ride = p => rides(p)[k] || rides(p)[0];
-  // (A planner's train named by its line, 內灣-新竹, is still a 區間 by its type.)
+  // (A planner's train named by its line, 霧溪-月港, is still a 區間 by its type.)
   const kind = p => (ride(p)?.train ? trainKind(String((/-/.test(ride(p).name || '') && ride(p).train.type) || ride(p).name || '').replace(/[（(].*$/, '').replace(/號.*$/, '').replace(/車$/, '')) : '');
   const mixed = new Set(idx.map(i => kind(plans[i]))).size > 1;
-  // Some straight through, some changing trains (竹東 → 新竹, or via 竹中): which is which.
+  // Some straight through, some changing trains (雲谷 → 月港, or via 青嵐): which is which.
   const via = p => (rides(p).length > 1 ? W(`${String(rides(p)[0].to?.name || '').replace(/(火車站|車站|站)$/, '')}轉`, `via ${String(rides(p)[0].to?.name || '').replace(/(火車站|車站|站)$/, '')}`) : W('直達', 'direct'));
   const changing = new Set(idx.map(i => rides(plans[i]).length)).size > 1;
   const tag = p => [mixed ? kind(p) : '', changing ? via(p) : ''].filter(Boolean).join('・');

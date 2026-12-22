@@ -254,8 +254,8 @@ export async function routeEta(route, dir = null) {
 }
 // A bus's place in a list: due soonest first, not out yet after, not running last.
 // (By when, live or timetabled alike: a timetabled bus in 5 minutes before a
-// live one in 36 (a place's 5 soonest had listed 36 分 above 13:17; Jay
-// 2026-11-12); a timetabled one a minute after a live one at the same time.)
+// live one in 36 (a place's 5 soonest had listed 36 分 above 13:17; feedback); a
+// timetabled one a minute after a live one at the same time.)
 export function etaRank(v, now = Date.now()) {
   v = v && said(v);
   return !v ? 3e6 : v.sec != null ? v.sec : v.status === 1 && v.next ? Math.max(0, (v.next - now) / 1000) + 60 : v.status === 1 ? 1e6 : 2e6;
@@ -324,8 +324,8 @@ export function said(v, now = Date.now()) {
   return { ...raw, raw, flag };
 }
 // Keyed by StopUID (the sooner of what's there), and by stop, route and way
-// (etaKey): a stop is often on both ways of a route (高鐵新竹站 on 快捷8號
-// each way; a line's ends) and on several routes (快捷8號 and 快捷8號支), and
+// (etaKey): a stop is often on both ways of a route (高鐵月港站 on 晨光7號
+// each way; a line's ends) and on several routes (晨光7號 and 晨光7號支), and
 // the bus going the other way, or the other route's, is not yours.
 // `dir`: that way's rows only (a route sheet's way, a ride's).
 export const etaKey = (stopUID, routeUID = '', dir = null) => `${stopUID}@${routeUID}${dir == null ? '' : `/${Number(dir)}`}`;
@@ -401,7 +401,7 @@ export async function stationsNear(lat, lon) {
     }))
     .filter(s => Number.isFinite(s.lat));
 }
-// A route's city from its UID (HSQ0747 → 新竹縣's; THB… is 公路客運).
+// A route's city from its UID (HSQ1234 → 新竹縣's; THB… is 公路客運).
 export const routeCity = uid => CITY_CODES[/^[A-Z]{3}/.exec(uid || '')?.[0]] || INTERCITY;
 
 export const BEARING = en ? { E: 'Eastbound', W: 'Westbound', S: 'Southbound', N: 'Northbound', SE: 'To SE', NE: 'To NE', SW: 'To SW', NW: 'To NW' } : { E: '往東', W: '往西', S: '往南', N: '往北', SE: '往東南', NE: '往東北', SW: '往西南', NW: '往西北' };
@@ -429,7 +429,7 @@ export function stopSides(stations) {
   return sides.map(pool);
 }
 // Stations as one: in the middle of them, every route through any, named as
-// most of their routes call it (新竹站, not 火車站 for one city bus).
+// most of their routes call it (月港站, not 火車站 for one city bus).
 const pool = g => {
   const uses = new Map();
   for (const x of g) uses.set(x.name, (uses.get(x.name) || 0) + (x.routes?.length || 0));
@@ -438,8 +438,8 @@ const pool = g => {
 };
 // The stations that are one stop (one marker, every bus on its card): one
 // name a street's width apart (its two sides), or one sign whatever each
-// operator calls it (新竹站's front: 火車站 for the city's buses, 新竹火車站
-// for the county's and 新竹站 for 公路客運, a few metres apart). Never
+// operator calls it (月港站's front: 火車站 for the city's buses, 月港火車站
+// for the county's and 月港站 for 公路客運, a few metres apart). Never
 // spread past a street's width: a hub stays its several stops.
 const ONE_STOP_M = 90;
 const ONE_SIGN_M = 25;

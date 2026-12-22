@@ -1,6 +1,6 @@
 // A route's two ways at a stop they share, and the timetable behind a live
-// bus, on the real 晨光7號 / 8號支 of 2026-10-29 06:57 (新竹縣): 高鐵月港站 is
-// on both ways, a 8號支 bus early at 石泉 had its own timetable time still
+// bus, on the made-up 晨光7號 / 7號支: 高鐵月港站 is
+// on both ways, a 7號支 bus early at 石泉 had its own timetable time still
 // said at 青崗路口 behind it, and the planner's 07:28 at 示範路口 wasn't
 // in the timetable (07:55).
 import test from 'node:test';

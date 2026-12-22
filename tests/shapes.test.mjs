@@ -38,16 +38,16 @@ test('lines crossing mid-line: a ride on one stays on it; a ring at a station is
   assert.equal(railGroups(ring, 'tra').all.length, 0);
 });
 
-test('a line drawn there and back as one piece (TDX\'s 楓林線): its tracks, the ride along them, not straight', () => {
-  // 楓林線 as the weekly pack has it: 青嵐 → 楓林 on one track and back on the other, closing on itself.
+test('a line drawn there and back as one piece (as TDX draws a short branch, here a made-up 楓林線): its tracks, the ride along them, not straight', () => {
+  // A made-up 楓林線 drawn the way the weekly pack draws a branch: 青嵐 → 楓林 on one track and back on the other, closing on itself.
   const lj = [[23.51811, 120.87041], [23.51844, 120.8673], [23.51802, 120.8664], [23.51724, 120.86585], [23.50418, 120.86359], [23.50053, 120.86233], [23.49417, 120.8607], [23.49237, 120.86064], [23.49395, 120.86061], [23.50053, 120.86229], [23.50419, 120.86355], [23.51725, 120.86581], [23.51804, 120.86638], [23.51848, 120.8673], [23.51815, 120.87042]];
   const groups = railGroups({ lines: [{ sys: 'tra', op: 'TRA', id: 'LJ', line: encode(lj) }] }, 'tra');
   assert.equal(groups.all.length, 2);
-  // 青嵐 to 楓林: east out of 青嵐 first, then north (3.0 km straight, 3.3 km on the track).
+  // 青嵐 to 楓林: west out of 青嵐 first, then south (3.0 km straight, 3.3 km on the track).
   const w = railWayIn(groups, [23.5181, 120.8703], [23.4924, 120.8606]);
   assert.ok(w && w.length > 4, 'along the track');
   assert.ok(km(w) > 3.2 && km(w) < 3.5, `${km(w)} km`);
-  assert.ok(w.some(([, lon]) => lon > 121.033 && lon < 121.035), 'by the bend east of 青嵐');
+  assert.ok(w.some(([, lon]) => lon > 120.8655 && lon < 120.867), 'by the bend west of 青嵐');
 });
 
 // Google's encoding, for the stand-in pack.

@@ -1,7 +1,7 @@
 // A route's buses where their GPS says, when TDX's arrival estimates lag.
-// Some operators send estimates only every few minutes (快捷8號's were 4 to
-// 12 minutes old on 2026-11-03, once frozen 8 minutes: 進站中 at 富貴街口
-// with the bus 5 minutes on, and the owner took the wrong bus), while their
+// Some operators send estimates only every few minutes (晨光7號's were 4 to
+// 12 minutes old in one look, once frozen 8 minutes: 進站中 at 金穗街口 with
+// the bus 5 minutes on, and a rider took the wrong bus), while their
 // buses' GPS (TDX RealTimeByFrequency, A1) is never a minute old. The last
 // estimates still say how long the bus takes from stop to stop; the GPS says
 // where it is now, measured along the route's own line (its TDX shape: a

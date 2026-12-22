@@ -58,8 +58,8 @@ export function nextStop(stops, i, j, pos) {
 // where you got on. A route that comes back past itself (out
 // one street, back on its pair across the way, a loop round a station) has
 // its way back near you on the way out: one rough fix there had the trip off
-// at your stop while still going out, or back at the stops passed (Jay
-// 2026-11-09: the route jumping back near the last stop).
+// at your stop while still going out, or back at the stops passed (feedback:
+// the route jumping back near the last stop).
 export function rideAlong(rs, pos, now = Date.now()) {
   rs.cum ||= routeCum(rs.stops);
   const from = Math.max(0, rs.i - 1);
@@ -123,7 +123,7 @@ export function trainByTime(stops, i, now = Date.now()) {
 }
 
 // A train leg without its number (a planner that gives only the line, as
-// TDX's 新竹-六家): the day's train of its kind that leaves a station by
+// TDX's 月港-楓林): the day's train of its kind that leaves a station by
 // where you board within 3 minutes of the time given and stops later by
 // where you get off; the nearest in time. → { no, type (區間, 自強…), code }, or null.
 export function trainFor(trips, stations, l, slack = 3 * 60_000) {
@@ -196,8 +196,8 @@ export function pointAlong(pts, cum, d) {
 // How far off a ride you are, in metres: from the line through its stops
 // and from its way on the map (its road; `way`, points), whichever is
 // nearer. The straight lines between stops cut a loop's corners (the
-// 快捷8號支 round 高鐵新竹站: on board, on its road, 250 m and more from
-// them; the owner, asked if they'd got off).
+// 晨光7號支 round 高鐵月港站: on board, on its road, 250 m and more from
+// them; the rider was asked if they'd got off).
 export function offRide(stops, pt, cum, from = 0, way = null) {
   const a = alongRoute(stops, pt, cum, from);
   const w = way?.length > 2 ? alongRoute(way, pt) : null;

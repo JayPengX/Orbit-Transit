@@ -40,7 +40,7 @@ export const cityOf = name => BY_NAME[String(name || '').replace(/台/g, '臺')]
 // The cities with a public bike system on TDX.
 export const BIKE_CITIES = new Set(['Taipei', 'NewTaipei', 'Taoyuan', 'Hsinchu', 'HsinchuCounty', 'MiaoliCounty', 'Taichung', 'ChanghuaCounty', 'YunlinCounty', 'ChiayiCounty', 'Chiayi', 'Tainan', 'Kaohsiung', 'PingtungCounty', 'TaitungCounty']);
 
-// 「300新竹市東區中華路二段445號」 → 'Hsinchu'.
+// 「400臺中市中區臺灣大道一段1號」 → 'Taichung'.
 export function cityFromAddress(addr) {
   const text = String(addr || '').replace(/台/g, '臺');
   let best = null;
@@ -70,8 +70,8 @@ export function cityAt(towns, lat, lon) {
 // TDX's three-letter city codes (ISO 3166-2:TW), as bus stations carry them.
 export const CITY_CODES = { TPE: 'Taipei', NWT: 'NewTaipei', TAO: 'Taoyuan', TXG: 'Taichung', TNN: 'Tainan', KHH: 'Kaohsiung', KEE: 'Keelung', HSZ: 'Hsinchu', HSQ: 'HsinchuCounty', MIA: 'MiaoliCounty', CHA: 'ChanghuaCounty', NAN: 'NantouCounty', YUN: 'YunlinCounty', CYQ: 'ChiayiCounty', CYI: 'Chiayi', PIF: 'PingtungCounty', ILA: 'YilanCounty', HUA: 'HualienCounty', TTT: 'TaitungCounty', KIN: 'KinmenCounty', PEN: 'PenghuCounty', LIE: 'LienchiangCounty' };
 
-// Each city's neighbours: the bus search looks there too (a 竹北 rider's
-// 快捷8號 is 新竹縣's, the bus home may be 新竹市's).
+// Each city's neighbours: the bus search looks there too (a 星河 rider's
+// 晨光7號 is 新竹縣's, the bus back may be 新竹市's).
 export const NEAR_CITIES = {
   Taipei: ['NewTaipei', 'Keelung'], NewTaipei: ['Taipei', 'Keelung', 'Taoyuan'], Keelung: ['Taipei', 'NewTaipei'],
   Taoyuan: ['NewTaipei', 'HsinchuCounty'], HsinchuCounty: ['Hsinchu', 'Taoyuan', 'MiaoliCounty'], Hsinchu: ['HsinchuCounty', 'MiaoliCounty'],

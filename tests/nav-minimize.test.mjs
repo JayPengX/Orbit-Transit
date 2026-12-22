@@ -1,5 +1,5 @@
 // Navigation shrunk to its bar (or the app away) and back: the trip went on
-// meanwhile, and it's exactly where you are now (the owner: back
+// meanwhile, and it's exactly where you are now (feedback: back
 // from the bar, a bunch of weird things).
 import test from 'node:test';
 import assert from 'node:assert/strict';

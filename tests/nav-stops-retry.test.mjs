@@ -23,7 +23,7 @@ test("a train's day unread as the trip starts (TDX failing, nothing kept): its s
     const legs = [
       { mode: 'walk', from: O, to: S(0), dep: T(7, 52), arr: T(7, 56), dur: 240 },
       { mode: 'tra', name: '區間', short: '區間 101', train: { no: '101', type: '區間' }, from: S(0), to: S(3), dep: T(8, 0), arr: T(8, 12) - 30e3, dur: 690, path: sts.slice(0, 4).map(s => [s.lat, s.lon]) },
-      { mode: 'walk', from: S(3), to: { name: 'Dest', lat: 24.742, lon: sts[3].lon }, dep: T(8, 12), arr: T(8, 16), dur: 240 }
+      { mode: 'walk', from: S(3), to: { name: 'Dest', lat: 23.558, lon: sts[3].lon }, dep: T(8, 12), arr: T(8, 16), dur: 240 }
     ];
     clock.set(T(7, 57));
     const { st: s } = start({ legs, dep: legs[0].dep, arr: legs[2].arr, tags: [] }, { resume: { i: 1, phase: 'before', reached: 1 } });

@@ -15,7 +15,7 @@ import { W } from '#kit/lang.mjs';
 const MIN = 60_000;
 // The fixes looked at: the last two and a half minutes.
 const SPAN_MS = 150_000;
-// A train's pace (m/s): 20 km/h on average (北新竹 → 新竹 is 22 as the crow
+// A train's pace (m/s): 20 km/h on average (北月港 → 月港 is 22 as the crow
 // flies), or 45 between two fixes.
 const TRAIN_MS = { avg: 5.5, top: 12.5 };
 // A bus's: faster than a YouBike goes (a 電輔車 stops helping at 25 km/h) between two fixes.
@@ -162,5 +162,5 @@ export function rideThenWalk(ride, to, now = Date.now()) {
   return joinRide(ride, { legs: w.dist > 20 ? [w] : [] }, now);
 }
 
-// Said of the ride on the plans card's start: 區間 1234 上 / On 5608.
+// Said of the ride on the plans card's start: 區間 1234 上 / On 7302.
 export const aboardName = l => (l ? W(`${l.short || l.name} 上`, `On ${l.short || l.name}`) : '');

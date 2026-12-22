@@ -57,7 +57,7 @@ test('stops near you: the nearest by name, one ask a city for their buses, never
     assert.equal(asked.filter(x => /EstimatedTimeOfArrival\/NearBy/.test(x)).length, 0);
     const eta = asked.filter(x => x.startsWith('/transit/eta')).sort();
     // (The nearest names and one more, for a stop with no bus said: 無車站's asked, 遠站's never.)
-    assert.deepEqual(eta, ['/transit/eta?city=Hsinchu&stops=HSZ030,HSZ037,HSZ430,HSZ130', '/transit/eta?city=InterCity&stops=THB730']);
+    assert.deepEqual(eta, ['/transit/eta?city=Hsinchu&stops=HSZ030,HSZ037,HSZ130,HSZ430', '/transit/eta?city=InterCity&stops=THB730']);
   } finally {
     globalThis.fetch = was;
     api.useSession(null);

@@ -443,7 +443,7 @@ export function townships() {
   if (towns) return Promise.resolve(towns);
   return (townsAsk ||= readTownships().finally(() => (townsAsk = null)));
 }
-// The township and village at a point (a spot tapped on the map: 竹北市 斗崙里附近).
+// The township and village at a point (a spot tapped on the map: 星河市 示範里附近).
 export const whereIs = pt => get(`/weather/where?lat=${pt.lat.toFixed(5)}&lon=${pt.lon.toFixed(5)}`, { wait: 8000 });
 async function readTownships() {
   const k = readJson(TOWNS_KEY);
@@ -462,7 +462,7 @@ async function readTownships() {
 // separate ask (a getCurrentPosition, a second watch, a watch started again on
 // coming back) could put up 「允許取用位置？」 again: one watch asks once a
 // launch, and is never skipped (an ask suppressed once had left the app with
-// no location at all; the owner). Refused, it stops; the next
+// no location at all). Refused, it stops; the next
 // ask (a tap on 我的位置) starts it again.
 // `answered`: the watch running now has said anything (a fix or an error). One
 // that hasn't may be waiting on 「允許取用位置？」: never started over then, or
@@ -473,9 +473,10 @@ const UNANSWERED_MS = 60_000;
 const geo = { id: null, last: null, fns: new Set(), waiting: new Set(), answered: false, at: 0 };
 const restartable = () => geo.answered || Date.now() - geo.at > UNANSWERED_MS;
 // (`at`: when the device took it, by its own stamp: an iPhone back from the
-// background can hand over the last fix it had, minutes old, as if new; Jay
-// 2026-11-07, on 普悠瑪 107 past 香山, the trip took his fix at 新竹 as him still
-// there and said he'd missed it. A stamp a day off or ahead isn't believed.)
+// background can hand over the last fix it had, minutes old, as if new; feedback:
+// on a 普悠瑪 already well past a station, the trip took an old fix at that
+// station as the rider still there and said the train was missed. A stamp a day
+// off or ahead isn't believed.)
 // Older than this when it comes: handed over late, not where you are now.
 const LATE_MS = 30_000;
 const fixAt = (p, now = Date.now()) => (Number.isFinite(p?.timestamp) && p.timestamp <= now + 60_000 && p.timestamp > now - 86_400_000 ? Math.min(now, p.timestamp) : now);
@@ -585,9 +586,9 @@ export const errorText = err =>
 // it. Its time at our pace (WALK_M_MIN), for every one alike. Kept on the
 // phone, the newest 400 (without their lines): a reopen has them at once.
 // One Google didn't answer (`g` unset: its cap, an outage) is OpenStreetMap's
-// alone, asked again after WALK_RETRY_MS: kept for good, 11-07's 460 m round
-// the school stood for days over Google's 267 by the lane to 示範國中 (Jay
-// 2026-11-09). (Those kept before `g` count as not answered: asked once more.)
+// alone, asked again after WALK_RETRY_MS: kept for good, a 460 m walk the long way round stood for
+// days over Google's 267 by the lane to 示範國中 (feedback). (Those kept before `g` count as not
+// answered: asked once more.)
 //   → [{ dist, sec, poly?, g?, at? } | null]
 const WALKS_KEY = 'orbit-transit.walks';
 const walksRead = readSaved(WALKS_KEY, []);
@@ -670,7 +671,7 @@ export const walkTo = (from, to, opts) => walksTo(from, [to], opts).then(r => r[
 // The metres a YouBike rides between stations (and from a station to a
 // trip's end), by OpenStreetMap's bike router: one table ask, the stations
 // near a trip's start to those near its end. The station to leave a bike at
-// is chosen on these, never on the straight line (feedback: from 竹北's
+// is chosen on these, never on the straight line (feedback: from 星河's
 // 示範街 to 示範公園 the straight line made 示範體育場, near the door,
 // look quicker than 示範公園, 250 m; by the roads they ride the same).
 // Kept on the phone, the newest 400. → nothing; rideKnown(a, b) → metres or null.
@@ -714,8 +715,8 @@ export function bikeRides(froms, tos) {
 // a plan's legs when it's opened), kept for the session.
 const OSRM = { bike: 'https://routing.openstreetmap.de/routed-bike', walk: 'https://routing.openstreetmap.de/routed-foot' };
 const roads = new Map();
-// A ride by the bike lane where one goes the way (頭前溪南岸自行車道 from 上員
-// to 竹東, not 中興路's traffic beside it: feedback): of the router's ways,
+// A ride by the bike lane where one goes the way (示範溪南岸自行車道 from 石泉
+// to 雲谷, not the main road's traffic beside it: feedback): of the router's ways,
 // the one with the most of it named a bike lane (自行車道, 自行車專用道),
 // at most a tenth longer than the shortest. → a route or undefined.
 const LANE = /自行車|cycleway|bikeway/i;

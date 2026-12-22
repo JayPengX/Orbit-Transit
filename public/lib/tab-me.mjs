@@ -83,7 +83,7 @@ function render() {
   const P = D.prefs;
   const pass = tpassOf(P.tpass);
   // The pass: its name and price big, what it covers as tags; the whole card picks another.
-  // TPASS: one row in 設定 (the owner: a big card of it opening 我的 made no sense), its price beside its name.
+  // TPASS: one row in 設定 (feedback: a big card of it opening 我的 made no sense), its price beside its name.
   const passRow = `<button class="q-ritem chevron" type="button" data-act="tpass">${tpassTile()}<span class="q-ritem-text"><span class="q-ritem-title">TPASS${pass ? ` ${e(shown(pass.name))} <span class="ot-pass-price">NT$${pass.price}</span>` : ''}</span><small>${e(pass ? passModes(pass).join(W('、', ', ')) : W('沒有月票', 'No pass'))}</small></span></button>`;
   // Places in their order: two or more carry the kit's grip (reorder), the row itself opens its sheet.
   const placeBody = p => `${placeTile(p)}<span class="q-ritem-text"><span class="q-ritem-title">${e(shown(p.name))}</span>${p.address ? `<small>${e(p.address)}</small>` : ''}</span>${ctx.here ? `<span class="q-ritem-value">${e(distText(meters(ctx.here.lat, ctx.here.lon, p.lat, p.lon)))}</span>` : ''}`;
@@ -131,8 +131,8 @@ function render() {
 const ebikeRow = P =>
   P.modes.bike === false ? '' : `<div class="q-ritem">${tile('bolt', COLOR.bike)}<span class="q-ritem-text"><span class="q-ritem-title">${W('偏好電輔車', 'Prefer e-bikes')}</span><small>${W('站上有就騎電輔車', 'Ride one where a dock has it')}</small></span><button class="q-switch" type="button" role="switch" data-act="ebike" aria-checked="${P.ebike === true}" aria-label="${W('偏好電輔車', 'Prefer e-bikes')}"><i></i></button></div>`;
 
-// The ways of moving the planner may use, each a row with its switch, right in 我的 (Jay
-// 2026-11-03: the sheet of chips sat four and two, and a tap in it lost the page's place).
+// The ways of moving the planner may use, each a row with its switch, right in 我的
+// (feedback: the sheet of chips sat four and two, and a tap in it lost the page's place).
 // The last one on stays on: a plan can't be made of nothing.
 const MODE_TILE = { bus: () => tile('bus', COLOR.bus), tra: () => tile('tra', COLOR.tra), hsr: () => tile('hsr', COLOR.hsr), metro: () => tile('metro', COLOR.metro), bike: () => bikeTile() };
 const modeRows = P =>
