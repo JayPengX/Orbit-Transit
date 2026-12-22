@@ -8,8 +8,8 @@ const src = (await import('node:fs')).readFileSync(new URL('../public/lib/tab-ma
 const body = src.slice(src.indexOf('// The roads found for a walk or a ride'), src.indexOf('// A leg\'s way on the map'));
 const make = new Function('card', 'restOf', 'TRACK_V', `${body}\nreturn { tripLegs, needsRoad, knownRoad, roadsKnown, roadKey };`);
 const P = (name, lat, lon) => ({ name, lat, lon });
-const shop = P('示範麵店', 24.8334, 121.008), dock = P('示範二公園', 24.83231, 121.00963), park = P('示範公園', 24.81614, 121.0171), home = P('示範公園', 24.81614, 121.0171);
-const first = { legs: [{ mode: 'walk', from: P('', 24.8352, 121.0079), to: shop, dist: 230 }] };
+const shop = P('示範麵店', 23.4666, 120.892), dock = P('示範二公園', 23.46769, 120.89037), park = P('示範公園', 23.48386, 120.8829), home = P('示範公園', 23.48386, 120.8829);
+const first = { legs: [{ mode: 'walk', from: P('', 23.4648, 120.8921), to: shop, dist: 230 }] };
 const after = { legs: [{ mode: 'walk', from: shop, to: dock, dist: 252 }, { mode: 'bike', from: dock, to: park, dist: 2624 }, { mode: 'walk', from: park, to: home, dist: 250 }] };
 
 test('navigating, the legs after a stop are the trip’s too, and drawn straight they ask for their roads', () => {

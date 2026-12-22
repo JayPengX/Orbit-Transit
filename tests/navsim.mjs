@@ -73,7 +73,7 @@ export function start(plan, opts = {}) {
   const st = nav.startNav(plan, { box, mini: fakeEl(), draw() {}, follow() {}, onEnd: x => ends.push(x), onAction: (a, i) => acts.push([a, i]), ...opts });
   return { st, ends, acts };
 }
-const O = { name: 'Home', lat: 24.8, lon: 120.97 };
+const O = { name: 'Home', lat: 23.5, lon: 120.93 };
 const L = s => ({ name: s.name, lat: s.lat, lon: s.lon });
 // A walk to a bus along a straight road east (stops every 400 m), off at `offAt`, a walk to the place.
 export function busTrip({ walk1 = 300, stops = 8, on = 1, offAt = 5, walk2E = 0, walk2N = 150, depMin = 10 } = {}) {
@@ -83,7 +83,7 @@ export function busTrip({ walk1 = 300, stops = 8, on = 1, offAt = 5, walk2E = 0,
   const t0 = T(8);
   const legs = [
     { mode: 'walk', from: O, to: L(st[on]), dep: t0, arr: t0 + 4 * 60e3, dur: 240 },
-    { mode: 'bus', name: '5608', short: '5608', from: L(st[on]), to: L(st[offAt]), dep: t0 + depMin * 60e3, arr: t0 + (depMin + 8) * 60e3, dur: 480, path: st.slice(on, offAt + 1).map(s => [s.lat, s.lon]) },
+    { mode: 'bus', name: '7302', short: '7302', from: L(st[on]), to: L(st[offAt]), dep: t0 + depMin * 60e3, arr: t0 + (depMin + 8) * 60e3, dur: 480, path: st.slice(on, offAt + 1).map(s => [s.lat, s.lon]) },
     { mode: 'walk', from: L(st[offAt]), to: D, dep: t0 + (depMin + 8) * 60e3, arr: t0 + (depMin + 11) * 60e3, dur: 180 }
   ];
   return { plan: { legs, dep: t0, arr: legs[2].arr, dest: { name: 'Dest', lat: D.lat, lon: D.lon } }, st, O, rs: { stops: st, i: on, j: offAt } };

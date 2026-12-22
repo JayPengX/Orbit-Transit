@@ -662,7 +662,7 @@ html[data-look='native'] .ot-hc-field input::placeholder {
   align-items: center;
   gap: 6px;
   position: relative;
-  /* The whole day's times in one row, swiped sideways (the owner). */
+  /* The whole day's times in one row, swiped sideways (feedback). */
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -1148,7 +1148,7 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
   html.q-tabrail .ot-map-panel {
     --ot-side-l: calc(var(--q-tabrail-x, calc(var(--q-inset-l, 0px) + 12px)) + var(--q-tabrail-w, 80px));
   }
-  /* A computer: the map beside the kit's side bar, never under it; the panel at the map's left edge (feedback, his laptop). */
+  /* A computer: the map beside the kit's side bar, never under it; the panel at the map's left edge (feedback, on a laptop). */
   html.q-tabrail.q-desk .ot-map-panel {
     left: var(--q-desk-w, 224px);
     --ot-side-l: 12px;
@@ -3718,7 +3718,7 @@ html[data-look='native'] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [da
   font: 500 13px/18px var(--q-font);
   white-space: nowrap;
 }
-/* Late or early: in the same line as what's left, its colour alone (one baseline, one size: the owner). */
+/* Late or early: in the same line as what's left, its colour alone (one baseline, one size: feedback). */
 .ot-nav-eta em {
   font-style: normal;
   font-weight: 700;
@@ -4395,8 +4395,8 @@ html[data-look='native'] .ot-tn-bar {
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-/* 捷運: the city's metro map, from under 火車/公車/捷運 down to the tabs (Jay
-   2026-11-10: "so small hard to navigate"), drawn on a canvas (metromap.mjs:
+/* 捷運: the city's metro map, from under 火車/公車/捷運 down to the tabs (feedback:
+   "so small hard to navigate"), drawn on a canvas (metromap.mjs:
    its colours below). On it: the cities and full screen along the top, 搜尋車站
    under them, 實景 and you (and + − with a mouse) down the right, the lines
    along the foot; a tap on a line brings it forward. */
@@ -6316,7 +6316,7 @@ html[lang='en'] .ot-sn-tap {
 }
 
 /* ---- A trip opened: only it in the sheet, at half, its steps scrolling there and its route on the map
-   above (the owner: the lowest stop showed nothing, pulled up it hid the map). The fields,
+   above (feedback: the lowest stop showed nothing, pulled up it hid the map). The fields,
    the options and the other ways wait behind ‹. ---- */
 .ot-msheet.ot-trip .ot-plans-head {
   grid-template-areas: 'back title star close';

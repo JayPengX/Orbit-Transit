@@ -1,8 +1,8 @@
-// Buses as they really come (the owner): at the stop a few
+// Buses as they really come: at the stop a few
 // minutes early, never a bus TDX sees gone before you're there, never
 // "hurry" when hurrying can't make it, and a bus you'd miss caught further
-// along its way by YouBike (快捷8號支 to 示範三公園). On the real 快捷8號支
-// stops and timetable of 2026-10-29 (新竹縣).
+// along its way by YouBike (晨光7號支 to 示範三公園). On 晨光7號支's
+// stops and timetable of the made-up test map.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,11 +13,11 @@ import { chasePlan, chases } from '../public/lib/chase.mjs';
 import { paceOf, pastHurry } from '../public/lib/nav.mjs';
 import { meters } from '../public/lib/util.mjs';
 
-const F = name => JSON.parse(readFileSync(new URL(`./fixtures/k8-2026-10-29/${name}`, import.meta.url), 'utf8'));
+const F = name => JSON.parse(readFileSync(new URL(`./fixtures/bus-7-a/${name}`, import.meta.url), 'utf8'));
 const MIN = 60_000;
 const t = hm => Date.parse(`2026-10-29T${hm}:00+08:00`);
-const way = parseStops(F('stops-0748.json')).find(x => x.dir === 1);
-const sched = F('sched-0748.json');
+const way = parseStops(F('stops-2.json')).find(x => x.dir === 1);
+const sched = F('sched-2.json');
 const at = name => way.stops.findIndex(s => s.name === name);
 const I = at('示範路口');
 const J = at('示範高中');
@@ -25,13 +25,14 @@ const K = at('示範三公園');
 const pt = s => ({ name: s.name, lat: s.lat, lon: s.lon });
 // Metres north and east of a point.
 const off = (p, n, e) => ({ lat: p.lat + n / 110_540, lon: p.lon + e / (111_320 * Math.cos((p.lat * Math.PI) / 180)) });
-// Home: 400 m south of 示範路口, toward 示範三公園.
-const HOME = { name: 'Home', ...off(way.stops[I], -400, 0) };
-const leg = (dep, extra = {}) => ({ mode: 'bus', name: '快捷8號支', short: '快捷8號支', from: pt(way.stops[I]), to: pt(way.stops[J]), dep, arr: dep + rideTime(way, I, J, sched) * 1000, dur: rideTime(way, I, J, sched), route: { uid: 'HSQ0748', city: 'HsinchuCounty', dir: 1, stopUID: way.stops[I].uid }, ...extra });
+// Home: 430 m north of 示範路口, toward 示範三公園 (the bike ride to 示範三公園
+// as long as the chase test below was written for).
+const HOME = { name: 'Home', ...off(way.stops[I], 430, 0) };
+const leg = (dep, extra = {}) => ({ mode: 'bus', name: '晨光7號支', short: '晨光7號支', from: pt(way.stops[I]), to: pt(way.stops[J]), dep, arr: dep + rideTime(way, I, J, sched) * 1000, dur: rideTime(way, I, J, sched), route: { uid: 'HSQ3219', city: 'HsinchuCounty', dir: 1, stopUID: way.stops[I].uid }, ...extra });
 // Walk to 示範路口 (6 minutes), the bus, a walk on.
 function walkPlan(dep, walkFrom = t('08:20')) {
   const b = leg(dep);
-  const D = off(way.stops[J], 200, 0);
+  const D = off(way.stops[J], -200, 0);
   return {
     src: 'google',
     legs: [
@@ -86,7 +87,7 @@ test('a bus seen is the earliest run still to come it can be; the run after it i
 test('a plan on the timetable’s 08:27 with that bus due at 08:24, you there at 08:26: the 08:57, never the 08:27 again', async () => {
   const now = t('08:20');
   const p = walkPlan(t('08:27'));
-  const near = async () => [{ RouteUID: 'HSQ0748', RouteName: { Zh_tw: '快捷8號支' }, Direction: 1, StopUID: way.stops[I].uid, StopStatus: 0, EstimateTime: 240, DataTime: new Date(now).toISOString() }];
+  const near = async () => [{ RouteUID: 'HSQ3219', RouteName: { Zh_tw: '晨光7號支' }, Direction: 1, StopUID: way.stops[I].uid, StopStatus: 0, EstimateTime: 240, DataTime: new Date(now).toISOString() }];
   const out = await adjustPlan(p, now, { near, start: now, stops: async () => [way], schedule: async () => sched });
   const bus = out.legs[1];
   assert.equal(bus.dep, t('08:57'));
@@ -114,8 +115,8 @@ test('never "hurry" when hurrying can’t make it', () => {
 
 // The YouBike stations: one beside home, one beside each stop from 示範南路口 on.
 const bikes = [
-  { uid: 'B0', name: 'Home YouBike', ...off(HOME, 0, 80), bikes: 5, ebike: 1, ret: 10 },
-  ...way.stops.slice(I + 1, J).map((s, k) => ({ uid: `B${k + 1}`, name: `${s.name} YouBike`, ...off(s, 60, 0), bikes: 5, ebike: 0, ret: 10 }))
+  { uid: 'B0', name: 'Home YouBike', ...off(HOME, 0, -80), bikes: 5, ebike: 1, ret: 10 },
+  ...way.stops.slice(I + 1, J).map((s, k) => ({ uid: `B${k + 1}`, name: `${s.name} YouBike`, ...off(s, -60, 0), bikes: 5, ebike: 0, ret: 10 }))
 ];
 // The 08:24 bus at each stop after 示範路口, by its timetable's minutes from there.
 const due = k => (k > I ? [t('08:24') + rideTime(way, I, k, sched) * 1000] : []);
@@ -150,7 +151,7 @@ test('chases: the planner’s plans, each route asked once', async () => {
   const eta = async () => {
     asked++;
     const m = new Map();
-    for (let k = I + 1; k < way.stops.length; k++) m.set(etaKey(way.stops[k].uid, 'HSQ0748', 1), { status: 0, sec: (due(k)[0] - now) / 1000, more: [] });
+    for (let k = I + 1; k < way.stops.length; k++) m.set(etaKey(way.stops[k].uid, 'HSQ3219', 1), { status: 0, sec: (due(k)[0] - now) / 1000, more: [] });
     return m;
   };
   const near = async (lat, lon) => bikes.filter(s => meters(lat, lon, s.lat, s.lon) <= 1000);

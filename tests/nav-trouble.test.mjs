@@ -17,7 +17,7 @@ const topText = () => topHtml().replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 const tap = (s, a) => box.onclick({ target: { closest: sel => (sel === '[data-nav]' ? { dataset: { nav: a } } : null) } });
 
 // A line east (A, B, C, D, 3 km apart); trains 1001 at 08:10 and 1003 at 08:40.
-const sts = ['A', 'B', 'C', 'D'].map((k, n) => ({ key: `tra:${k}`, sys: 'tra', name: k + '站', ...off({ lat: 24.8, lon: 120.97 }, 0, n * 3000) }));
+const sts = ['A', 'B', 'C', 'D'].map((k, n) => ({ key: `tra:${k}`, sys: 'tra', name: k + '站', ...off({ lat: 23.5, lon: 120.93 }, 0, n * 3000) }));
 const run = (no, t0) => ({ sys: 'tra', no, type: '區間', stops: sts.map((s, n) => ({ st: s.key, arr: t0 + n * 4 * 60e3, dep: t0 + n * 4 * 60e3 + 30e3 })) });
 const S = n => ({ name: sts[n].name, lat: sts[n].lat, lon: sts[n].lon });
 function trainTrip() {
@@ -32,7 +32,7 @@ function trainTrip() {
   return { plan: { legs, dep: T(8), arr: T(8, 27), dest }, home, dest };
 }
 // 最快 as the planner would hand it: a bus from where you are.
-const quick = (arr, dest) => ({ lead: true, dep: clock.get(), arr, legs: [{ mode: 'bus', short: '2', name: '2', from: { name: 'X', lat: 24.81, lon: 120.98 }, to: dest, dep: clock.get() + 60e3, arr, dur: 600 }] });
+const quick = (arr, dest) => ({ lead: true, dep: clock.get(), arr, legs: [{ mode: 'bus', short: '2', name: '2', from: { name: 'X', lat: 23.49, lon: 120.92 }, to: dest, dep: clock.get() + 60e3, arr, dur: 600 }] });
 
 test('a train missed at the station: the next one taken by itself, then one card: 下一班 (ticked) and 最快, each with when you are there; 最快 is a tap', async () => {
   const { plan, dest } = trainTrip();
@@ -136,7 +136,7 @@ test('on board and off its way at speed: the wrong bus (a branch, the other way)
 });
 
 test('the card: rows fit one line each (short words, the time apart), a late time said as late', () => {
-  const t = { kind: 'miss', ride: '公車 快捷8號支', mode: 'bus', next: { dep: T(8, 57), arr: T(9, 48), taken: true }, best: { dep: T(8, 40), arr: T(9, 31), legs: [{ mode: 'bike', from: {}, to: {} }] } };
+  const t = { kind: 'miss', ride: '公車 晨光7號支', mode: 'bus', next: { dep: T(8, 57), arr: T(9, 48), taken: true }, best: { dep: T(8, 40), arr: T(9, 31), legs: [{ mode: 'bike', from: {}, to: {} }] } };
   const h = troubleHtml(t, T(8, 40), T(9, 40));
   assert.match(h, /下一班 08:57 到站/);
   assert.match(h, /晚 8 分/);
@@ -152,7 +152,7 @@ test('the card: rows fit one line each (short words, the time apart), a late tim
 });
 
 test('wrongRide: only after being at its stop, at a ride’s pace, away from it and off its way', () => {
-  const S0 = { lat: 24.8, lon: 120.97 };
+  const S0 = { lat: 23.5, lon: 120.93 };
   const l = { mode: 'bus', from: S0, to: off(S0, 0, 3000) };
   const now = T(8);
   const fixes = Array.from({ length: 12 }, (_, n) => ({ ...off(S0, (n + 1) * 50, 0), t: now - (11 - n) * 5e3 }));
@@ -163,7 +163,7 @@ test('wrongRide: only after being at its stop, at a ride’s pace, away from it 
   assert.equal(wrongRide(l, walk, now - 70e3, false, now), false, 'at a walk');
 });
 
-// feedback at 新竹: 區間 1198 16 minutes late, the step not yet told so
+// feedback at 月港: 區間 1198 16 minutes late, the step not yet told so
 // (its live board read before the train was on it), taken as missed at 12:56
 // and "replaced" by itself: 沒趕上 台鐵 區間 1198 次，改搭 區間 1198 次 12:54.
 test('a train late by its live board, the step not told yet: still to come, never missed and never swapped for itself', async () => {

@@ -124,7 +124,7 @@ function domItems(make, selected = () => null) {
 export async function createMap(el, { provider = 'nlsc', key = '', center, zoom = 15, onPick = () => {}, onTap = () => {}, onIdle = () => {}, onPlace = () => {}, onDrag = () => {} } = {}) {
   // A pinch (two fingers) or a wheel is the person's, however soon after one
   // of the app's own fits (a zoom within 1.5 s of one counts as the app's:
-  // the owner, a pinch just after tapping a step snapped back).
+  // feedback, a pinch just after tapping a step snapped back).
   el.addEventListener('touchstart', ev => ev.touches.length > 1 && onDrag(), { passive: true });
   el.addEventListener('wheel', () => onDrag(), { passive: true });
   if (provider === 'google' && key) {
@@ -141,8 +141,8 @@ export async function createMap(el, { provider = 'nlsc', key = '', center, zoom 
 
 // Room between a fit's paddings: none while a page comes back from the
 // background (its size not known yet, or the cards over the map taller than
-// it), and a fit then zooms out to the whole island (the owner, navigating,
-// 2026-10-13); it's left for the next one.
+// it), and a fit then zooms out to the whole island (seen while navigating); it's left for
+// the next one.
 // The pin nearest a tap that missed it by a finger's width (a pin's own tap is lost when its
 // icon is redrawn under the finger, or the finger lands beside it): the tap's page point, the
 // marker layers' items → the item or null.
@@ -414,7 +414,7 @@ function leafletMap(el, { center, zoom, onPick, onTap, onIdle, onDrag }) {
   map.on('click', ev => onTap({ lat: ev.latlng.lat, lon: ev.latlng.lng }, pinAt(ev.originalEvent, [...layers.values()].map(l => l.els))));
   map.on('moveend', () => onIdle());
   map.on('dragstart', () => onDrag());
-  // Names that would run into each other (北新竹 under 千甲's icon) aren't
+  // Names that would run into each other (北月港 under 白鷺's icon) aren't
   // shown: the higher marker's name stays, a lower one's hides, its icon kept.
   let tidyRaf = 0;
   const tidy = () => {

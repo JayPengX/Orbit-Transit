@@ -38,16 +38,16 @@ test('lines crossing mid-line: a ride on one stays on it; a ring at a station is
   assert.equal(railGroups(ring, 'tra').all.length, 0);
 });
 
-test('a line drawn there and back as one piece (TDX\'s 六家線): its tracks, the ride along them, not straight', () => {
-  // 六家線 as the weekly pack has it: 竹中 → 六家 on one track and back on the other, closing on itself.
-  const lj = [[24.78189, 121.02959], [24.78156, 121.0327], [24.78198, 121.0336], [24.78276, 121.03415], [24.79582, 121.03641], [24.79947, 121.03767], [24.80583, 121.0393], [24.80763, 121.03936], [24.80605, 121.03939], [24.79947, 121.03771], [24.79581, 121.03645], [24.78275, 121.03419], [24.78196, 121.03362], [24.78152, 121.0327], [24.78185, 121.02958]];
+test('a line drawn there and back as one piece (as TDX draws a short branch, here a made-up 楓林線): its tracks, the ride along them, not straight', () => {
+  // A made-up 楓林線 drawn the way the weekly pack draws a branch: 青嵐 → 楓林 on one track and back on the other, closing on itself.
+  const lj = [[23.51811, 120.87041], [23.51844, 120.8673], [23.51802, 120.8664], [23.51724, 120.86585], [23.50418, 120.86359], [23.50053, 120.86233], [23.49417, 120.8607], [23.49237, 120.86064], [23.49395, 120.86061], [23.50053, 120.86229], [23.50419, 120.86355], [23.51725, 120.86581], [23.51804, 120.86638], [23.51848, 120.8673], [23.51815, 120.87042]];
   const groups = railGroups({ lines: [{ sys: 'tra', op: 'TRA', id: 'LJ', line: encode(lj) }] }, 'tra');
   assert.equal(groups.all.length, 2);
-  // 竹中 to 六家: east out of 竹中 first, then north (3.0 km straight, 3.3 km on the track).
-  const w = railWayIn(groups, [24.7819, 121.0297], [24.8076, 121.0394]);
+  // 青嵐 to 楓林: west out of 青嵐 first, then south (3.0 km straight, 3.3 km on the track).
+  const w = railWayIn(groups, [23.5181, 120.8703], [23.4924, 120.8606]);
   assert.ok(w && w.length > 4, 'along the track');
   assert.ok(km(w) > 3.2 && km(w) < 3.5, `${km(w)} km`);
-  assert.ok(w.some(([, lon]) => lon > 121.033 && lon < 121.035), 'by the bend east of 竹中');
+  assert.ok(w.some(([, lon]) => lon > 120.8655 && lon < 120.867), 'by the bend west of 青嵐');
 });
 
 // Google's encoding, for the stand-in pack.

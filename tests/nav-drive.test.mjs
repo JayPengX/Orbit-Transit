@@ -14,13 +14,13 @@ test('navigation ends 90 minutes past the planned arrival with the app kept open
 });
 
 test("walking to the stop along the bus's own road isn't being on the bus: one fix on its way is no ride, two going its way are", () => {
-  const S1 = { name: '站1', lat: 24.8, lon: 120.97 };
+  const S1 = { name: '站1', lat: 23.5, lon: 120.93 };
   const st = Array.from({ length: 7 }, (_, k) => ({ name: '站' + k, ...off(S1, 0, (k - 1) * 400) }));
   const home = { name: '', ...off(S1, 0, 700) };
   const t0 = T(8);
   const legs = [
     { mode: 'walk', from: home, to: S1, dep: t0, arr: t0 + 9 * 60e3, dur: 540 },
-    { mode: 'bus', short: '5608', name: '5608', from: S1, to: st[6], dep: t0 + 10 * 60e3, arr: t0 + 18 * 60e3, dur: 480, path: st.slice(1).map(s => [s.lat, s.lon]) },
+    { mode: 'bus', short: '7302', name: '7302', from: S1, to: st[6], dep: t0 + 10 * 60e3, arr: t0 + 18 * 60e3, dur: 480, path: st.slice(1).map(s => [s.lat, s.lon]) },
     { mode: 'walk', from: st[6], to: { name: 'Dest', ...off(st[6], 200, 0) }, dep: t0 + 18 * 60e3, arr: t0 + 21 * 60e3, dur: 180 }
   ];
   const plan = { legs, dep: t0, arr: legs[2].arr, dest: legs[2].to };
@@ -58,7 +58,7 @@ test('off the bus only at your stop along its way: never where the place is pass
   assert.equal(ends.length, 0);
 
   // Out on one street, back on its pair 100 m north: the stop is on the way back.
-  const A = { lat: 24.8, lon: 120.97 };
+  const A = { lat: 23.5, lon: 120.93 };
   const road = [A, off(A, 0, 1000), off(A, 100, 1000), off(A, 100, 400)];
   const stops = [A, off(A, 0, 500), off(A, 0, 1000), off(A, 100, 900), off(A, 100, 400)].map((p, k) => ({ name: 'Q' + k, ...p }));
   const t0 = T(8);
@@ -92,14 +92,14 @@ test('stayed on past your stop: only at a ride’s speed (walking on along its r
   assert.equal(acts.filter(a => a[0] === 'stayed').length, 0, 'walking');
 
   // Really on it: past 站4 and on, the replan not in yet.
-  const S1 = { lat: 24.8, lon: 120.97 };
+  const S1 = { lat: 23.5, lon: 120.93 };
   const xs = [0, 400, 800, 1200, 1600, 2400, 3200];
   const stops = xs.map((x, k) => ({ name: '站' + k, ...off(S1, 0, x) }));
   const D = { name: 'Dest', ...off(stops[4], 15, 450) };
   const t0 = T(8);
   const legs = [
     { mode: 'walk', from: off(S1, 100, 0), to: stops[0], dep: t0, arr: t0 + 2 * 60e3, dur: 120 },
-    { mode: 'bus', short: '5608', name: '5608', from: stops[0], to: stops[4], dep: t0 + 5 * 60e3, arr: t0 + 11 * 60e3, dur: 360, path: stops.slice(0, 5).map(p => [p.lat, p.lon]) },
+    { mode: 'bus', short: '7302', name: '7302', from: stops[0], to: stops[4], dep: t0 + 5 * 60e3, arr: t0 + 11 * 60e3, dur: 360, path: stops.slice(0, 5).map(p => [p.lat, p.lon]) },
     { mode: 'walk', from: stops[4], to: D, dep: t0 + 11 * 60e3, arr: t0 + 16 * 60e3, dur: 300 }
   ];
   clock.set(t0 + 5 * 60e3);
@@ -113,7 +113,7 @@ test('stayed on past your stop: only at a ride’s speed (walking on along its r
 });
 
 test("a rough fix (a cell tower's) never moves the trip on, nor starts the YouBike timer", () => {
-  const O = { name: '', lat: 24.8, lon: 120.97 };
+  const O = { name: '', lat: 23.5, lon: 120.93 };
   const dock = { name: 'Dock', ...off(O, 300, 0) };
   const way = [dock, off(dock, 0, 100), off(dock, -1000, 100)];
   const end = { name: 'End', ...way[2] };
@@ -185,7 +185,7 @@ test('tripAt says how far along a ride you are', () => {
 });
 
 test('the YouBike step looked at while walking to its station: only shown (its ride not redrawn from you, not begun); at the station, on to it', () => {
-  const O = { name: '', lat: 24.8, lon: 120.97 };
+  const O = { name: '', lat: 23.5, lon: 120.93 };
   const dock = { name: '示範公園', ...off(O, -150, 150) };
   const end = { name: 'End', ...off(dock, -1500, 1500) };
   const D = { name: 'Dest', ...off(end, 0, 60) };
@@ -213,7 +213,7 @@ test('the YouBike step looked at while walking to its station: only shown (its r
 });
 
 test('opened again after Google or Apple 地圖 with a step ahead looked at: back on the step you were at, its ride as planned', () => {
-  const O = { name: '', lat: 24.8, lon: 120.97 };
+  const O = { name: '', lat: 23.5, lon: 120.93 };
   const dock = { name: '示範公園', ...off(O, -150, 150) };
   const end = { name: 'End', ...off(dock, -1500, 1500) };
   const D = { name: 'Dest', ...off(end, 0, 60) };
@@ -238,7 +238,7 @@ test('opened again after Google or Apple 地圖 with a step ahead looked at: bac
 // stop you're coming to never goes back, and more than one stop on needs a
 // second fix; where along it you are, only near that stop.
 test('a bus out one street and back on its pair: rough fixes toward the other street never end the ride early nor take it back', () => {
-  const A = { lat: 24.8, lon: 120.97 };
+  const A = { lat: 23.5, lon: 120.93 };
   const road = [A, off(A, 0, 1000), off(A, 100, 1000), off(A, 100, 0)];
   const stops = [A, off(A, 0, 300), off(A, 0, 600), off(A, 0, 900), off(A, 100, 900), off(A, 100, 600), off(A, 100, 300), off(A, 100, 0)].map((p, k) => ({ name: 'Q' + k, uid: 'q' + k, ...p }));
   const j = 6;

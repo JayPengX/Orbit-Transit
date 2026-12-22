@@ -54,7 +54,7 @@ test('opened again on the next bus after missing one: not jumped ahead to the tr
 test('opened again on the wrong bus: noticed', () => ok('train', 'wrong', 'background', 1, { reopenAt: 600_000 }));
 
 test('steadyFixes: a jump between two near fixes is dropped, the newest kept', () => {
-  const a = { lat: 24.8, lon: 120.97, acc: 15, t: 0 };
+  const a = { lat: 23.5, lon: 120.93, acc: 15, t: 0 };
   const f = [a, { ...off(a, 0, 5), t: 3000 }, { ...off(a, 250, 0), acc: 20, t: 6000 }, { ...off(a, 0, 12), t: 9000 }, { ...off(a, 0, 16), t: 12_000 }];
   const s = steadyFixes(f);
   assert.equal(s.length, 4);
@@ -63,7 +63,7 @@ test('steadyFixes: a jump between two near fixes is dropped, the newest kept', (
 });
 
 test('motion: walking with a jump at the end is no ride pace', () => {
-  const a = { lat: 24.8, lon: 120.97 };
+  const a = { lat: 23.5, lon: 120.93 };
   const f = [];
   for (let k = 0; k <= 40; k++) f.push({ ...off(a, 0, k * 4), acc: 20, t: k * 3000 });
   f.push({ ...off(a, 300, 160), acc: 25, t: 123_000 });
@@ -77,7 +77,7 @@ test('motion: walking with a jump at the end is no ride pace', () => {
 });
 
 test('arrival: never on one fix; a second 4 s on, or the same one a minute on', () => {
-  const p = { lat: 24.8, lon: 120.97, acc: 10 };
+  const p = { lat: 23.5, lon: 120.93, acc: 10 };
   let a = arrival(null, p, 30, null, 0);
   assert.equal(a.done, false, 'one fix');
   assert.equal(arrival(a.near, p, 30, null, 10_000).done, false, 'the same fix again');

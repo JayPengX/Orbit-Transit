@@ -10,23 +10,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const answer = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
-const h = { lat: 24.8016, lon: 120.9716 };
+const h = { lat: 23.4984, lon: 120.9284 };
 const station = (uid, name, dLat, stops) => ({ StationUID: uid, StationID: uid.slice(3), StationName: { Zh_tw: name }, StationPosition: { PositionLat: h.lat + dLat, PositionLon: h.lon }, Stops: stops.map(([s, r, n]) => ({ StopUID: s, RouteUID: r, RouteName: { Zh_tw: n } })), LocationCityCode: 'HSZ' });
-// 新竹車站 on two signs (44 m and 89 m), 中正路口 200 m, 無車站 278 m (no bus said there), 遠站 667 m (past 350 m).
+// 月港車站 on two signs (44 m and 89 m), 紫雲路口 200 m, 無車站 278 m (no bus said there), 遠站 667 m (past 350 m).
 const STATIONS = [
-  station('HSZ9001', '新竹車站', 0.0004, [['HSZ101', 'HSZ0010', '10'], ['THB201', 'THB5608', '5608']]),
-  station('HSZ9002', '新竹車站', -0.0008, [['HSZ102', 'HSZ0010', '10']]),
-  station('HSZ9003', '中正路口', 0.0018, [['HSZ301', 'HSZ0020', '20']]),
-  station('HSZ9004', '無車站', 0.0025, [['HSZ401', 'HSZ0030', '30']]),
-  station('HSZ9005', '遠站', 0.006, [['HSZ501', 'HSZ0040', '40']])
+  station('HSZ6330', '月港車站', 0.0004, [['HSZ030', 'HSZ3303', '10'], ['THB730', 'THB8539', '7302']]),
+  station('HSZ6337', '月港車站', -0.0008, [['HSZ037', 'HSZ3303', '10']]),
+  station('HSZ6334', '紫雲路口', 0.0018, [['HSZ430', 'HSZ3373', '20']]),
+  station('HSZ6331', '無車站', 0.0025, [['HSZ130', 'HSZ3343', '30']]),
+  station('HSZ6338', '遠站', 0.006, [['HSZ830', 'HSZ3313', '40']])
 ];
 const row = (stop, route, name, dir, extra) => ({ StopUID: stop, RouteUID: route, RouteName: { Zh_tw: name }, Direction: dir, StopStatus: 0, ...extra });
 const ETA = {
-  HSZ101: [row('HSZ101', 'HSZ0010', '10', 0, { EstimateTime: 300 })],
+  HSZ030: [row('HSZ030', 'HSZ3303', '10', 0, { EstimateTime: 300 })],
   // (The same route and way at the other sign, sooner: that one is the stop's.)
-  HSZ102: [row('HSZ102', 'HSZ0010', '10', 0, { EstimateTime: 120 })],
-  THB201: [row('THB201', 'THB5608', '5608', 1, { EstimateTime: 600 })],
-  HSZ301: [row('HSZ301', 'HSZ0020', '20', 0, { EstimateTime: 60 })]
+  HSZ037: [row('HSZ037', 'HSZ3303', '10', 0, { EstimateTime: 120 })],
+  THB730: [row('THB730', 'THB8539', '7302', 1, { EstimateTime: 600 })],
+  HSZ430: [row('HSZ430', 'HSZ3373', '20', 0, { EstimateTime: 60 })]
 };
 
 test('stops near you: the nearest by name, one ask a city for their buses, never TDX’s advanced search of buses', async () => {
@@ -47,17 +47,17 @@ test('stops near you: the nearest by name, one ask a city for their buses, never
     assert.deepEqual(
       got.map(s => [s.name, Math.round(s.dist), s.rows.map(r => `${r.route}:${r.v.sec}`)]),
       [
-        ['新竹車站', 44, ['10:120', '5608:600']],
-        ['中正路口', 200, ['20:60']]
+        ['月港車站', 44, ['10:120', '7302:600']],
+        ['紫雲路口', 200, ['20:60']]
       ]
     );
     assert.equal(got[0].rows[1].city, 'InterCity');
-    assert.equal(got[0].rows[0].stopUID, 'HSZ102');
+    assert.equal(got[0].rows[0].stopUID, 'HSZ037');
     // No advanced ask of the buses around a point; the stations' (kept a day) and one ask a city.
     assert.equal(asked.filter(x => /EstimatedTimeOfArrival\/NearBy/.test(x)).length, 0);
     const eta = asked.filter(x => x.startsWith('/transit/eta')).sort();
     // (The nearest names and one more, for a stop with no bus said: 無車站's asked, 遠站's never.)
-    assert.deepEqual(eta, ['/transit/eta?city=Hsinchu&stops=HSZ101,HSZ102,HSZ301,HSZ401', '/transit/eta?city=InterCity&stops=THB201']);
+    assert.deepEqual(eta, ['/transit/eta?city=Hsinchu&stops=HSZ030,HSZ037,HSZ130,HSZ430', '/transit/eta?city=InterCity&stops=THB730']);
   } finally {
     globalThis.fetch = was;
     api.useSession(null);
@@ -74,11 +74,11 @@ test("a trip's walks from its end's spot on the map's grid: asked once a spot, f
   const { spotOf } = await import('../public/lib/planner.mjs');
   const { walkLeg } = await import('../public/lib/plan.mjs');
   // Two fixes 15 m apart, one spot; the spot within ~28 m of each.
-  const a = { lat: 24.80275, lon: 120.97035 };
-  const b = { lat: 24.80285, lon: 120.97045 };
+  const a = { lat: 23.49725, lon: 120.92965 };
+  const b = { lat: 23.49715, lon: 120.92955 };
   assert.deepEqual(spotOf(a), spotOf(b));
-  assert.deepEqual(spotOf(a), { lat: 24.8028, lon: 120.9704 });
-  const station = { name: '新竹火車站(前站一)', lat: 24.80189, lon: 120.97099 };
+  assert.deepEqual(spotOf(a), { lat: 23.4972, lon: 120.9296 });
+  const station = { name: '月港火車站(前站一)', lat: 23.49811, lon: 120.92901 };
   const was = globalThis.fetch;
   const asked = [];
   globalThis.fetch = async url => {
@@ -93,7 +93,7 @@ test("a trip's walks from its end's spot on the map's grid: asked once a spot, f
   try {
     await api.walksTo(spotOf(a), [station]);
     await api.walksTo(spotOf(b), [station]);
-    assert.deepEqual(asked, ['24.80280,120.97040'], 'one ask for the spot, none for the second fix');
+    assert.deepEqual(asked, ['23.49720,120.92960'], 'one ask for the spot, none for the second fix');
     assert.equal(walkLeg({ ...a, name: '' }, station, 0).dist, 240);
     assert.equal(walkLeg(station, { ...b, name: '' }, 0).dist, 240);
   } finally {

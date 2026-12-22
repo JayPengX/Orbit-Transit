@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { clock, off, T, start, busTrip, show } from './navsim.mjs';
 const A = await import('../public/lib/aboard.mjs');
 
-const P = { lat: 24.8, lon: 120.97 };
+const P = { lat: 23.5, lon: 120.93 };
 // Fixes every 10 s going `ms` metres a second north (east when `east`).
 const fixes = (from, n, ms, t0, { east = false, acc = 20 } = {}) => Array.from({ length: n }, (_, k) => ({ ...off(from, east ? 0 : k * 10 * ms, east ? k * 10 * ms : 0), acc, t: t0 + k * 10_000 }));
 

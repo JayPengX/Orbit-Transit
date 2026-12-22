@@ -32,7 +32,7 @@ test('公車站牌: two short lines a stop, a quiet ✕, the group a label, 新�
     const seen = await page.evaluate(async () => {
       const { useBusCtx, manageSheet } = await import('/app/lib/bus-ui.mjs');
       const stop = (route, name, headsign, off, back) => ({ route, stop: name, headsign, ...(off ? { off: { stop: off } } : {}), back });
-      const groups = [{ id: 'g1', name: '常用', items: [stop('快捷8號支', '示範高中', '竹北火車站', '示範路', true), stop('快捷8號', '台鐵竹中站', '竹北火車站')] }];
+      const groups = [{ id: 'g1', name: '常用', items: [stop('晨光7號支', '示範高中', '星河火車站', '示範路', true), stop('晨光7號', '台鐵青嵐站', '星河火車站')] }];
       useBusCtx({ data: { groups }, save() {}, refreshTabs() {}, removed() {}, status() {} });
       manageSheet();
       await new Promise(r => setTimeout(r, 600));
@@ -47,7 +47,7 @@ test('公車站牌: two short lines a stop, a quiet ✕, the group a label, 新�
         tall: Math.round(d.getBoundingClientRect().height)
       };
     });
-    assert.deepEqual(seen.rows, [['快捷8號支', '示範高中 → 示範路'], ['快捷8號', '台鐵竹中站 · 往竹北火車站']]);
+    assert.deepEqual(seen.rows, [['晨光7號支', '示範高中 → 示範路'], ['晨光7號', '台鐵青嵐站 · 往星河火車站']]);
     assert.equal(seen.bins, 0, 'no bin on each row');
     assert.ok(!seen.text.includes('回程自動對調'), 'no 回程自動對調');
     assert.equal(seen.nameField, 'rgba(0, 0, 0, 0)', 'the group’s name a label, not a filled box');

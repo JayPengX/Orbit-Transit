@@ -26,12 +26,12 @@ test('高鐵訂票: only a 高鐵 ride with its number still to come; its app’
   const dep = Date.now() + 3_600_000;
   assert.equal(canBook({ mode: 'hsr', dep, train: { no: '123' } }), true);
   // (臺鐵's approved 11-26: its rides too, said as 台鐵訂票, the railway in its data.)
-  assert.equal(canBook({ mode: 'tra', dep, train: { no: '1831' } }), true);
-  assert.match(bookHtml({ mode: 'tra', from: { name: '竹東' }, to: { name: '新竹' }, dep, train: { no: '1831' } }), /台鐵訂票/);
-  assert.match(bookHtml({ mode: 'tra', from: { name: '竹東' }, to: { name: '新竹' }, dep, train: { no: '1831' } }), /&#34;sys&#34;:&#34;tra&#34;/);
+  assert.equal(canBook({ mode: 'tra', dep, train: { no: '9931' } }), true);
+  assert.match(bookHtml({ mode: 'tra', from: { name: '雲谷' }, to: { name: '月港' }, dep, train: { no: '9931' } }), /台鐵訂票/);
+  assert.match(bookHtml({ mode: 'tra', from: { name: '雲谷' }, to: { name: '月港' }, dep, train: { no: '9931' } }), /&#34;sys&#34;:&#34;tra&#34;/);
   assert.equal(canBook({ mode: 'hsr', dep }), false, 'no number: nothing to fill in');
   assert.equal(canBook({ mode: 'hsr', dep: Date.now() - 600_000, train: { no: '123' } }), false, 'gone');
-  assert.match(bookHtml({ from: { name: '新竹"' }, to: { name: '台北' }, dep, train: { no: '123' } }), /data-book="\{&#34;sys&#34;:&#34;hsr&#34;,&#34;from&#34;/, 'its data escaped');
+  assert.match(bookHtml({ from: { name: '月港"' }, to: { name: '台北' }, dep, train: { no: '123' } }), /data-book="\{&#34;sys&#34;:&#34;hsr&#34;,&#34;from&#34;/, 'its data escaped');
   const was = globalThis.fetch;
   const asked = [];
   globalThis.fetch = async url => {
@@ -42,11 +42,11 @@ test('高鐵訂票: only a 高鐵 ride with its number still to come; its app’
   };
   api.useSession({ ensureToken: async () => 'tok' });
   try {
-    const trip = { from: '新竹', to: '台北', date: '2026-11-10', time: '13:10', no: '123' };
+    const trip = { from: '月港', to: '台北', date: '2026-11-10', time: '13:10', no: '123' };
     assert.deepEqual(await bookWays(trip), { app: 'https://ets.thsrc.com.tw/queryTrain?s=1', web: 'https://irs.thsrc.com.tw/IMINT/?queryData=t' });
     const app = asked.find(a => a.app === '1');
     const web = asked.find(a => !a.app);
-    assert.deepEqual([app.sys, app.from, app.to, app.date, app.time, app.no], ['hsr', '新竹', '台北', '2026-11-10', '13:10', '123']);
+    assert.deepEqual([app.sys, app.from, app.to, app.date, app.time, app.no], ['hsr', '月港', '台北', '2026-11-10', '13:10', '123']);
     assert.ok(web, 'the website’s too');
     // (The app's refused: the website's alone; neither: nothing to open.)
     globalThis.fetch = async url => (new URL(url).searchParams.get('app') === '1' ? new Response(JSON.stringify({ code: 'TDX_FAILED' }), { status: 502 }) : answer({ url: 'https://irs.thsrc.com.tw/IMINT/?queryData=t' }));
@@ -69,7 +69,7 @@ test('台鐵 rides get the booking: by the timetable, by the name, and on 查時
   assert.match(bookHtml({ mode: 'tra', dep, short: '區間 1231' }), /&#34;no&#34;:&#34;1231&#34;/);
   // 查時刻's train (12-14: its button was still kept to 高鐵's trains alone).
   const { trainBookHtml } = await import('../public/lib/book.mjs');
-  const ride = { from: '新竹', to: '臺北', dep };
+  const ride = { from: '月港', to: '臺北', dep };
   assert.match(trainBookHtml({ sys: 'tra', no: '134' }, ride, 'ot-pin-train'), /&#34;sys&#34;:&#34;tra&#34;.*&#34;no&#34;:&#34;134&#34;/);
   assert.match(trainBookHtml({ sys: 'hsr', no: '670' }, ride, 'ot-pin-train'), /&#34;sys&#34;:&#34;hsr&#34;/);
   assert.equal(trainBookHtml({ sys: 'tra', no: '134' }, { ...ride, dep: Date.now() - 600_000 }), '', 'gone');
@@ -82,7 +82,7 @@ test('訂票 only where TDX lets Orbit’s key book: closed hides the buttons, o
   const { canBook, bookHtml, checkBooking, bookOpen } = await import('../public/lib/book.mjs');
   const dep = Date.now() + 3_600_000;
   const hsr = { mode: 'hsr', dep, train: { no: '123' } };
-  const tra = { mode: 'tra', dep, train: { no: '1831' } };
+  const tra = { mode: 'tra', dep, train: { no: '9931' } };
   assert.match(bookHtml(tra), /data-book-sys="tra"/, 'each pill says its railway (hidden at once by transit.css)');
   const was = globalThis.fetch;
   const root = { dataset: {} };

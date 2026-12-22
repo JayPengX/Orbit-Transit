@@ -1,7 +1,7 @@
 // Trips replayed fix by fix through today's navigation (navreplay.mjs), each
 // checked against what it should have done (`expect`): the steps it moved on
 // to by GPS alone, the trouble cards it showed, there or not. Made by
-// scripts/trip-fixture.mjs from 快捷8號's real route; a real trip from
+// scripts/trip-fixture.mjs from 晨光7號's real route; a real trip from
 // 除錯紀錄 (navtrip) is replayed the same way with scripts/replay-nav.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
-// Navigation started half way through a trip (the owner: on the
-// train at 17:18, a plan timed for tomorrow said "16:12 開・1374 分後"): it
+// Navigation started half way through a trip (feedback: on the
+// train, a plan timed for tomorrow said "16:12 開・1374 分後"): it
 // finds where you are, puts the plan on today's clock, and goes on as a trip
 // started at its start would.
 import test from 'node:test';
@@ -55,7 +55,7 @@ test('at the stop after the bus has gone: on that step today (the next one taken
 
 // A walk to a YouBike, a ride east, a walk to the bus, the bus.
 function bikeTrip() {
-  const O = { name: 'Home', lat: 24.8, lon: 120.97 };
+  const O = { name: 'Home', lat: 23.5, lon: 120.93 };
   const B1 = { name: 'YouBike A', ...off(O, 0, 100) };
   const B2 = { name: 'YouBike B', ...off(B1, 0, 2000) };
   const S1 = { name: '站1', ...off(B2, 0, 100) };
@@ -65,7 +65,7 @@ function bikeTrip() {
     { mode: 'walk', from: O, to: B1, dep: t0, arr: t0 + 90e3, dur: 90 },
     { mode: 'bike', from: B1, to: B2, dep: t0 + 90e3, arr: t0 + 10 * 60e3, dur: 510 },
     { mode: 'walk', from: B2, to: S1, dep: t0 + 10 * 60e3, arr: t0 + 12 * 60e3, dur: 120 },
-    { mode: 'bus', name: '5608', short: '5608', from: S1, to: S2, dep: t0 + 14 * 60e3, arr: t0 + 24 * 60e3, dur: 600, path: [[S1.lat, S1.lon], [S2.lat, S2.lon]] }
+    { mode: 'bus', name: '7302', short: '7302', from: S1, to: S2, dep: t0 + 14 * 60e3, arr: t0 + 24 * 60e3, dur: 600, path: [[S1.lat, S1.lon], [S2.lat, S2.lon]] }
   ];
   return { plan: { legs, dep: t0, arr: legs[3].arr, dest: { name: '站2', lat: S2.lat, lon: S2.lon } }, B1 };
 }
@@ -107,62 +107,62 @@ test('looking at a step ahead, left alone: back on the step you are at after 20 
   assert.equal(s.i, 0);
 });
 
-// A branch line east: 竹東 (A), 榮華 (B), 上員 (C), 竹中 (D), 2 km apart.
+// A branch line east: 雲谷 (A), 晴川 (B), 石泉 (C), 青嵐 (D), 2 km apart.
 const line = (() => {
-  const A = { lat: 24.74, lon: 121.09 };
+  const A = { lat: 23.56, lon: 120.81 };
   return ['A', 'B', 'C', 'D'].map((k, n) => ({ key: `tra:${k}`, sys: 'tra', name: k, ...off(A, 0, -n * 2000) }));
 })();
 const run = (no, t0) => ({ sys: 'tra', no, type: '區間', stops: line.map((s, n) => ({ st: s.key, arr: t0 + n * 4 * 60e3, dep: t0 + n * 4 * 60e3 + 30e3 })) });
 
 test('trainNow: the train you are on is today’s run nearest you on the line (its live delay counted), not the one planned', () => {
   const t0 = T(17, 10);
-  const trips = [run('1825', T(16, 12)), run('1829', t0), run('1833', T(17, 40))];
-  const leg = { mode: 'tra', from: line[0], to: line[3], dep: T(16, 12), train: { no: '1825' } };
-  // 17:16, between 榮華 and 上員 by 1829's timetable.
+  const trips = [run('9925', T(16, 12)), run('9929', t0), run('9933', T(17, 40))];
+  const leg = { mode: 'tra', from: line[0], to: line[3], dep: T(16, 12), train: { no: '9925' } };
+  // 17:16, between 晴川 and 石泉 by 9929's timetable.
   const here = off(line[1], 0, -900);
   const t = trainNow(trips, line, leg, here, new Map(), T(17, 16));
-  assert.equal(t?.train.no, '1829');
-  // 1829 running 6 minutes late: at 17:16 it's just reaching 榮華 — still the nearest.
-  const late = trainNow(trips, line, leg, off(line[1], 0, -100), new Map([['1829', { delay: 6 }]]), T(17, 16));
-  assert.equal(late?.train.no, '1829');
+  assert.equal(t?.train.no, '9929');
+  // 9929 running 6 minutes late: at 17:16 it's just reaching 晴川 — still the nearest.
+  const late = trainNow(trips, line, leg, off(line[1], 0, -100), new Map([['9929', { delay: 6 }]]), T(17, 16));
+  assert.equal(late?.train.no, '9929');
   assert.equal(late.delay, 6);
   // Nowhere near any train running: none.
   assert.equal(trainNow(trips, line, leg, off(line[1], 5000, 0), new Map(), T(17, 16)), null);
 });
 
-// The owner's own case (2026-10-22, 17:18): a trip planned for 16:00
-// (walk, YouBike to 竹東, 區間 1825 16:12 to 竹中, 區間 1754 16:43 on to
-// 新竹, walk, YouBike, walk), timed for tomorrow, started on board a later
-// train between 榮華 and 上員.
-test('started on a moving train (內灣線 near 榮華 at 17:18, the plan timed for tomorrow): on today’s 1831 it’s on, the change at 竹中 moved to the next train, there today', async () => {
+// A case: a trip planned for 16:00
+// (walk, YouBike to 雲谷, 區間 9925 16:12 to 青嵐, 區間 9954 16:43 on to
+// 月港, walk, YouBike, walk), timed for tomorrow, started on board a later
+// train between 晴川 and 石泉.
+test('started on a moving train (霧溪線 near 晴川 at 17:18, the plan timed for tomorrow): on today’s 9931 it’s on, the change at 青嵐 moved to the next train, there today', async () => {
   const { useRail } = await import('../public/lib/nav.mjs');
-  const A = { lat: 24.7382, lon: 121.0947 };
-  const sts = ['竹東', '榮華', '上員', '竹中', '新竹'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 1400, -n * 1400) }));
+  const A = { lat: 23.5618, lon: 120.8053 };
+  const sts = ['雲谷', '晴川', '石泉', '青嵐', '月港'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 1400, -n * 1400) }));
   const S = n => ({ name: sts[n].name, lat: sts[n].lat, lon: sts[n].lon });
   // A train calling at stations a..b, 4 minutes apart, leaving the first at t0.
   const run = (no, a, b, t0) => ({ sys: 'tra', no, type: '區間', stops: sts.slice(a, b + 1).map((s, n) => ({ st: s.key, arr: t0 + n * 4 * 60e3 - 30e3, dep: t0 + n * 4 * 60e3 })) });
   const at = (h, m) => T(h, m) + 3 * DAY;
-  const trips = [run('1825', 0, 3, at(16, 12)), run('1831', 0, 3, at(17, 12)), run('1754', 3, 4, at(16, 43)), run('1760', 3, 4, at(17, 43))];
-  useRail({ dayTrips: async () => trips, railStations: async () => sts, traLive: async () => new Map([['1831', { delay: 1, st: 'tra:1', status: 2 }]]) });
+  const trips = [run('9925', 0, 3, at(16, 12)), run('9931', 0, 3, at(17, 12)), run('9954', 3, 4, at(16, 43)), run('1760', 3, 4, at(17, 43))];
+  useRail({ dayTrips: async () => trips, railStations: async () => sts, traLive: async () => new Map([['9931', { delay: 1, st: 'tra:1', status: 2 }]]) });
   const home = { name: 'Home', ...off(A, -800, 300) };
   const bk = { name: 'YouBike 示範高中', ...off(A, -700, 250) };
-  const dest = { name: '巨城', ...off(sts[4], 900, 600) };
-  const bk2 = { name: 'YouBike 新竹站', ...off(sts[4], 50, 30) };
-  const bk3 = { name: 'YouBike 巨城', ...off(dest, -150, 0) };
+  const dest = { name: '星城', ...off(sts[4], 900, 600) };
+  const bk2 = { name: 'YouBike 月港站', ...off(sts[4], 50, 30) };
+  const bk3 = { name: 'YouBike 星城', ...off(dest, -150, 0) };
   const t = (h, m) => at(h, m) + DAY; // tomorrow
   const path = (a, b) => sts.slice(a, b + 1).map(s => [s.lat, s.lon]);
   const legs = [
     { mode: 'walk', from: home, to: bk, dep: t(15, 57), arr: t(15, 58), dur: 60 },
-    { mode: 'bike', from: bk, to: { name: 'YouBike 竹東站', ...off(A, -40, 0) }, dep: t(15, 58), arr: t(16, 4), dur: 360 },
-    { mode: 'walk', from: { name: 'YouBike 竹東站', ...off(A, -40, 0) }, to: S(0), dep: t(16, 4), arr: t(16, 5), dur: 60 },
-    { mode: 'tra', name: '區間', short: '區間 1825', train: { no: '1825', type: '區間' }, from: S(0), to: S(3), dep: t(16, 12), arr: t(16, 24) - 30e3, dur: 690, path: path(0, 3) },
-    { mode: 'tra', name: '區間', short: '區間 1754', train: { no: '1754', type: '區間' }, from: S(3), to: S(4), dep: t(16, 43), arr: t(16, 47) - 30e3, dur: 210, path: path(3, 4) },
+    { mode: 'bike', from: bk, to: { name: 'YouBike 雲谷站', ...off(A, -40, 0) }, dep: t(15, 58), arr: t(16, 4), dur: 360 },
+    { mode: 'walk', from: { name: 'YouBike 雲谷站', ...off(A, -40, 0) }, to: S(0), dep: t(16, 4), arr: t(16, 5), dur: 60 },
+    { mode: 'tra', name: '區間', short: '區間 9925', train: { no: '9925', type: '區間' }, from: S(0), to: S(3), dep: t(16, 12), arr: t(16, 24) - 30e3, dur: 690, path: path(0, 3) },
+    { mode: 'tra', name: '區間', short: '區間 9954', train: { no: '9954', type: '區間' }, from: S(3), to: S(4), dep: t(16, 43), arr: t(16, 47) - 30e3, dur: 210, path: path(3, 4) },
     { mode: 'walk', from: S(4), to: bk2, dep: t(16, 47), arr: t(16, 48), dur: 60 },
     { mode: 'bike', from: bk2, to: bk3, dep: t(16, 48), arr: t(17, 3), dur: 900 },
     { mode: 'walk', from: bk3, to: dest, dep: t(17, 3), arr: t(17, 7), dur: 240 }
   ];
   const plan = { legs, dep: legs[0].dep, arr: legs.at(-1).arr, tags: [], dest };
-  // 17:18: 1831 (a minute late) left 榮華 at 17:17, a third of the way on to 上員.
+  // 17:18: 9931 (a minute late) left 晴川 at 17:17, a third of the way on to 石泉.
   const now = at(17, 18);
   clock.set(now);
   const here = { lat: sts[1].lat + (sts[2].lat - sts[1].lat) / 3, lon: sts[1].lon + (sts[2].lon - sts[1].lon) / 3, at: now };
@@ -170,15 +170,15 @@ test('started on a moving train (內灣線 near 榮華 at 17:18, the plan timed 
   await settle();
   assert.deepEqual(show(s), { i: 3, phase: 'on', reached: 3 }, 'on the train, the walk and the bike to it done');
   const p = s.plan;
-  assert.equal(String(p.legs[3].train.no), '1831', 'the train you’re really on');
+  assert.equal(String(p.legs[3].train.no), '9931', 'the train you’re really on');
   assert.equal(p.legs[3].dep, at(17, 12));
-  assert.equal(String(p.legs[4].train.no), '1760', 'the change at 竹中: the next train you can catch');
+  assert.equal(String(p.legs[4].train.no), '1760', 'the change at 青嵐: the next train you can catch');
   assert.ok(p.legs.at(-1).arr > now && p.legs.at(-1).arr - now < 60 * 60_000, 'there within the hour, today, not 23 hours on');
   assert.equal(p.legs[0].dep < now, true, 'the steps behind you are today’s too');
   useRail({});
 });
 
-test('a block past the stop on a bus that has come (快捷8號 at 竹中, 2026-10-22): on board, not still 進站了・招手上車', () => {
+test('a block past the stop on a bus that has come (晨光7號 at 青嵐): on board, not still 進站了・招手上車', () => {
   const { plan, st } = busTrip();
   clock.set(plan.legs[1].dep - 30e3);
   const { st: s } = start(plan, { resume: { i: 1, phase: 'before', reached: 1 } });
@@ -216,31 +216,31 @@ test('on board the map is the rest of the ride by its stops (not the part behind
   assert.ok(near.some(p => p.lat === plan.legs[2].to.lat), 'and where you go from it');
 });
 
-// A case (2026-10-28): started at 竹東 at 16:13 with 16:12's 1825
-// gone by the timetable, so planned on 1831 at 17:12 and 1758 at 17:41 from
-// 竹中; 1825 was 3 minutes late and he got on it. On board it's 1825, and
-// the change at 竹中 the one it now makes (1754 at 16:43), there an hour sooner.
-test('on an earlier train than planned (1825 running late at 竹東): the change after it moved sooner, the arrival with it', async () => {
+// A case: started at 雲谷 at 16:13 with 16:12's 9925
+// gone by the timetable, so planned on 9931 at 17:12 and 9958 at 17:41 from
+// 青嵐; 9925 was 3 minutes late and the rider got on it. On board it's 9925, and
+// the change at 青嵐 the one it now makes (9954 at 16:43), there an hour sooner.
+test('on an earlier train than planned (9925 running late at 雲谷): the change after it moved sooner, the arrival with it', async () => {
   const { useRail } = await import('../public/lib/nav.mjs');
-  const A = { lat: 24.7382, lon: 121.0947 };
-  const sts = ['竹東', '榮華', '上員', '竹中', '新竹'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 1400, -n * 1400) }));
+  const A = { lat: 23.5618, lon: 120.8053 };
+  const sts = ['雲谷', '晴川', '石泉', '青嵐', '月港'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 1400, -n * 1400) }));
   const S = n => ({ name: sts[n].name, lat: sts[n].lat, lon: sts[n].lon });
   const run = (no, a, b, t0) => ({ sys: 'tra', no, type: '區間', stops: sts.slice(a, b + 1).map((s, n) => ({ st: s.key, arr: t0 + n * 4 * 60e3 - 30e3, dep: t0 + n * 4 * 60e3 })) });
-  const trips = [run('1825', 0, 3, T(16, 12)), run('1831', 0, 3, T(17, 12)), run('1754', 3, 4, T(16, 43)), run('1758', 3, 4, T(17, 41))];
-  useRail({ dayTrips: async () => trips, railStations: async () => sts, traLive: async () => new Map([['1825', { delay: 3, st: 'tra:0', status: 2 }]]) });
-  const dest = { name: '巨城', ...off(sts[4], 300, 0) };
+  const trips = [run('9925', 0, 3, T(16, 12)), run('9931', 0, 3, T(17, 12)), run('9954', 3, 4, T(16, 43)), run('9958', 3, 4, T(17, 41))];
+  useRail({ dayTrips: async () => trips, railStations: async () => sts, traLive: async () => new Map([['9925', { delay: 3, st: 'tra:0', status: 2 }]]) });
+  const dest = { name: '星城', ...off(sts[4], 300, 0) };
   const path = (a, b) => sts.slice(a, b + 1).map(s => [s.lat, s.lon]);
   const legs = [
     { mode: 'walk', from: { name: 'Home', ...off(A, -300, 0) }, to: S(0), dep: T(17, 5), arr: T(17, 9), dur: 240 },
-    { mode: 'tra', name: '區間', short: '區間 1831', train: { no: '1831', type: '區間' }, from: S(0), to: S(3), dep: T(17, 12), arr: T(17, 24) - 30e3, dur: 690, path: path(0, 3) },
-    { mode: 'tra', name: '區間', short: '區間 1758', train: { no: '1758', type: '區間' }, from: S(3), to: S(4), dep: T(17, 41), arr: T(17, 45) - 30e3, dur: 210, path: path(3, 4) },
+    { mode: 'tra', name: '區間', short: '區間 9931', train: { no: '9931', type: '區間' }, from: S(0), to: S(3), dep: T(17, 12), arr: T(17, 24) - 30e3, dur: 690, path: path(0, 3) },
+    { mode: 'tra', name: '區間', short: '區間 9958', train: { no: '9958', type: '區間' }, from: S(3), to: S(4), dep: T(17, 41), arr: T(17, 45) - 30e3, dur: 210, path: path(3, 4) },
     { mode: 'walk', from: S(4), to: dest, dep: T(17, 45), arr: T(17, 50), dur: 300 }
   ];
   const plan = { legs, dep: legs[0].dep, arr: legs.at(-1).arr, tags: [], dest };
   clock.set(T(16, 13));
   const { st: s } = start(plan, { here: { ...off(A, -60, 0), at: T(16, 13) } });
   await settle();
-  // 1825 leaves at 16:15, a fix every 20 s along the line towards 榮華.
+  // 9925 leaves at 16:15, a fix every 20 s along the line towards 晴川.
   for (let k = 0; k <= 8; k++) {
     clock.set(T(16, 15) + k * 20_000);
     const f = (k / 8) * 0.6;
@@ -249,25 +249,25 @@ test('on an earlier train than planned (1825 running late at 竹東): the change
   }
   assert.deepEqual(show(s), { i: 1, phase: 'on', reached: 1 });
   const p = s.plan;
-  assert.equal(String(p.legs[1].train.no), '1825', 'the train you’re really on');
-  assert.equal(String(p.legs[2].train.no), '1754', 'the change at 竹中: the sooner train it now makes');
+  assert.equal(String(p.legs[1].train.no), '9925', 'the train you’re really on');
+  assert.equal(String(p.legs[2].train.no), '9954', 'the change at 青嵐: the sooner train it now makes');
   assert.equal(p.legs[2].dep, T(16, 43));
   assert.equal(p.arr, T(16, 52), 'there at 16:52, not 17:50');
   useRail({});
 });
 
-// Then off at 竹中 at 16:30 with the trip still waiting for 1758 at 17:41
-// (the owner): 1754 at 16:43 is still to come, so that one.
+// Then off at 青嵐 at 16:30 with the trip still waiting for 9958 at 17:41
+// (feedback): 9954 at 16:43 is still to come, so that one.
 test('waiting at the station with a sooner train still to come: that one, the arrival moved with it', async () => {
   const { useRail } = await import('../public/lib/nav.mjs');
-  const A = { lat: 24.7382, lon: 121.0947 };
-  const sts = ['竹中', '新竹'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 3000, -n * 3000) }));
+  const A = { lat: 23.5618, lon: 120.8053 };
+  const sts = ['青嵐', '月港'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 3000, -n * 3000) }));
   const S = n => ({ name: sts[n].name, lat: sts[n].lat, lon: sts[n].lon });
   const run = (no, t0) => ({ sys: 'tra', no, type: '區間', stops: sts.map((s, n) => ({ st: s.key, arr: t0 + n * 6 * 60e3 - 30e3, dep: t0 + n * 6 * 60e3 })) });
-  useRail({ dayTrips: async () => [run('1754', T(16, 43)), run('1758', T(17, 41))], railStations: async () => sts, traLive: async () => new Map() });
-  const dest = { name: '巨城', ...off(sts[1], 300, 0) };
+  useRail({ dayTrips: async () => [run('9954', T(16, 43)), run('9958', T(17, 41))], railStations: async () => sts, traLive: async () => new Map() });
+  const dest = { name: '星城', ...off(sts[1], 300, 0) };
   const legs = [
-    { mode: 'tra', name: '區間', short: '區間 1758', train: { no: '1758', type: '區間' }, from: S(0), to: S(1), dep: T(17, 41), arr: T(17, 47) - 30e3, dur: 330, path: sts.map(s => [s.lat, s.lon]) },
+    { mode: 'tra', name: '區間', short: '區間 9958', train: { no: '9958', type: '區間' }, from: S(0), to: S(1), dep: T(17, 41), arr: T(17, 47) - 30e3, dur: 330, path: sts.map(s => [s.lat, s.lon]) },
     { mode: 'walk', from: S(1), to: dest, dep: T(17, 47), arr: T(17, 52), dur: 300 }
   ];
   const plan = { legs, dep: legs[0].dep, arr: legs.at(-1).arr, tags: [], dest };
@@ -276,23 +276,23 @@ test('waiting at the station with a sooner train still to come: that one, the ar
   await settle();
   pos(off(A, 25, 5));
   await settle();
-  assert.equal(String(s.plan.legs[0].train.no), '1754');
+  assert.equal(String(s.plan.legs[0].train.no), '9954');
   assert.equal(s.plan.arr, T(16, 54));
   useRail({});
 });
 
-// A case (2026-11-04): a later train picked on purpose over an
-// earlier one, and waiting at 竹東 the trip said 「區間 1833 次 18:12 開 比較早到，
+// A case: a later train picked on purpose over an
+// earlier one, and waiting at 雲谷 the trip said 「區間 9933 次 18:12 開 比較早到，
 // 改搭這班」. One picked (a later departure on the plans card, 其他班次, 指定車次)
 // is kept: never switched to the sooner one by itself.
 test('a later train picked on purpose: kept while waiting, never switched to the sooner one', async () => {
   const { useRail, pickedPlan } = await import('../public/lib/nav.mjs');
-  const A = { lat: 24.7382, lon: 121.0947 };
-  const sts = ['竹東', '竹中'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 3000, -n * 3000) }));
+  const A = { lat: 23.5618, lon: 120.8053 };
+  const sts = ['雲谷', '青嵐'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 3000, -n * 3000) }));
   const S = n => ({ name: sts[n].name, lat: sts[n].lat, lon: sts[n].lon });
   const run = (no, t0) => ({ sys: 'tra', no, type: '區間', stops: sts.map((s, n) => ({ st: s.key, arr: t0 + n * 6 * 60e3 - 30e3, dep: t0 + n * 6 * 60e3 })) });
-  useRail({ dayTrips: async () => [run('1833', T(18, 12)), run('1835', T(18, 34))], railStations: async () => sts, traLive: async () => new Map() });
-  const dest = { name: '竹中站前', ...off(sts[1], 300, 0) };
+  useRail({ dayTrips: async () => [run('9933', T(18, 12)), run('9935', T(18, 34))], railStations: async () => sts, traLive: async () => new Map() });
+  const dest = { name: '青嵐站前', ...off(sts[1], 300, 0) };
   const trip = (no, t0) => {
     const legs = [
       { mode: 'tra', name: '區間', short: `區間 ${no}`, train: { no, type: '區間' }, from: S(0), to: S(1), dep: t0, arr: t0 + 6 * 60e3 - 30e3, dur: 330, path: sts.map(s => [s.lat, s.lon]) },
@@ -300,8 +300,8 @@ test('a later train picked on purpose: kept while waiting, never switched to the
     ];
     return { legs, dep: legs[0].dep, arr: legs.at(-1).arr, tags: [], dest };
   };
-  const early = trip('1833', T(18, 12));
-  const later = trip('1835', T(18, 34));
+  const early = trip('9933', T(18, 12));
+  const later = trip('9935', T(18, 34));
   // Picked over the earlier one: marked; the earlier one itself (nothing sooner beside it): not.
   const plan = pickedPlan(later, [early, later]);
   assert.equal(plan.legs[0].picked, true);
@@ -314,26 +314,26 @@ test('a later train picked on purpose: kept while waiting, never switched to the
   clock.add(2 * 60_000);
   pos(off(A, 20, 5));
   await settle();
-  assert.equal(String(s.plan.legs[0].train.no), '1835', 'the train you picked');
+  assert.equal(String(s.plan.legs[0].train.no), '9935', 'the train you picked');
   assert.equal(s.plan.arr, later.arr);
   assert.ok(!/比較早到|sooner/.test(s.swap?.text || ''), `no switch said: ${s.swap?.text}`);
   // Not picked (the plan as planned): the sooner one, as before.
-  const { st: s2 } = start(trip('1835', T(18, 34)), { here: { ...off(A, 30, 0), at: T(18, 6) } });
+  const { st: s2 } = start(trip('9935', T(18, 34)), { here: { ...off(A, 30, 0), at: T(18, 6) } });
   await settle();
   clock.add(2 * 60_000);
   pos(off(A, 25, 5));
   await settle();
-  assert.equal(String(s2.plan.legs[0].train.no), '1833');
+  assert.equal(String(s2.plan.legs[0].train.no), '9933');
   useRail({});
 });
 
-// A case (2026-10-28, 17:15): opened again at the trip's end (the
+// A case: opened again at the trip's end (the
 // last walk's line a block off), the trip was back on its first walk to the
-// YouBike at 臺鐵六家車站, 2.0 km away.
+// YouBike at 臺鐵楓林車站, 2.0 km away.
 test('opened again at the end, or where a later walk starts, off its line: that step, not the first', async () => {
-  const A = { lat: 24.808, lon: 121.04 };
-  const st = { name: '臺鐵六家車站', ...A };
-  const yb = { name: 'YouBike 六家站', ...off(A, 20, 30) };
+  const A = { lat: 23.492, lon: 120.86 };
+  const st = { name: '臺鐵楓林車站', ...A };
+  const yb = { name: 'YouBike 楓林站', ...off(A, 20, 30) };
   const yb2 = { name: 'YouBike 2', ...off(A, 1200, -1500) };
   const dest = { name: 'Home', ...off(yb2, 50, -250) };
   const line = (a, b) => [[a.lat, a.lon], [b.lat, b.lon]];
@@ -352,36 +352,36 @@ test('opened again at the end, or where a later walk starts, off its line: that 
   }
 });
 
-// Jay's case again (2026-11-13, 16:13): on 1825 after all, found, its stops
-// right (竹中 16:27), but the change at 竹中 still 1758 at 17:41 and 18:04.
-// Two ways it stayed: the planned train's live arrival (1831 at 竹中) heard
+// The same case again: on 9925 after all, found, its stops
+// right (青嵐 16:27), but the change at 青嵐 still 9958 at 17:41 and 18:04.
+// Two ways it stayed: the planned train's live arrival (9931 at 青嵐) heard
 // before the train was found, and still taken as when you're off; and a
 // later plan picked from the list (its trains marked picked), the change
 // after it kept as picked though the train it was picked for isn't the one
 // you're on.
 async function earlierTrain({ picked = false, slow = false, ticket = false } = {}) {
   const { useRail } = await import('../public/lib/nav.mjs');
-  const A = { lat: 24.7382, lon: 121.0947 };
-  const sts = ['竹東', '榮華', '上員', '竹中', '新竹'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 1400, -n * 1400) }));
+  const A = { lat: 23.5618, lon: 120.8053 };
+  const sts = ['雲谷', '晴川', '石泉', '青嵐', '月港'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, ...off(A, n * 1400, -n * 1400) }));
   const S = n => ({ name: sts[n].name, lat: sts[n].lat, lon: sts[n].lon });
   const run = (no, a, b, t0) => ({ sys: 'tra', no, type: '區間', stops: sts.slice(a, b + 1).map((s, n) => ({ st: s.key, arr: t0 + n * 4 * 60e3 - 30e3, dep: t0 + n * 4 * 60e3 })) });
-  const trips = [run('1825', 0, 3, T(16, 12)), run('1831', 0, 3, T(17, 12)), run('1754', 3, 4, T(16, 43)), run('1758', 3, 4, T(17, 41))];
+  const trips = [run('9925', 0, 3, T(16, 12)), run('9931', 0, 3, T(17, 12)), run('9954', 3, 4, T(16, 43)), run('9958', 3, 4, T(17, 41))];
   const wait = async n => {
     for (let k = 0; k < n; k++) await new Promise(r => setImmediate(r));
   };
-  const board = new Map([['1825', { delay: 1, st: 'tra:0', status: 2 }], ['1831', { delay: 0, st: 'tra:0', status: 0 }]]);
+  const board = new Map([['9925', { delay: 1, st: 'tra:0', status: 2 }], ['9931', { delay: 0, st: 'tra:0', status: 0 }]]);
   useRail({
     // (The day's timetable slower to come than the one train's board: as on a phone.)
     dayTrips: async () => (slow && (await wait(8)), trips),
     railStations: async () => sts,
     traLive: async () => board
   });
-  const dest = { name: '巨城', ...off(sts[4], 300, 0) };
+  const dest = { name: '星城', ...off(sts[4], 300, 0) };
   const path = (a, b) => sts.slice(a, b + 1).map(s => [s.lat, s.lon]);
   const legs = [
     { mode: 'walk', from: { name: 'Home', ...off(A, -300, 0) }, to: S(0), dep: T(17, 5), arr: T(17, 9), dur: 240 },
-    { mode: 'tra', name: '區間', short: '區間 1831', train: { no: '1831', type: '區間' }, from: S(0), to: S(3), dep: T(17, 12), arr: T(17, 24) - 30e3, dur: 690, path: path(0, 3), ...(picked ? { picked: true } : {}) },
-    { mode: 'tra', name: '區間', short: '區間 1758', train: { no: '1758', type: '區間' }, from: S(3), to: S(4), dep: T(17, 41), arr: T(17, 45) - 30e3, dur: 210, path: path(3, 4), ...(picked ? { picked: true } : {}), ...(ticket ? { picked: true, ticket: true } : {}) },
+    { mode: 'tra', name: '區間', short: '區間 9931', train: { no: '9931', type: '區間' }, from: S(0), to: S(3), dep: T(17, 12), arr: T(17, 24) - 30e3, dur: 690, path: path(0, 3), ...(picked ? { picked: true } : {}) },
+    { mode: 'tra', name: '區間', short: '區間 9958', train: { no: '9958', type: '區間' }, from: S(3), to: S(4), dep: T(17, 41), arr: T(17, 45) - 30e3, dur: 210, path: path(3, 4), ...(picked ? { picked: true } : {}), ...(ticket ? { picked: true, ticket: true } : {}) },
     { mode: 'walk', from: S(4), to: dest, dep: T(17, 45), arr: T(17, 50), dur: 300 }
   ];
   const plan = { legs, dep: legs[0].dep, arr: legs.at(-1).arr, tags: [], dest };
@@ -400,18 +400,18 @@ async function earlierTrain({ picked = false, slow = false, ticket = false } = {
 test('on an earlier train than planned, the planned one’s live times heard first: the change after it still moved sooner', async () => {
   const s = await earlierTrain({ slow: true });
   assert.deepEqual(show(s), { i: 1, phase: 'on', reached: 1 });
-  assert.equal(String(s.plan.legs[1].train.no), '1825');
-  assert.equal(String(s.plan.legs[2].train.no), '1754', 'the change at 竹中 the train 1825 makes');
+  assert.equal(String(s.plan.legs[1].train.no), '9925');
+  assert.equal(String(s.plan.legs[2].train.no), '9954', 'the change at 青嵐 the train 9925 makes');
   assert.equal(s.plan.arr, T(16, 52));
 });
 test('on an earlier train than the later plan picked: the change after it moved sooner too', async () => {
   const s = await earlierTrain({ picked: true });
-  assert.equal(String(s.plan.legs[1].train.no), '1825');
-  assert.equal(String(s.plan.legs[2].train.no), '1754', 'picked for 1831, not for the train you’re on');
+  assert.equal(String(s.plan.legs[1].train.no), '9925');
+  assert.equal(String(s.plan.legs[2].train.no), '9954', 'picked for 9931, not for the train you’re on');
   assert.equal(s.plan.arr, T(16, 52));
 });
 test('on an earlier train, the change after it a train you hold a ticket for: that one kept', async () => {
   const s = await earlierTrain({ ticket: true });
-  assert.equal(String(s.plan.legs[1].train.no), '1825');
-  assert.equal(String(s.plan.legs[2].train.no), '1758', 'your ticket’s train');
+  assert.equal(String(s.plan.legs[1].train.no), '9925');
+  assert.equal(String(s.plan.legs[2].train.no), '9958', 'your ticket’s train');
 });

@@ -1,6 +1,6 @@
 // 換條分支 (feedback): the trip's other ways that share the part behind
 // you, and part ahead you're not yet on, switched to while under way: the same
-// train with another station to get off at (竹中 and a YouBike, or 六家 and a
+// train with another station to get off at (青嵐 and a YouBike, or 楓林 and a
 // bus), or the same start with another way after a change. Kept with the
 // navigated plan (`branches`, from the plans it was picked from); pure, so
 // nav.mjs applies one (navBranch) and tab-map lists them.
@@ -45,8 +45,8 @@ export function branchOf(plan, i, other, now = Date.now()) {
 // YouBike from step `from` on walked instead, the whole stretch from where its walk to the bike
 // starts to where its walk from it ends (a straight line by the streets' 1.3, as the planner
 // guesses). On the step you're on (`pos`: where you are), it's from you, now: never to the dock
-// first (Jay: "you don't have to force someone to walk to the YouBike station when they are
-// walking to the stop"). Kept only when it still catches the ride after it and is at most
+// first (feedback: "you don't have to force someone to walk to the YouBike station when they
+// are walking to the stop"). Kept only when it still catches the ride after it and is at most
 // WALK_MAX long; with nothing after it, it gets there when the walk does. → a way, or null
 // (`here`: it starts on the step you're on).
 const WALK_MAX = 30 * 60;
@@ -100,7 +100,7 @@ export function keepBranches(p, others = []) {
   return list.map(o => ({ legs: o.legs, dep: o.dep, arr: o.arr }));
 }
 
-// A branch's way from where it parts, short: each ride by its name (台鐵, 5608), a YouBike, a walk in
+// A branch's way from where it parts, short: each ride by its name (台鐵, 7302), a YouBike, a walk in
 // place of one (走路); the same name twice in a row once, with its changes (台鐵（換車）).
 const rideName = l => (l.mode === 'tra' ? W('台鐵', 'TRA') : l.mode === 'hsr' ? W('高鐵', 'HSR') : `${l.short || l.name || ''}`.trim() || W('公車', 'Bus'));
 export function branchWay(b) {

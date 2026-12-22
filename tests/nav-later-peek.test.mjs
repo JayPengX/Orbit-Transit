@@ -1,4 +1,4 @@
-// feedback on 自強 116, a trip with a stop (示範麵店) then home: the steps
+// feedback on a train trip with a stop (示範麵店) then home: the steps
 // after the stop were greyed and did nothing when tapped, the trip's YouBike
 // stations past the next train were gone from the map, and the trip under way
 // kept the stretch planned before the fix.
@@ -8,9 +8,9 @@ import { box, start, T, clock } from './navsim.mjs';
 const nav = await import('../public/lib/nav.mjs');
 
 const P = (name, lat, lon) => ({ name, lat, lon });
-const shop = P('示範麵店', 24.8334, 121.008), dock = P('示範二公園', 24.83231, 121.00963), school = P('示範國中', 24.81872, 121.01597), home = P('示範公園', 24.81614, 121.0171);
+const shop = P('示範麵店', 23.4666, 120.892), dock = P('示範二公園', 23.46769, 120.89037), school = P('示範國中', 23.48128, 120.88403), home = P('示範公園', 23.48386, 120.8829);
 const trip = () => {
-  const legs = [{ mode: 'walk', from: P('', 24.8352, 121.0079), to: shop, dep: T(8, 0), arr: T(8, 3), dur: 180 }];
+  const legs = [{ mode: 'walk', from: P('', 23.4648, 120.8921), to: shop, dep: T(8, 0), arr: T(8, 3), dur: 180 }];
   const after = { legs: [{ mode: 'walk', from: shop, to: dock, dep: T(8, 33), arr: T(8, 37), dur: 240 }, { mode: 'bike', name: 'YouBike', from: dock, to: school, dep: T(8, 37), arr: T(8, 47), dur: 600, rent: { uid: 'w', ...dock }, ret: { uid: 'c', ...school } }, { mode: 'walk', from: school, to: home, dep: T(8, 47), arr: T(8, 50), dur: 180 }], dep: T(8, 33), arr: T(8, 50) };
   return { legs, dep: T(8, 0), arr: T(8, 3), dest: shop, then: [home], later: [after] };
 };
@@ -56,16 +56,16 @@ test('the trip under way is planned again when its stretches after a stop came f
 });
 
 // feedback 12:23 on the train: tapping the walk to 示範麵店 said 走到 34.8 公里,
-// 約 21:29 抵達 and moved the trip's end to 21:48: the step was timed from where he was.
+// 約 21:29 抵達 and moved the trip's end to 21:48: the step was timed from where the rider was.
 test('a step looked ahead to shows its own length; the trip’s time stays as it was', async () => {
   const { pos, tick } = await import('./navsim.mjs');
   clock.set(T(8, 0));
   const p = trip();
   // Far off (on a train 30 km away) before the first step.
-  p.legs = [{ mode: 'walk', from: P('', 24.6, 120.9), to: P('', 24.601, 120.9), dep: T(8, 0), arr: T(8, 2), dur: 120, dist: 120 }, { mode: 'walk', from: P('', 24.8352, 121.0079), to: shop, dep: T(8, 2), arr: T(8, 5), dur: 180, dist: 230 }];
+  p.legs = [{ mode: 'walk', from: P('', 23.7, 121.0), to: P('', 23.699, 121.0), dep: T(8, 0), arr: T(8, 2), dur: 120, dist: 120 }, { mode: 'walk', from: P('', 23.4648, 120.8921), to: shop, dep: T(8, 2), arr: T(8, 5), dur: 180, dist: 230 }];
   p.arr = T(8, 5);
   start(p);
-  pos(P('', 24.6, 120.9));
+  pos(P('', 23.7, 121.0));
   tick(1000);
   const eta = () => box.querySelector('.ot-nav-etaw').innerHTML;
   const before = eta();
@@ -84,5 +84,5 @@ test('a trip with a stop: the bottom bar is when you are at the stop, not the wh
   assert.doesNotMatch(eta, /全程剩/);
   assert.match(eta, /<b>08:0[0-9]<\/b>/);
   assert.equal(nav.stopShort('示範麵店 示範店'), '示範麵店');
-  assert.equal(nav.stopShort('國立陽明交通大學光復校區'), '國立陽明交通大…');
+  assert.equal(nav.stopShort('國立示範科技大學長青校區'), '國立示範科技大…');
 });

@@ -7,9 +7,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const answer = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
-// 新竹車站 → 東門城, about 380 m as the crow flies.
-const from = { name: '新竹車站', lat: 24.8016, lon: 120.9716 };
-const to = { name: '東門城', lat: 24.804, lon: 120.969 };
+// 月港車站 → 示範城門, about 380 m as the crow flies.
+const from = { name: '月港車站', lat: 23.4984, lon: 120.9284 };
+const to = { name: '示範城門', lat: 23.496, lon: 120.931 };
 const line = '_seo|@{ojhViAhCuAjC'; // (any encoded line)
 
 function stub({ google = [], tdx = [] } = {}) {
@@ -73,11 +73,11 @@ test('Google’s own walk there: no second walk asked; a long trip: no walk at a
   try {
     const { planTrip } = await import('../public/lib/planner.mjs');
     const data = { prefs: { modes: { bus: false, tra: false, hsr: false, metro: false, bike: false } } };
-    const r = await planTrip(data, from, { name: '巨城', lat: 24.8094, lon: 120.9748 }, {});
+    const r = await planTrip(data, from, { name: '星城', lat: 23.4906, lon: 120.9252 }, {});
     assert.equal(r.plans.filter(allWalk).length, 1, 'Google’s walk, not a second one');
     assert.ok(!asked.some(x => x.endsWith('/transit/walk')), 'no walk asked: Google’s plan had it');
     asked.length = 0;
-    await planTrip(data, from, { name: '竹北', lat: 24.839, lon: 121.008 }, {});
+    await planTrip(data, from, { name: '星河', lat: 23.461, lon: 120.892 }, {});
     assert.ok(!asked.some(x => x.endsWith('/transit/walk') || x.includes('/route/v1')), '5 km: no walk asked');
   } finally {
     globalThis.fetch = was;

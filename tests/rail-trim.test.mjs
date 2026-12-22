@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { traTrips, hsrTrips } from '../public/lib/rail.mjs';
 
 const core = new URL('../../Orbit-Core/transit.js', import.meta.url);
-const day = name => readFileSync(new URL(`./fixtures/rail-2026-11-05/${name}.json`, import.meta.url), 'utf8');
+const day = name => readFileSync(new URL(`./fixtures/rail-day/${name}.json`, import.meta.url), 'utf8');
 
 test("the proxy's trimmed day reads as TDX's whole one", { skip: !existsSync(core) && 'Orbit-Core is not beside this repo' }, async () => {
   const { tdxTrim } = await import(core.href);

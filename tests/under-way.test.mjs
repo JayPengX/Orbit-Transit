@@ -95,7 +95,7 @@ test('each goes up with when it ends by itself (Orbit opens on the app with some
 });
 
 test('a very long plan goes up without its drawn roads (found again on the way)', () => {
-  const legs = Array.from({ length: 4 }, (_, i) => ({ mode: 'walk', i, road: true, path: Array.from({ length: 6000 }, () => [24.8, 121.0]) }));
+  const legs = Array.from({ length: 4 }, (_, i) => ({ mode: 'walk', i, road: true, path: Array.from({ length: 6000 }, () => [23.5, 120.9]) }));
   const out = U.passCopy({ plan: { legs }, i: 0 });
   assert.equal(out.plan.legs.length, 4);
   assert.equal(out.plan.legs[0].path, undefined);

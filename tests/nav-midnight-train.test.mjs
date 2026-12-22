@@ -10,10 +10,10 @@ import * as nav from '../public/lib/nav.mjs';
 
 const at = s => Date.parse(`${s}+08:00`);
 const sts = [
-  { key: 'tra:1210', sys: 'tra', name: '新竹', lat: 24.8016, lon: 120.9716 },
-  { key: 'tra:1250', sys: 'tra', name: '竹南', lat: 24.6866, lon: 120.8810 }
+  { key: 'tra:1210', sys: 'tra', name: '月港', lat: 23.4984, lon: 120.9284 },
+  { key: 'tra:1250', sys: 'tra', name: '竹南', lat: 23.6134, lon: 121.0190 }
 ];
-// 區間 3199 leaves 新竹 23:58 on the 17th, 竹南 at 00:16 on the 18th: filed under the 17th.
+// 區間 3199 leaves 月港 23:58 on the 17th, 竹南 at 00:16 on the 18th: filed under the 17th.
 const late = { sys: 'tra', no: '3199', type: '區間', code: '6', stops: [{ st: 'tra:1210', arr: at('2026-11-17T23:58:00'), dep: at('2026-11-17T23:58:00') }, { st: 'tra:1250', arr: at('2026-11-18T00:16:00'), dep: at('2026-11-18T00:16:00') }] };
 const first = { sys: 'tra', no: '1101', type: '區間', code: '6', stops: [{ st: 'tra:1210', arr: at('2026-11-18T05:30:00'), dep: at('2026-11-18T05:30:00') }, { st: 'tra:1250', arr: at('2026-11-18T05:50:00'), dep: at('2026-11-18T05:50:00') }] };
 const days = { '2026-11-17': [late], '2026-11-18': [first] };
@@ -25,7 +25,7 @@ test('at 00:08 on the 23:58 train: found where you are among the trains still ru
     const trips = await nav.trainsAround(now);
     assert.deepEqual(trips.map(t => t.no).sort(), ['1101', '3199']);
     const leg = { mode: 'tra', from: sts[0], to: sts[1], dep: late.stops[0].dep, arr: late.stops[1].arr, train: { no: '3199' } };
-    // Half way, between 新竹 and 竹南.
+    // Half way, between 月港 and 竹南.
     const pos = { lat: (sts[0].lat + sts[1].lat) / 2, lon: (sts[0].lon + sts[1].lon) / 2 };
     assert.equal(nav.trainNow(trips, sts, leg, pos, new Map(), now)?.train.no, '3199');
     // (At noon, yesterday's aren't asked for.)

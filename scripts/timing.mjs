@@ -6,7 +6,7 @@
 //   --warm   the same trip twice on one phone (scripts/phone.mjs): a phone that
 //            never opened Transit, then the same phone opening it again (its
 //            stations, timetables, fares and packs kept), the second the usual
-//            day's cost (2026-11-06, 竹東 → 示範體育場: 117 asks new, 32 again;
+//            day's cost (2026-11-06, 雲谷 → 示範體育場: 117 asks new, 32 again;
 //            with a plan's buses batched, 75–85 and 26–30)
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';

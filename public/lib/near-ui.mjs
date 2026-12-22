@@ -12,7 +12,7 @@ import { W } from '#kit/lang.mjs';
 
 // A read of the stops around you not in by then: the bars give way (to the
 // kept copy, or to nothing), the read going on behind and drawn when it
-// lands. (The owner, 2026-10-23: 附近 stayed grey bars until a restart; on a
+// lands. (Feedback: 附近 stayed grey bars until a restart; on a
 // typhoon day's slow TDX a read took 15 s, was asked again, and the bars
 // waited on all of it.)
 export const NEAR_WAIT_MS = 5000;

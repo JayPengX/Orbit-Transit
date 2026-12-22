@@ -1,4 +1,4 @@
-// Gone off the plan your own way (the owner/29): a YouBike
+// Gone off the plan your own way (feedback): a YouBike
 // from another station, the bike given up and walked straight to the
 // station, a train that left a little late with rough fixes on board, and
 // the position watch gone silent. Never stuck where the trip thought you were.
@@ -12,19 +12,19 @@ const settle = async () => {
 };
 const topText = () => box.querySelector('.ot-nav-topw').innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 
-// A line east: 竹東 (0) … 新竹 (4), a train every 30 minutes.
-const sts = ['竹東', '榮華', '上員', '竹中', '新竹'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, lat: 24.74, lon: 121.09 - n * 0.02 }));
+// A line east: 雲谷 (0) … 月港 (4), a train every 30 minutes.
+const sts = ['雲谷', '晴川', '石泉', '青嵐', '月港'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, lat: 23.56, lon: 120.81 - n * 0.02 }));
 const S = n => ({ name: sts[n].name, lat: sts[n].lat, lon: sts[n].lon });
 const run = (no, t0) => ({ sys: 'tra', no, type: '區間', stops: sts.map((s, n) => ({ st: s.key, arr: t0 + n * 4 * 60e3 - 30e3, dep: t0 + n * 4 * 60e3 })) });
 const trips = [run('101', T(8, 0)), run('103', T(8, 30)), run('105', T(9, 0))];
 nav.useRail({ dayTrips: async () => trips, railStations: async () => sts, traLive: async () => new Map() });
 
 test('a train that left a little late, the trip sure it was missed, fixes rough on board: on it after all, by itself, no restart', async () => {
-  const O = { name: 'Home', lat: 24.742, lon: 121.0905 };
+  const O = { name: 'Home', lat: 23.558, lon: 120.8095 };
   const legs = [
     { mode: 'walk', from: O, to: S(0), dep: T(7, 52), arr: T(7, 56), dur: 240 },
     { mode: 'tra', name: '區間', short: '區間 101', train: { no: '101', type: '區間' }, from: S(0), to: S(3), dep: T(8, 0), arr: T(8, 12) - 30e3, dur: 690, path: sts.slice(0, 4).map(s => [s.lat, s.lon]) },
-    { mode: 'walk', from: S(3), to: { name: 'Dest', lat: 24.742, lon: sts[3].lon }, dep: T(8, 12), arr: T(8, 16), dur: 240 }
+    { mode: 'walk', from: S(3), to: { name: 'Dest', lat: 23.558, lon: sts[3].lon }, dep: T(8, 12), arr: T(8, 16), dur: 240 }
   ];
   clock.set(T(7, 58));
   const { st: s } = start({ legs, dep: legs[0].dep, arr: legs[2].arr, tags: [] }, { resume: { i: 1, phase: 'before', reached: 1 } });
@@ -38,7 +38,7 @@ test('a train that left a little late, the trip sure it was missed, fixes rough 
   // 101 pulls out five minutes late; in the train, every fix 160 m out.
   for (let f = 0.02; f <= 0.6; f += 0.04) {
     clock.add(15e3);
-    pos({ lat: 24.74, lon: 121.09 - f * 0.02 }, 160);
+    pos({ lat: 23.56, lon: 120.81 - f * 0.02 }, 160);
     await settle();
   }
   assert.equal(s.phase, 'on');
@@ -48,11 +48,11 @@ test('a train that left a little late, the trip sure it was missed, fixes rough 
 
 // Home → walk to YouBike A (south-west) → ride to B (east) → walk to the station → train.
 const ownTrip = () => {
-  const O = { name: 'Home', lat: 24.8, lon: 120.97 };
+  const O = { name: 'Home', lat: 23.5, lon: 120.93 };
   const A = { name: 'YouBike A', ...off(O, -300, -200) };
   const B = { name: 'YouBike B', ...off(O, -100, 1500) };
-  const St = { name: '竹中車站', ...off(O, 0, 1600) };
-  const Far = { name: '新竹車站', ...off(O, 0, 9000) };
+  const St = { name: '青嵐車站', ...off(O, 0, 1600) };
+  const Far = { name: '月港車站', ...off(O, 0, 9000) };
   const legs = [
     { mode: 'walk', from: O, to: A, dep: T(8), arr: T(8, 5), dur: 300 },
     { mode: 'bike', from: A, to: B, dep: T(8, 5), arr: T(8, 13), dur: 480 },
@@ -73,7 +73,7 @@ test('the bike given up, walked straight to the station: on the walk to it by it
   }
   assert.equal(s.i, 2);
   assert.equal(s.reached, 2);
-  assert.match(topText(), /改走去 竹中車站/);
+  assert.match(topText(), /改走去 青嵐車站/);
 });
 
 test('one reading of your own way, then none, then one again minutes on: held again from that one, the trip not moved at once', async () => {

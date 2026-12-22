@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import { fareBetween, fareRows, fareGroups, routeFares } from '../public/lib/fare.mjs';
 
 const stop = (id, name) => ({ uid: `HSZ${id}`, id: String(id), name });
-const stops = [stop(1, '新竹站'), stop(2, '東門'), stop(3, '關新路口'), stop(4, '光復新村'), stop(5, '清華大學'), stop(6, '交通大學'), stop(7, '科學園區')];
-const way = { dir: 0, sub: 'HSZ010101', stops };
+const stops = [stop(1, '月港站'), stop(2, '東門'), stop(3, '桐新路口'), stop(4, '長青新村'), stop(5, '示範大學'), stop(6, '示範科技大學'), stop(7, '示範園區')];
+const way = { dir: 0, sub: 'HSZ303030', stops };
 const S = (id, name) => ({ StopID: String(id), StopName: { Zh_tw: name } });
 // 一般票 (1) and 電子票證 (3), for 成人 (1), 學生 (2), 敬老 (4), 愛心 (5).
 const FARES = [
@@ -20,8 +20,8 @@ const FARES = [
 ];
 
 test('段次: a section a fare; each line crossed paid for, unless you get on or off in its buffer zone', () => {
-  // The line between the two sections: 關新路口–光復新村 its buffer zone.
-  const list = [{ RouteID: '0101', FarePricingType: 0, SectionFares: [{ BufferZones: [{ SectionSequence: 1, Direction: 0, FareBufferZoneOrigin: S(3, '關新路口'), FareBufferZoneDestination: S(4, '光復新村') }], Fares: FARES }] }];
+  // The line between the two sections: 桐新路口–長青新村 its buffer zone.
+  const list = [{ RouteID: '3030', FarePricingType: 0, SectionFares: [{ BufferZones: [{ SectionSequence: 1, Direction: 0, FareBufferZoneOrigin: S(3, '桐新路口'), FareBufferZoneDestination: S(4, '長青新村') }], Fares: FARES }] }];
   const fare = (a, b) => fareBetween(list, way, stops[a], stops[b]);
   assert.equal(fare(0, 1).sections, 1, 'inside the first section');
   assert.equal(fare(0, 6).sections, 2, 'across the line');
@@ -44,7 +44,7 @@ test('段次 with each count of sections named (一段票, 二段票): the one f
 });
 
 test('stop to stop (公路客運): the pair asked for, either way round it was published; none for a pair not published', () => {
-  const list = [{ FarePricingType: 1, ODFares: [{ Direction: 0, OriginStop: S(1, '新竹站'), DestinationStop: S(5, '清華大學'), Fares: [{ TicketType: 1, FareClass: 1, Price: 42 }] }, { Direction: 1, OriginStop: S(7, '科學園區'), DestinationStop: S(2, '東門'), Fares: [{ TicketType: 1, FareClass: 1, Price: 55 }] }] }];
+  const list = [{ FarePricingType: 1, ODFares: [{ Direction: 0, OriginStop: S(1, '月港站'), DestinationStop: S(5, '示範大學'), Fares: [{ TicketType: 1, FareClass: 1, Price: 42 }] }, { Direction: 1, OriginStop: S(7, '示範園區'), DestinationStop: S(2, '東門'), Fares: [{ TicketType: 1, FareClass: 1, Price: 55 }] }] }];
   const f = fareBetween(list, way, stops[0], stops[4]);
   assert.equal(f.kind, 'od');
   assert.equal(f.fares[0].price, 42);
@@ -68,30 +68,30 @@ test('stages: each stop in the stage it is in, the fare between the two stages',
   assert.equal(fareBetween(list, way, stops[4], stops[6]).fares[0].price, 20, 'inside the second');
 });
 
-// As TDX publishes them (5608, 新竹's 2, read 2026-11-10): stages only between
+// As TDX publishes them (a 公路客運 route's): stages only between
 // two stages, never inside one; 半票 as FareClass 10; IsForAllSubRoutes as 0.
 test('stages as published: inside one stage the least fare (基本票價); 半票 said', () => {
   const st = (id, seq, name) => ({ StopID: String(id), StopName: name, Sequence: seq });
   const fares = (full, half) => [{ FareName: '全票_不分時段_四排座', TicketType: 1, FareClass: 1, Price: full }, { FareName: '半票_不分時段_四排座', TicketType: 1, FareClass: 10, Price: half }];
-  const list = [{ SubRouteID: '010101', FarePricingType: 2, IsFreeBus: 0, IsForAllSubRoutes: 0, StageFares: [
-    { Direction: 0, OriginStage: st(1, 1, '新竹站'), DestinationStage: st(4, 4, '光復新村'), Fares: fares(30, 15) },
-    { Direction: 0, OriginStage: st(1, 1, '新竹站'), DestinationStage: st(6, 6, '交通大學'), Fares: fares(44, 22) },
-    { Direction: 0, OriginStage: st(4, 4, '光復新村'), DestinationStage: st(6, 6, '交通大學'), Fares: fares(25, 12) }
+  const list = [{ SubRouteID: '303030', FarePricingType: 2, IsFreeBus: 0, IsForAllSubRoutes: 0, StageFares: [
+    { Direction: 0, OriginStage: st(1, 1, '月港站'), DestinationStage: st(4, 4, '長青新村'), Fares: fares(30, 15) },
+    { Direction: 0, OriginStage: st(1, 1, '月港站'), DestinationStage: st(6, 6, '示範科技大學'), Fares: fares(44, 22) },
+    { Direction: 0, OriginStage: st(4, 4, '長青新村'), DestinationStage: st(6, 6, '示範科技大學'), Fares: fares(25, 12) }
   ] }];
   const f = (a, b) => fareBetween(list, way, stops[a], stops[b]);
   assert.deepEqual(fareRows(f(0, 1).fares), [{ who: 'adult', cash: 25, card: null }, { who: 'half', cash: 12, card: null }], 'inside the first stage: the least');
   assert.equal(f(1, 4).fares[0].price, 30, 'from the first stage into the second');
   assert.equal(f(0, 6).fares[0].price, 44);
   assert.equal(f(4, 5).fares[0].price, 25, 'inside the second');
-  assert.equal(fareBetween(list, { ...way, sub: 'HSZ010102' }, stops[0], stops[6]).fares[0].price, 44, "another sub-route's (0: not for all) when its own are none");
+  assert.equal(fareBetween(list, { ...way, sub: 'HSZ303037' }, stops[0], stops[6]).fares[0].price, 44, "another sub-route's (0: not for all) when its own are none");
 });
 
 test("a free bus; a way's own sub-route's fares before those for all; nothing for a ride the wrong way", () => {
   assert.deepEqual(fareBetween([{ IsFreeBus: true, FarePricingType: 0 }], way, stops[0], stops[3]), { kind: 'free', fares: [] });
   const sec = price => ({ FarePricingType: 0, SectionFares: [{ BufferZones: [], Fares: [{ TicketType: 1, FareClass: 1, Price: price }] }] });
-  const list = [{ ...sec(15), IsForAllSubRoutes: true }, { ...sec(20), SubRouteUID: 'HSZ010101', SubRouteID: '010101' }];
+  const list = [{ ...sec(15), IsForAllSubRoutes: true }, { ...sec(20), SubRouteUID: 'HSZ303030', SubRouteID: '303030' }];
   assert.equal(fareBetween(list, way, stops[0], stops[1]).fares[0].price, 20);
-  assert.equal(fareBetween(list, { ...way, sub: 'HSZ010102' }, stops[0], stops[1]).fares[0].price, 15);
+  assert.equal(fareBetween(list, { ...way, sub: 'HSZ303037' }, stops[0], stops[1]).fares[0].price, 15);
   assert.equal(fareBetween(list, way, stops[3], stops[1]), null, 'off before on');
   assert.equal(fareBetween([], way, stops[0], stops[1]), null, 'nothing published');
 });
@@ -118,16 +118,16 @@ test("routeFares: one read a route (the 公路客運's own, a city's, 臺南's i
     const u = new URL(url);
     const p = u.searchParams.get('p');
     asked.push(p);
-    const rows = [{ RouteID: '5608', FarePricingType: 1 }, { RouteID: '5608A', FarePricingType: 1 }];
+    const rows = [{ RouteID: '7302', FarePricingType: 1 }, { RouteID: '7302A', FarePricingType: 1 }];
     return new Response(JSON.stringify(p.includes('/v3/') ? { RouteFares: rows } : rows), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   api.useSession({ ensureToken: async () => 'tok' });
   try {
-    const own = await routeFares({ city: 'InterCity', uid: 'THB5608', name: '5608' });
-    assert.deepEqual(own.map(r => r.RouteID), ['5608']);
-    await routeFares({ city: 'Tainan', uid: 'TNN5608', name: '綠1' });
-    await routeFares({ city: 'Hsinchu', uid: 'HSZ0010', name: '1' });
-    assert.deepEqual(asked, ['basic/v2/Bus/RouteFare/InterCity/5608', 'basic/v3/Bus/RouteFare/City/Tainan/%E7%B6%A01', 'basic/v2/Bus/RouteFare/City/Hsinchu/1']);
+    const own = await routeFares({ city: 'InterCity', uid: 'THB7302', name: '7302' });
+    assert.deepEqual(own.map(r => r.RouteID), ['7302']);
+    await routeFares({ city: 'Tainan', uid: 'TNN7302', name: '綠1' });
+    await routeFares({ city: 'Hsinchu', uid: 'HSZ3303', name: '1' });
+    assert.deepEqual(asked, ['basic/v2/Bus/RouteFare/InterCity/7302', 'basic/v3/Bus/RouteFare/City/Tainan/%E7%B6%A01', 'basic/v2/Bus/RouteFare/City/Hsinchu/1']);
   } finally {
     globalThis.fetch = was;
   }

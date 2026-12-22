@@ -1,19 +1,19 @@
-// How long our own bus ride takes, on the real 5608 toward 新竹 of
-// 2026-11-03 (示範高中 → 豐邦公司, 21 stops). Its timetable has the 05:34 there
+// How long a bus ride takes, on route 7302 toward 月港 of the made-up test
+// map (示範高中 → 示範公司, 21 stops). Its timetable has the 05:34 there
 // in 7 minutes, and that first run stood for every hour: a 17:03 bus "made"
-// 區間 1756 at 竹中 (17:21), which it can't. The timetable's own 15:23 says
-// 10 minutes; bus 953-FL left 示範高中 at 15:23 and was at 豐邦公司 at about
+// a 區間 train at 青嵐 (17:21), which it can't. The timetable's own 15:23 says
+// 10 minutes; bus 101-ZX left 示範高中 at 15:23 and was at 示範公司 at about
 // 15:46, as TDX's live estimates had it all along: those first.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { rideTime, liveRide } from '../public/lib/live.mjs';
 
-const F = name => JSON.parse(readFileSync(new URL(`./fixtures/5608-2026-11-03/${name}`, import.meta.url), 'utf8'));
+const F = name => JSON.parse(readFileSync(new URL(`./fixtures/bus-7302/${name}`, import.meta.url), 'utf8'));
 const [way] = F('ways.json');
 const sched = F('sched.json');
 const I = way.stops.findIndex(s => s.name === '示範高中');
-const J = way.stops.findIndex(s => s.name === '豐邦公司');
+const J = way.stops.findIndex(s => s.name === '示範公司');
 const t = hm => Date.parse(`2026-11-03T${hm}:00+08:00`);
 
 test('a ride is timed by the run boarded, not the first one listed', () => {
@@ -28,13 +28,13 @@ test('a ride is timed by the run boarded, not the first one listed', () => {
 });
 
 test("buses on the road: TDX's live estimates, not the timetable's minutes", () => {
-  // 15:45:51: bus 958-FL just past 示範高中 (its row already the next bus's, none yet).
-  const rows = F('eta-1545.json');
+  // 15:45:51: bus 102-ZX just past 示範高中 (its row already the next bus's, none yet).
+  const rows = F('eta.json');
   const ride = liveRide(rows, way, I, J);
   assert.ok(ride >= 20 * 60 && ride <= 26 * 60, `${ride} s`);
   // Over twice the timetable's own run then (15:43, 12 minutes).
   assert.ok(ride > 2 * rideTime(way, I, J, sched, t('15:43')));
-  // The 15:23 timed so, at 竹中 too late for 區間 1748 (15:43): 5 minutes' walk from 豐邦公司.
+  // The 15:23 timed so, at 青嵐 too late for the 區間 train at 15:43: 5 minutes' walk from 示範公司.
   assert.ok(t('15:23') + ride * 1000 + 5 * 60_000 > t('15:43'));
   // Nothing on the road, or under half the way seen: no live answer (the timetable then).
   assert.equal(liveRide([], way, I, J), null);

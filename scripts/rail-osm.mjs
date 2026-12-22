@@ -1,8 +1,8 @@
 // node scripts/rail-osm.mjs [overpass.json] → public/rail-tra.json: 台鐵's track
 // from OpenStreetMap (© OpenStreetMap contributors, ODbL), drawn under a train's
 // ride and used to tell you're on it. TDX's own shape has none or little of a
-// quarter of the stations' track (the 山線 竹南 → 臺中 almost nothing: Jay
-// 2026-11-07 on 普悠瑪 107, the ride drawn straight, km off him). Each way of
+// quarter of the stations' track (the 山線 竹南 → 臺中 almost nothing: a
+// ride on a 普悠瑪 was drawn straight, km off the track). Each way of
 // track joined into runs where two meet end to end, thinned to 8 m, encoded
 // as Google polylines (lib/shapes.mjs railGroups reads it for 'tra').
 // Without a file: read from Overpass (maps.mail.ru's; overpass-api.de cuts off here).

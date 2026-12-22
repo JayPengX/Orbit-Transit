@@ -1,5 +1,5 @@
-// Trip planning's waits (2026-11-14, Jay: "Speed up orbit transit trip
-// planning it's so slow right now"): 新竹站 → 新竹高中 took 10 s, 竹北 →
+// Trip planning's waits (feedback: "Speed up orbit transit trip
+// planning it's so slow right now"): 月港站 → 月港高中 took 10 s, 星河 →
 // 臺北車站 7 to 11 s, before any way showed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,10 +8,10 @@ import { cityBikesNear, YB_LIVE, ybDrop } from '../public/lib/bike.mjs';
 import { useSession } from '../public/lib/api.mjs';
 import { SETTLE_MS } from '../public/lib/steady.mjs';
 
-test("新竹's and 公路客運's stops asked 30 an ask (the Worker reads 30 from 新竹's site at once, the rest after); 臺北's 300", async () => {
+test("月港's and 公路客運's stops asked 30 an ask (the Worker reads 30 from 月港's site at once, the rest after); 臺北's 300", async () => {
   const asks = [];
   const ask = async (scope, { stops }) => (asks.push([scope, stops.length]), { rows: stops.map(u => ({ StopUID: u, RouteUID: 'R' })), at: Date.now() });
-  const hsz = Array.from({ length: 157 }, (_, i) => ({ uid: `HSZ9${String(i).padStart(5, '0')}`, scope: 'Hsinchu' }));
+  const hsz = Array.from({ length: 157 }, (_, i) => ({ uid: `HSZ6${String(i).padStart(5, '0')}`, scope: 'Hsinchu' }));
   const tpe = Array.from({ length: 157 }, (_, i) => ({ uid: `TPE9${String(i).padStart(5, '0')}`, scope: 'Taipei' }));
   const got = await etaStops([...hsz, ...tpe], { ask });
   assert.equal(got.length, 314, 'every stop answered');

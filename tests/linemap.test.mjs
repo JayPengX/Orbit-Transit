@@ -41,10 +41,10 @@ test('新竹市 inside 新竹縣 is one area: its lines joined over the old bord
   assert.equal(areaOf('Hsinchu'), 'HsinchuCounty');
   const parts = areaParts('HsinchuCounty');
   const wl = parts.filter(p => p.line === 'WL');
-  assert.equal(wl.length, 1, '西部幹線 one line through 新竹');
+  assert.equal(wl.length, 1, '西部幹線 one line through 月港');
   assert.deepEqual(wl[0].ids, [...TRA_MAP.HsinchuCounty[0].ids, ...TRA_MAP.Hsinchu[0].ids]);
   const nw = parts.filter(p => p.line === 'NW');
-  assert.equal(nw.length, 1, '內灣線 one line');
+  assert.equal(nw.length, 1, '霧溪線 one line');
   assert.ok(nw[0].ids.includes('1191') && nw[0].ids.includes('1208'));
   const html = lineMapHtml('HsinchuCounty', stations);
   assert.ok(!/data-city="(Hsinchu|HsinchuCounty)"/.test(html), 'no edge into itself');
@@ -68,7 +68,7 @@ test('a row runs left to right, the next right to left; a 高鐵 station beside 
 // 查時刻's 台鐵 / 高鐵 picked (feedback): the picker shows only that
 // railway, 高鐵 as its one line; a station picked on the other moves over.
 import { readFileSync } from 'node:fs';
-const real = JSON.parse(readFileSync(new URL('./fixtures/rail-stations-2026-11-10.json', import.meta.url)));
+const real = JSON.parse(readFileSync(new URL('./fixtures/rail-stations.json', import.meta.url)));
 const realMap = new Map(real.map(s => [s.key, s]));
 
 test('高鐵 only: one line, 南港 to 左營, every station a tap, its 台鐵 under it', async () => {
@@ -77,7 +77,7 @@ test('高鐵 only: one line, 南港 to 左營, every station a tap, its 台鐵 u
   assert.deepEqual(ids(html), ['0990', '1000', '1010', '1020', '1030', '1035', '1040', '1043', '1047', '1050', '1060', '1070'].map(id => `hsr:${id}`));
   assert.equal((html.match(/class="ot-lm /g) || []).length, 1, 'one card');
   assert.ok(!html.includes('data-city'), 'no counties, no edges');
-  assert.match(html, /data-st="hsr:1030"[^>]*aria-current="true"[^]*?台鐵六家/);
+  assert.match(html, /data-st="hsr:1030"[^>]*aria-current="true"[^]*?台鐵楓林/);
   assert.match(html, /data-st="hsr:1000" disabled/);
   assert.match(html, /接駁 中壢/);
   assert.match(html, /data-st="hsr:1040"[^]*?台鐵新烏日/);
@@ -97,15 +97,15 @@ test('a station on the other railway moves to its own there', async () => {
   const { fitStation } = await import('../public/lib/linemap.mjs');
   const st = (sys, id) => ({ sys, id, name: realMap.get(`${sys}:${id}`).name });
   const fit = (s, mode) => fitStation(s, mode, real)?.name ?? null;
-  // The screenshot: 六家 → 臺北 with 高鐵 picked.
-  assert.equal(fit(st('tra', '1194'), 'hsr'), '新竹');
+  // The screenshot: 楓林 → 臺北 with 高鐵 picked.
+  assert.equal(fit(st('tra', '1194'), 'hsr'), '月港');
   assert.equal(fit(st('tra', '1000'), 'hsr'), '台北');
-  assert.equal(fit(st('hsr', '1030'), 'tra'), '六家');
+  assert.equal(fit(st('hsr', '1030'), 'tra'), '楓林');
   assert.equal(fit(st('hsr', '1040'), 'tra'), '新烏日');
   assert.equal(fit(st('hsr', '1047'), 'tra'), '斗六');
   // No 高鐵 beside it: the nearest within 40 km (臺中 → 台中, 宜蘭 → 南港); none for 花蓮.
   assert.equal(fit(st('tra', '3300'), 'hsr'), '台中');
-  assert.equal(fit(st('tra', '1210'), 'hsr'), '新竹');
+  assert.equal(fit(st('tra', '1210'), 'hsr'), '月港');
   assert.equal(fit(st('tra', '7190'), 'hsr'), '南港');
   assert.equal(fit(st('tra', '7000'), 'hsr'), null);
   // 全部, or already that railway: as it is.

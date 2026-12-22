@@ -10,6 +10,6 @@ test('a stop change is on the stop it names only', () => {
   assert.equal(stopNamed([n], '板橋客運(下客站)'), true);
   assert.equal(stopNamed([n], '板橋客運站'), true);
   assert.equal(stopNamed([n], '示範高中'), false);
-  assert.equal(stopNamed([n], '東寧路'), false);
+  assert.equal(stopNamed([n], '晨星路'), false);
 });
 

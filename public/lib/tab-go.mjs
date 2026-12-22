@@ -4,7 +4,7 @@
 //   常用・釘選行程  your trips (家 → 學校 on weekday mornings, and the way
 //                  back by itself): the next few ways to go, from the
 //                  planner, with the buses' real times; one tap navigates
-//   釘選的公車・火車  what you pinned: a stop's bus, a connection (六家 → 竹東),
+//   釘選的公車・火車  what you pinned: a stop's bus, a connection (楓林 → 雲谷),
 //                  one train
 //   地點          a row of your places; one tapped: its buses, its bikes,
 //                  and how to get there from here
@@ -105,8 +105,8 @@ const NEAR_END_M = 800;
 // A saved trip's way now: forward, or back when you're at its far end (or
 // it's the time home). → { from (null: here), to, at, by, label } or null.
 // At an end: within 800 m of it, or in its part of the trip (the last 30% of
-// the way, nearer it than the other end: 竹東 on 示範公園 → 示範高中 is the
-// way back already; the owner).
+// the way, nearer it than the other end: 雲谷 on 示範公園 → 示範高中 is the way
+// back already; feedback).
 export function tripNow(t, here, now = Date.now()) {
   const day = tw(now);
   // A one-time trip: only on its day, nothing once that's over or its time
@@ -191,8 +191,9 @@ export async function pinnedTrainsNext(c) {
 }
 
 // A recurring trip whose time today has gone (over 20 minutes) while you're
-// still not there: its way now, beside the next time's (feedback, 08:21
-// at home, 上學 showing only tomorrow's 06:23: "show both, the on time one for
+// still not there: its way now, beside the next time's (feedback: past the
+// time, still at the start, 上學 showing only tomorrow's: "show both, the on
+// time one for
 // tomorrow and a right now one"). For three hours after today's time; never
 // at its far end (the way back is then the trip), never a one-time trip.
 const LATE_MS = 3 * 3_600_000;
@@ -690,7 +691,7 @@ const WAYS_MS = 3 * 3600_000;
 // The card's 其他班次: the next ways as the map's plans card lists them (pinned,
 // then the recommendations best first, then the rest), those leaving within
 // three hours of the way shown, not of now: a trip at 16:45 opened at 14:05
-// lost 快捷8號支 at 17:07, past 17:05, while the map listed it (feedback).
+// lost 晨光7號支 at 17:07, past 17:05, while the map listed it (feedback).
 // Every recommendation the map shows (up to 3 under the one on top), the rest
 // only to make two (a card with a 4th 推薦 way left it off: "different result").
 export function otherWays(first, rest, p, n = 2) {
@@ -776,8 +777,8 @@ function renderBoard(ts) {
   const plan = `<div class="ob-plan-row"><button class="ob-plan q-press" type="button" data-plan-to="1">${icon('search')}<span>${W('要去哪裡？', 'Where to?')}</span></button>${kitUI.icons?.ai ? `<button class="ob-say q-press" type="button" data-say-trip="1" data-ai-tap aria-label="${W('用說的查路線', 'Say your trip')}">${kitUI.icons.ai}</button>` : ''}</div>${places.length ? `<div class="ob-places">${places.map(p => `<button class="ob-place q-press" type="button" data-place="${e(p.id)}">${tile(PLACE_ICONS[p.icon] || 'pin', PLACE_COLOR[p.icon] || COLOR.place, 'sm')}<span>${e(nameIn(p.name))}</span></button>`).join('')}</div>` : ''}`;
   // Your trips, each its own card; then what you've pinned, a row each in the order you keep
   // them (on a wide screen beside the trips, where 附近 was: feedback, "basically useless";
-  // 要去哪裡 and your places across the top, so the trips and the pins start level: Jay's iPad
-  // 2026-11-11, one pinned row beside the search and a trip, a half screen empty under it).
+  // 要去哪裡 and your places across the top, so the trips and the pins start level: feedback
+  // on an iPad, one pinned row beside the search and a trip, a half screen empty under it).
   const tripsHtml = ts.length ? section(W('行程', 'Trips'), `<div class="ob-trips">${ts.map(tripCard).join('')}</div>`) : '';
   const pins = [...boardBuses(), ...boardTrains()].join('');
   const pinsHtml = pins ? section(W('釘選', 'Pinned'), rowCard(pins)) : '';

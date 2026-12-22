@@ -4,9 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tripCardHtml } from '../public/lib/tab-me.mjs';
 
-const home = { id: 'h', name: '家', icon: 'home', lat: 24.8, lon: 120.97 };
-const school = { id: 's', name: '學校', icon: 'school', lat: 24.79, lon: 121 };
-const trip = { id: 't', name: '上學', from: { name: '家', lat: 24.8, lon: 120.97 }, to: { name: '學校', lat: 24.79, lon: 121 }, days: [1, 2, 3, 4, 5], time: '08:00', by: 'arrive', back: '16:45', alt: [{ days: [3, 5], back: '15:50' }] };
+const home = { id: 'h', name: '家', icon: 'home', lat: 23.5, lon: 120.93 };
+const school = { id: 's', name: '學校', icon: 'school', lat: 23.51, lon: 121 };
+const trip = { id: 't', name: '上學', from: { name: '家', lat: 23.5, lon: 120.93 }, to: { name: '學校', lat: 23.51, lon: 121 }, days: [1, 2, 3, 4, 5], time: '08:00', by: 'arrive', back: '16:45', alt: [{ days: [3, 5], back: '15:50' }] };
 const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 test('a trip: there and back, each way its time, then from → to; its days in words', () => {

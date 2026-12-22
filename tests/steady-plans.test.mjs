@@ -23,25 +23,25 @@ const bus = (name, dep, min, extra = {}) => ({
 });
 
 test('a way shown keeps its place, rank and 推薦; only its times change', () => {
-  const shown = [bus('5608', T + 5 * 60_000, 30, { top: true, score: 30, tags: ['推薦'] }), bus('182', T + 8 * 60_000, 35, { top: true, score: 35, tags: ['最快抵達'] })];
-  // The second round ranks 182 first now, and its 5608 leaves 2 minutes later, live.
-  const fresh = [bus('182', T + 8 * 60_000, 33, { top: true, score: 20, tags: ['推薦', '最快抵達'] }), bus('5608', T + 7 * 60_000, 30, { top: true, score: 31, tags: ['即時'] })];
+  const shown = [bus('7302', T + 5 * 60_000, 30, { top: true, score: 30, tags: ['推薦'] }), bus('182', T + 8 * 60_000, 35, { top: true, score: 35, tags: ['最快抵達'] })];
+  // The second round ranks 182 first now, and its 7302 leaves 2 minutes later, live.
+  const fresh = [bus('182', T + 8 * 60_000, 33, { top: true, score: 20, tags: ['推薦', '最快抵達'] }), bus('7302', T + 7 * 60_000, 30, { top: true, score: 31, tags: ['即時'] })];
   const out = steadyPlans(shown, fresh);
   const by = n => out.find(p => p.legs[0].short === n);
-  assert.deepEqual(by('5608').tags, ['推薦', '即時']);
-  assert.equal(by('5608').score, 30);
-  assert.equal(by('5608').dep, T + 7 * 60_000, 'its new time');
+  assert.deepEqual(by('7302').tags, ['推薦', '即時']);
+  assert.equal(by('7302').score, 30);
+  assert.equal(by('7302').dep, T + 7 * 60_000, 'its new time');
   assert.deepEqual(by('182').tags, ['最快抵達']);
   assert.equal(by('182').score, 35);
   // As a card sorts them (score), the order is what was shown.
-  assert.deepEqual([...out].filter(p => p.top).sort((a, b) => a.score - b.score).map(p => p.legs[0].short), ['5608', '182']);
+  assert.deepEqual([...out].filter(p => p.top).sort((a, b) => a.score - b.score).map(p => p.legs[0].short), ['7302', '182']);
 });
 
 test('a new way comes in quietly at the end: never 推薦, never on top', () => {
-  const shown = [bus('5608', T, 30, { top: true, score: 30, tags: ['推薦'] })];
-  const fresh = [bus('快捷9號', T, 15, { top: true, score: 15, tags: ['推薦', '最快抵達'] }), bus('5608', T, 30, { top: true, score: 30 })];
+  const shown = [bus('7302', T, 30, { top: true, score: 30, tags: ['推薦'] })];
+  const fresh = [bus('晨光9號', T, 15, { top: true, score: 15, tags: ['推薦', '最快抵達'] }), bus('7302', T, 30, { top: true, score: 30 })];
   const out = steadyPlans(shown, fresh);
-  const n = out.find(p => p.legs[0].short === '快捷9號');
+  const n = out.find(p => p.legs[0].short === '晨光9號');
   assert.equal(n.top, false);
   assert.ok(n.score > 30);
   assert.ok(!n.tags.includes('推薦'));
@@ -49,18 +49,18 @@ test('a new way comes in quietly at the end: never 推薦, never on top', () => 
 });
 
 test('a way shown that the new round set aside stays shown', () => {
-  const shown = [bus('5608', T, 30, { top: true, score: 30, tags: ['推薦'] })];
-  const fresh = [bus('5608', T, 30, { top: false, weak: true, score: 80 })];
+  const shown = [bus('7302', T, 30, { top: true, score: 30, tags: ['推薦'] })];
+  const fresh = [bus('7302', T, 30, { top: false, weak: true, score: 80 })];
   const out = steadyPlans(shown, fresh);
   assert.equal(out[0].weak, false);
   assert.equal(out[0].top, true);
 });
 
 test('nothing found again keeps what is shown; the list\'s indexes stay', () => {
-  const shown = [bus('5608', T, 30, { top: true })];
+  const shown = [bus('7302', T, 30, { top: true })];
   assert.equal(steadyPlans(shown, []), shown);
   assert.equal(steadyPlans(shown, null), shown);
-  const fresh = [bus('5608', T, 30, { times: [0, 1] }), bus('5608', T + 20 * 60_000, 30, { lead: false, times: null })];
+  const fresh = [bus('7302', T, 30, { times: [0, 1] }), bus('7302', T + 20 * 60_000, 30, { lead: false, times: null })];
   const out = steadyPlans(shown, fresh);
   assert.equal(out.length, 2);
   assert.deepEqual(out[0].times, [0, 1]);
@@ -68,8 +68,8 @@ test('nothing found again keeps what is shown; the list\'s indexes stay', () => 
 });
 
 test('the open way is found again by its lines, its time moved', () => {
-  const open = bus('5608', T + 5 * 60_000, 30);
-  const list = [bus('182', T, 20), bus('5608', T + 8 * 60_000, 30), bus('5608', T + 40 * 60_000, 30, { lead: false })];
+  const open = bus('7302', T + 5 * 60_000, 30);
+  const list = [bus('182', T, 20), bus('7302', T + 8 * 60_000, 30), bus('7302', T + 40 * 60_000, 30, { lead: false })];
   assert.equal(samePlanAt(list, open), 1);
   assert.equal(samePlanAt([bus('182', T, 20)], open), -1);
 });

@@ -48,7 +48,7 @@ Taiwan's buses, 台鐵, 高鐵, metros and YouBike in one app, with trips planne
 
 ## Features
 
-- **Orbit AI:** 用說的查路線: say where and when (明天早上八點從新竹車站到台北101); plain phrases are read by code, a time by AI, shown as understood before 看路線. 下雨改搭車: rain due on the way (from Orbit Weather, on the phone) puts a bus or the metro before a YouBike or a long walk, the wet legs marked with a drop. 這班為什麼慢: a late train's 晚 N 分 opens where it is and when it reaches you.
+- **Orbit AI:** 用說的查路線: say where and when (明天早上八點從台中車站到台北101); plain phrases are read by code, a time by AI, shown as understood before 看路線. 下雨改搭車: rain due on the way (from Orbit Weather, on the phone) puts a bus or the metro before a YouBike or a long walk, the wet legs marked with a drop. 這班為什麼慢: a late train's 晚 N 分 opens where it is and when it reaches you.
 - **With the family:** a fare you set out on is offered to Orbit Money as a 交通 entry (車資記帳); other apps open a trip to a place (`#plan?to=`).
 - **Map:** every bus stop with live arrival times, YouBike stations with regular bikes, e-bikes (電輔車) and docks counted apart (the five nearest along the bottom), train and metro stations, search and your pins.
 - **Trip planning** across bus, 台鐵, 高鐵, the metros and YouBike, ranked by door-to-door minutes and how much bother each way is, first plans in a second or two. There is always a recommendation.
@@ -57,7 +57,7 @@ Taiwan's buses, 台鐵, 高鐵, metros and YouBike in one app, with trips planne
 - **Timetables:** 台鐵 and 高鐵 station to station, stations picked on a train map (北部, 中部, 南部, 東部) or from nearby and recent ones, the picker showing only the line you chose (高鐵's one line, 南港 to 左營); every 台鐵 train says 準點, 晚 N 分 or 未發車 and opens in its own card; a bus route's fares between any two stops; bus routes and stops, and each city's metro drawn big and straight, full screen, with every station searchable and the trains arriving now.
 - **高鐵訂票:** a 高鐵 ride opens 高鐵's own booking with the trip filled in, in the T Express app or on 高鐵's site.
 - **YouBike rental timer** that warns before TPASS's free half hour runs out and offers docks nearby.
-- **到站提醒:** "tell me when the 5608 is 5 minutes away", checked by the server while the phone is locked.
+- **到站提醒:** "tell me when the 307 is 5 minutes away", checked by the server while the phone is locked.
 - **Service notices** from the operators themselves: a stopped line or route is marked and never planned.
 - **Saved places and trips** (家, 學校, your own), synced through the Orbit Pass.
 - **Every screen, either way up:** on a phone on its side, a tablet or a computer the map fills the screen with the trip as a panel at its left, and 交通 puts the trip card beside what's near.

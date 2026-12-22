@@ -10,7 +10,7 @@ const nav = await import('../public/lib/nav.mjs');
 const settle = async () => {
   for (let n = 0; n < 50; n++) await new Promise(r => setImmediate(r));
 };
-const sts = ['竹東', '榮華', '上員', '竹中', '新竹'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, lat: 24.74, lon: 121.09 - n * 0.02 }));
+const sts = ['雲谷', '晴川', '石泉', '青嵐', '月港'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, lat: 23.56, lon: 120.81 - n * 0.02 }));
 const S = n => ({ name: sts[n].name, lat: sts[n].lat, lon: sts[n].lon });
 const run = (no, t0) => ({ sys: 'tra', no, type: '區間', stops: sts.map((s, n) => ({ st: s.key, arr: t0 + n * 4 * 60e3 - 30e3, dep: t0 + n * 4 * 60e3 })) });
 const trips = [run('101', T(8, 0)), run('103', T(8, 30))];
@@ -19,11 +19,11 @@ test("a train's day unread as the trip starts (TDX failing, nothing kept): its s
   let unread = true;
   nav.useRail({ dayTrips: async () => (unread ? [] : trips), railStations: async () => sts, traLive: async () => new Map() });
   try {
-    const O = { name: 'Home', lat: 24.742, lon: 121.0905 };
+    const O = { name: 'Home', lat: 23.558, lon: 120.8095 };
     const legs = [
       { mode: 'walk', from: O, to: S(0), dep: T(7, 52), arr: T(7, 56), dur: 240 },
       { mode: 'tra', name: '區間', short: '區間 101', train: { no: '101', type: '區間' }, from: S(0), to: S(3), dep: T(8, 0), arr: T(8, 12) - 30e3, dur: 690, path: sts.slice(0, 4).map(s => [s.lat, s.lon]) },
-      { mode: 'walk', from: S(3), to: { name: 'Dest', lat: 24.742, lon: sts[3].lon }, dep: T(8, 12), arr: T(8, 16), dur: 240 }
+      { mode: 'walk', from: S(3), to: { name: 'Dest', lat: 23.558, lon: sts[3].lon }, dep: T(8, 12), arr: T(8, 16), dur: 240 }
     ];
     clock.set(T(7, 57));
     const { st: s } = start({ legs, dep: legs[0].dep, arr: legs[2].arr, tags: [] }, { resume: { i: 1, phase: 'before', reached: 1 } });
@@ -37,7 +37,7 @@ test("a train's day unread as the trip starts (TDX failing, nothing kept): its s
     await settle();
     assert.deepEqual(
       nav.navRide(1)?.stops.slice(nav.navRide(1).i, nav.navRide(1).j + 1).map(x => x.name),
-      ['竹東', '榮華', '上員', '竹中']
+      ['雲谷', '晴川', '石泉', '青嵐']
     );
   } finally {
     nav.useRail({});

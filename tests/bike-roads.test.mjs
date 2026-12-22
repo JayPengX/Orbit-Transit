@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bikeTrip, useStreetWalks, useStreetRides } from '../public/lib/plan.mjs';
 
-// feedback, from 示範麵店 on 竹北's 示範街 home to 示範公園: told to return
+// feedback, from 示範麵店 on 星河's 示範街 home to 示範公園: told to return
 // the bike at 示範體育場 ("it should pick 示範國中 cause that's more
 // intuitive"). Google's walks had stopped answering (its matrix, 403), so the
 // walk from 示範國中 was OpenStreetMap's 460 m round the school, not Google's
@@ -10,13 +10,13 @@ import { bikeTrip, useStreetWalks, useStreetRides } from '../public/lib/plan.mjs
 // walked back twice. Real numbers (2026-11-07): the rides from 示範二公園
 // by OpenStreetMap's bike router, the walks Google's and OpenStreetMap's.
 const P = (name, lat, lon) => ({ name, lat, lon });
-const from = P('示範麵店', 24.8335, 121.0085);
-const home = P('示範公園', 24.81614, 121.0171);
+const from = P('示範麵店', 23.4665, 120.8915);
+const home = P('示範公園', 23.48386, 120.8829);
 const st = (uid, name, lat, lon) => ({ uid, name, lat, lon, kind: 'yb2', bikes: 5, ebike: 3, ret: 10, ok: true });
-const dock = st('w', '示範二公園', 24.83231, 121.00963);
-const school = st('c', '示範國中', 24.81872, 121.01597);
-const stadium = st('t', '示範體育場', 24.81913, 121.01859);
-const park = st('g', '示範公園', 24.81614, 121.0171);
+const dock = st('w', '示範二公園', 23.46769, 120.89037);
+const school = st('c', '示範國中', 23.48128, 120.88403);
+const stadium = st('t', '示範體育場', 23.48087, 120.88141);
+const park = st('g', '示範公園', 23.48386, 120.8829);
 const bikes = [dock, school, stadium, park];
 const key = (a, b) => `${a.lat.toFixed(5)},${a.lon.toFixed(5)}|${b.lat.toFixed(5)},${b.lon.toFixed(5)}`;
 // The streets' walks from the door (Google's or OpenStreetMap's, the shorter) and the rides from the dock.

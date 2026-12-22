@@ -20,7 +20,7 @@ function opening({ active = true } = {}) {
 }
 const at = h => Date.parse(`2026-11-17T${h}:00+08:00`);
 const trip = { id: 's9', name: '上班', from: null, to: { name: '公司', lat: 25.03, lon: 121.56 }, time: '08:10', days: [1, 2, 3, 4, 5] };
-const pair = { from: { sys: 'tra', id: '1210', name: '新竹' }, to: { sys: 'tra', id: '1190', name: '竹北' } };
+const pair = { from: { sys: 'tra', id: '1210', name: '月港' }, to: { sys: 'tra', id: '1190', name: '星河' } };
 
 // Opening on 查時刻 (or a #plan link) saved before the Pass answered: the
 // save stamped this phone's old copy newer, the merge kept it, and a trip

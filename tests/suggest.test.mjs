@@ -5,13 +5,13 @@ import { suggest, tripScore, busScore, trainScore, bikeScore, homeScore, MAX_SUG
 import { twAt } from '../public/lib/util.mjs';
 
 const T = (hm, date = '2026-10-05') => twAt(date, hm); // a Monday
-const HOME = { id: 'p1', name: '家', icon: 'home', lat: 24.8, lon: 120.97 };
-const SCHOOL = { id: 'p2', name: '學校', icon: 'school', lat: 24.78, lon: 121.04 };
-const FAR = { lat: 24.83, lon: 121.0 }; // ~4 km from home
-const AT_HOME = { lat: 24.8002, lon: 120.9702 };
+const HOME = { id: 'p1', name: '家', icon: 'home', lat: 23.5, lon: 120.93 };
+const SCHOOL = { id: 'p2', name: '學校', icon: 'school', lat: 23.52, lon: 120.86 };
+const FAR = { lat: 23.47, lon: 120.9 }; // ~4 km from home
+const AT_HOME = { lat: 23.4998, lon: 120.9298 };
 const trip = (o = {}) => ({ id: 't1', label: '上學', to: { name: '學校', lat: SCHOOL.lat, lon: SCHOOL.lon }, leaveAt: T('08:00'), recurring: true, today: true, ...o });
-const bus = (o = {}) => ({ id: 'b1', route: '5608', stop: '竹東', at: T('07:50'), live: true, ...o });
-const bike = (o = {}) => ({ uid: 'k1', name: '新竹火車站', bikes: 6, ebike: 2, ret: 9, d: 120, ok: true, ...o });
+const bus = (o = {}) => ({ id: 'b1', route: '7302', stop: '雲谷', at: T('07:50'), live: true, ...o });
+const bike = (o = {}) => ({ uid: 'k1', name: '月港火車站', bikes: 6, ebike: 2, ret: 9, d: 120, ok: true, ...o });
 const kinds = list => list.map(x => x.kind);
 
 test('suggest: nothing known, nothing suggested', () => {
@@ -59,7 +59,7 @@ test('suggest: a pinned bus counts only on its way, soon, and near you more', ()
 test('suggest: a pinned train leaving within 90 minutes', () => {
   assert.equal(trainScore(95), 0);
   assert.ok(trainScore(10) > trainScore(60));
-  const r = suggest({ now: T('17:00'), trains: [{ id: 'n1', from: '新竹', to: '台北', dep: T('17:25') }] });
+  const r = suggest({ now: T('17:00'), trains: [{ id: 'n1', from: '月港', to: '台北', dep: T('17:25') }] });
   assert.deepEqual(kinds(r), ['train']);
   assert.equal(Math.round(r[0].minutes), 25);
 });
@@ -97,7 +97,7 @@ test('suggest: a saved trip that ends at 家 is the way home, not a second card'
 });
 
 test('suggest: ranked best first, the same input the same order', () => {
-  const input = { now: T('18:30'), here: FAR, places: [HOME], buses: [bus({ at: T('18:38') })], trains: [{ id: 'n1', from: '新竹', to: '竹北', dep: T('18:50') }], bikes: [bike({ d: 200 })] };
+  const input = { now: T('18:30'), here: FAR, places: [HOME], buses: [bus({ at: T('18:38') })], trains: [{ id: 'n1', from: '月港', to: '星河', dep: T('18:50') }], bikes: [bike({ d: 200 })] };
   const a = suggest(input);
   const b = suggest(input);
   assert.deepEqual(a, b);
@@ -109,10 +109,10 @@ test('suggest: ranked best first, the same input the same order', () => {
 test('suggest: a saved trip at 18:40 is news from about 18:20 to a few minutes after it', async () => {
   const { tripNow } = await import('../public/lib/tab-go.mjs');
   const { cleanSaved } = await import('../public/lib/store.mjs');
-  const stop = { name: '新竹車站', lat: 24.8015, lon: 120.9717 };
+  const stop = { name: '月港車站', lat: 23.4985, lon: 120.9283 };
   // (Away from both ends, as the sheet reads it: the trip as home.mjs hands it over.)
   const t = cleanSaved({ id: 's1', name: '回家', from: stop, to: { name: '家', lat: HOME.lat, lon: HOME.lon }, time: '18:40', days: [1, 2, 3, 4, 5] });
-  const here = { lat: 24.83, lon: 121.0 };
+  const here = { lat: 23.47, lon: 120.9 };
   const at = hm => {
     const now = T(hm);
     const w = tripNow(t, here, now);
@@ -131,15 +131,15 @@ test('suggest: a saved trip at 18:40 is news from about 18:20 to a few minutes a
 test('常去: a place planned to at this hour on days like this comes up; not when already there, nor with too few trips', async () => {
   const { suggest, usualTrip } = await import('../public/lib/suggest.mjs');
   const at = (d, hm) => Date.parse(`${d}T${hm}:00+08:00`);
-  const gym = { name: '健身房', lat: 24.81, lon: 120.97, ts: ['2026-10-20', '2026-10-22', '2026-10-27', '2026-10-29'].map(d => at(d, '18:40')) };
-  const shop = { name: '巨城', lat: 24.809, lon: 120.975, ts: [at('2026-10-25', '14:00'), at('2026-10-18', '15:00')] };
+  const gym = { name: '健身房', lat: 23.49, lon: 120.93, ts: ['2026-10-20', '2026-10-22', '2026-10-27', '2026-10-29'].map(d => at(d, '18:40')) };
+  const shop = { name: '星城', lat: 23.491, lon: 120.925, ts: [at('2026-10-25', '14:00'), at('2026-10-18', '15:00')] };
   const now = at('2026-11-03', '18:30');
   const u = usualTrip([gym, shop], now);
   assert.equal(u.place.name, '健身房');
   // Morning: nothing usual then.
   assert.equal(usualTrip([gym, shop], at('2026-11-03', '09:00')), null);
   // Already there: nothing.
-  assert.equal(usualTrip([gym], now, { lat: 24.8101, lon: 120.9701 }), null);
+  assert.equal(usualTrip([gym], now, { lat: 23.4899, lon: 120.9299 }), null);
   // Twice is not a habit.
   assert.equal(usualTrip([{ ...gym, ts: gym.ts.slice(0, 2) }], now), null);
   const list = suggest({ now, recents: [gym, shop] });
@@ -148,7 +148,7 @@ test('常去: a place planned to at this hour on days like this comes up; not wh
 
 test('去公司 / 去學校: a working day\'s morning at 家, from the first day; not on a holiday, later, away from 家, or with a saved trip there', async () => {
   const { goScore } = await import('../public/lib/suggest.mjs');
-  const WORK = { id: 'p3', name: '公司', icon: 'work', lat: 24.786, lon: 121.017 };
+  const WORK = { id: 'p3', name: '公司', icon: 'work', lat: 23.514, lon: 120.883 };
   const places = [HOME, WORK];
   const r = suggest({ now: T('07:40', '2026-11-04'), here: AT_HOME, places });
   assert.equal(r[0].kind, 'go');
@@ -165,9 +165,9 @@ test('去公司 / 去學校: a working day\'s morning at 家, from the first day
 
 test('常去 by Taiwan\'s calendar: a holiday is a day off, so the workday commute isn\'t guessed on it', async () => {
   const { usualTrip } = await import('../public/lib/suggest.mjs');
-  const work = { name: '公司', lat: 24.786, lon: 121.017, ts: ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-27'].map(d => T('07:50', d)) };
+  const work = { name: '公司', lat: 23.514, lon: 120.883, ts: ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-27'].map(d => T('07:50', d)) };
   assert.equal(usualTrip([work], T('07:45', '2026-10-28'))?.place.name, '公司');
-  assert.equal(usualTrip([work], T('07:45', '2026-10-26')), null, '光復節補假');
+  assert.equal(usualTrip([work], T('07:45', '2026-10-26')), null, '長青節補假');
   assert.equal(usualTrip([work], T('07:45', '2026-10-31')), null, 'a Saturday');
 });
 
@@ -181,10 +181,10 @@ test('a guess of a place learns: passed over too often it stops, gone to it rise
   assert.ok(up > suggest({ ...evening, fb: () => 0.2 })[0].score);
   // One look a day, by the place and by the place on that weekday.
   const item = placeItem(HOME, T('19:00'));
-  assert.equal(item.id, `to:24.8000,120.9700:2026-10-05`);
-  assert.deepEqual(item.keys, ['to:24.8000,120.9700', 'to:24.8000,120.9700@1']);
+  assert.equal(item.id, `to:23.5000,120.9300:2026-10-05`);
+  assert.deepEqual(item.keys, ['to:23.5000,120.9300', 'to:23.5000,120.9300@1']);
   // Out at 17:40 on a 補習班 day: 補習班, not 回家 yet.
-  const cram = { name: '補習班', lat: 24.802, lon: 120.975, ts: ['2026-09-22', '2026-09-24', '2026-09-29', '2026-10-01'].map(d => T('17:40', d)) };
+  const cram = { name: '補習班', lat: 23.498, lon: 120.925, ts: ['2026-09-22', '2026-09-24', '2026-09-29', '2026-10-01'].map(d => T('17:40', d)) };
   const r = suggest({ now: T('17:35', '2026-10-06'), here: FAR, places: [HOME], recents: [cram] });
   assert.equal(r[0].kind, 'usual');
   assert.ok(!r.some(x => x.kind === 'home'));

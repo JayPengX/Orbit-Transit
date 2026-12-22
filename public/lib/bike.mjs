@@ -8,7 +8,7 @@ import { BIKE_CITIES } from './city.mjs';
 const STATION_FIELDS = '$select=StationUID,StationName,StationPosition,BikesCapacity,ServiceType';
 const LIVE_FIELDS = '$select=StationUID,ServiceStatus,AvailableRentBikes,AvailableReturnBikes,AvailableRentBikesDetail,UpdateTime';
 
-// 「YouBike2.0_新竹火車站(東站)」 → 「新竹火車站(東站)」.
+// 「YouBike2.0_月港火車站(東站)」 → 「月港火車站(東站)」.
 export const bikeName = n => String(n || '').replace(/^YouBike\s*\d(\.\d)?E?_/i, '').replace(/^iBike\d?(\.\d)?_?/i, '');
 
 // TDX's station list and availability → [{ uid, name, lat, lon, cap, kind,

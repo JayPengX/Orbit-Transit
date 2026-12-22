@@ -1,5 +1,5 @@
 // A train into a metro's area goes on by the metro (feedback, home in
-// 竹北 to 台北101 at 22:06: recommended was a YouBike to 六家, 高鐵 0690 to
+// 星河 to 台北101 at 22:06: recommended was a YouBike to 楓林, 高鐵 0690 to
 // 板橋, 區間 2254 to 松山 and a 14-minute YouBike; "we can just go HSR to
 // Taipei then Metro"). Our router's trains end at a 台鐵 or 高鐵 station;
 // each one's stops in the area are now a way on by the metro too, ranked
@@ -14,7 +14,7 @@ import { metroMapAt } from '../public/lib/metroroute.mjs';
 const T = (h, m) => Date.UTC(2026, 10, 6, h - 8, m);
 const st = (key, name, lat, lon) => ({ key, sys: key.split(':')[0], id: key.split(':')[1], name, lat, lon });
 const stations = [
-  st('hsr:1030', '新竹', 24.8081, 121.0403),
+  st('hsr:1030', '月港', 23.4919, 120.8597),
   st('hsr:1020', '板橋', 25.0143, 121.4635),
   st('hsr:1010', '台北', 25.0477, 121.5173),
   st('hsr:0990', '南港', 25.0531, 121.6071),
@@ -25,7 +25,7 @@ const trip = (sys, no, stops) => ({ id: `${sys}:2026-11-06:${no}`, sys, no, code
 const hsr = trip('hsr', '0690', [['hsr:1030', 22, 27], ['hsr:1020', 22, 57], ['hsr:1010', 23, 5], ['hsr:0990', 23, 13]]);
 const tra = trip('tra', '2254', [['tra:1020', 23, 1], ['tra:0990', 23, 15]]);
 const net = network(stations, [hsr, tra], []);
-const home = { name: '家', lat: 24.81614, lon: 121.0171 };
+const home = { name: '家', lat: 23.48386, lon: 120.8829 };
 const 台北101 = { name: '台北101購物中心', lat: 25.0339, lon: 121.5645 };
 const pt = k => ({ name: net.st.get(k).name, lat: net.st.get(k).lat, lon: net.st.get(k).lon });
 const leg = (t, a, b) => trainLeg(net, { trip: t, from: t.stops[a].st, to: t.stops[b].st, dep: t.stops[a].dep, arr: t.stops[b].arr, stops: b - a, fromK: a });
@@ -61,9 +61,9 @@ test('the 高鐵 into 台北: a way on by the metro from each of its stops there
   const on = await trainThenMetro([shown], net, 台北101, { metro });
   const say = p => p.legs.filter(l => l.mode !== 'walk').map(l => `${l.mode}:${l.from.name}>${l.to.name}`).join(' ');
   assert.deepEqual(on.map(say).sort(), [
-    'bike:家>新竹 hsr:高鐵新竹>高鐵南港 metro:高鐵南港>市政府',
-    'bike:家>新竹 hsr:高鐵新竹>高鐵台北 metro:高鐵台北>台北101/世貿',
-    'bike:家>新竹 hsr:高鐵新竹>高鐵板橋 metro:高鐵板橋>市政府'
+    'bike:家>月港 hsr:高鐵月港>高鐵南港 metro:高鐵南港>市政府',
+    'bike:家>月港 hsr:高鐵月港>高鐵台北 metro:高鐵台北>台北101/世貿',
+    'bike:家>月港 hsr:高鐵月港>高鐵板橋 metro:高鐵板橋>市政府'
   ]);
   // (Off the train at its stop's time, onto the metro after it.)
   for (const p of on) {

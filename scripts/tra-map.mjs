@@ -24,8 +24,8 @@ const LINES = [
   ['SU', '蘇澳線', 'Su-ao Line'],
   ['SA', '深澳線', 'Shen-ao Line'],
   ['PX', '平溪線', 'Pingxi Line'],
-  ['NW', '內灣線', 'Neiwan Line'],
-  ['LJ', '六家線', 'Liujia Line'],
+  ['NW', '霧溪線', 'Wuxi Line'],
+  ['LJ', '楓林線', 'Fenglin Line'],
   ['JJ', '集集線', 'Jiji Line'],
   ['SH', '沙崙線', 'Shalun Line']
 ];

@@ -39,8 +39,8 @@ export function fastest(plans, next = null, now = Date.now()) {
   return same ? null : best;
 }
 
-// What 最快 does, short enough for a 320 screen beside its time (Jay's
-// 320 rule): its first ride's name (區間 1718, 2), else YouBike, else 走路.
+// What 最快 does, short enough for a 320 screen beside its time (the 320 rule):
+// its first ride's name (區間 1718, 2), else YouBike, else 走路.
 export function bestText(p) {
   const r = rides(p)[0];
   if (r) return String(r.short || r.name || '').trim();

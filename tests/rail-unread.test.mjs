@@ -10,7 +10,7 @@ import { useSession } from '../public/lib/api.mjs';
 import { dayTrips, railNetwork } from '../public/lib/raildata.mjs';
 
 const DATE = '2030-01-08';
-const tra = { TrainDate: DATE, TrainTimetables: [{ TrainInfo: { TrainNo: '1101', TrainTypeCode: '6', TrainTypeName: { Zh_tw: '區間' }, EndingStationName: { Zh_tw: '新竹' } }, StopTimes: [{ StationID: '1000', ArrivalTime: '08:00', DepartureTime: '08:00' }, { StationID: '1210', ArrivalTime: '09:00', DepartureTime: '09:00' }] }] };
+const tra = { TrainDate: DATE, TrainTimetables: [{ TrainInfo: { TrainNo: '1101', TrainTypeCode: '6', TrainTypeName: { Zh_tw: '區間' }, EndingStationName: { Zh_tw: '月港' } }, StopTimes: [{ StationID: '1000', ArrivalTime: '08:00', DepartureTime: '08:00' }, { StationID: '1210', ArrivalTime: '09:00', DepartureTime: '09:00' }] }] };
 const hsr = [{ TrainDate: DATE, DailyTrainInfo: { TrainNo: '0101', EndingStationName: { Zh_tw: '左營' } }, StopTimes: [{ StationID: '1000', ArrivalTime: '08:00', DepartureTime: '08:00' }, { StationID: '1030', ArrivalTime: '08:30', DepartureTime: '08:30' }] }];
 
 test('a day read while TDX failed is asked again a minute on, and the network built again with its trains', async () => {

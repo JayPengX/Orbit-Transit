@@ -4,7 +4,7 @@
 import { off, T } from './navsim.mjs';
 
 const L = s => ({ name: s.name, lat: s.lat, lon: s.lon });
-const O = { name: 'Home', lat: 24.8, lon: 120.97 };
+const O = { name: 'Home', lat: 23.5, lon: 120.93 };
 
 // A bus: a walk 300 m east, a line that goes east then turns north (stops
 // 350 m apart, two more past yours), off at the 5th stop, 150 m to the place.
@@ -18,7 +18,7 @@ export function busRide({ depMin = 10 } = {}) {
   const t0 = T(8);
   const legs = [
     { mode: 'walk', from: O, to: L(st[0]), dep: t0, arr: t0 + 4 * 60e3, dur: 240 },
-    { mode: 'bus', name: '5608', short: '5608', from: L(st[0]), to: L(st[offAt]), dep: t0 + depMin * 60e3, arr: t0 + (depMin + 7) * 60e3, dur: 420, path: st.slice(0, offAt + 1).map(s => [s.lat, s.lon]) },
+    { mode: 'bus', name: '7302', short: '7302', from: L(st[0]), to: L(st[offAt]), dep: t0 + depMin * 60e3, arr: t0 + (depMin + 7) * 60e3, dur: 420, path: st.slice(0, offAt + 1).map(s => [s.lat, s.lon]) },
     { mode: 'walk', from: L(st[offAt]), to: D, dep: t0 + (depMin + 7) * 60e3, arr: t0 + (depMin + 9) * 60e3, dur: 120 }
   ];
   return { plan: { legs, dep: t0, arr: legs[2].arr, dest: { name: 'Dest', lat: D.lat, lon: D.lon } }, rides: new Map([[1, { stops: st, i: 0, j: offAt }]]), more: new Map([[1, st.slice(offAt + 1)]]) };

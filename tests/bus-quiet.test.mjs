@@ -24,19 +24,19 @@ test('a quiet stop: asked about once an estimate, never missing one', async () =
     const u = new URL(url);
     const stop = u.searchParams.get('stops');
     asked.push({ at: clock, stop });
-    const dt = stop === 'HSQ2' ? quiet(clock) : made(clock);
-    return answer([{ StopUID: stop, RouteUID: 'HSQ0010', EstimateTime: 300, DataTime: new Date(dt).toISOString() }]);
+    const dt = stop === 'HSQ7' ? quiet(clock) : made(clock);
+    return answer([{ StopUID: stop, RouteUID: 'HSQ3303', EstimateTime: 300, DataTime: new Date(dt).toISOString() }]);
   };
   api.useSession({ ensureToken: async () => 'tok' });
   try {
     // A stop card's beat (10 s) for 4 minutes: a busy stop and a quiet one.
     for (let s = 0; s < 240; s += 10) {
       clock = t0 + s * 1000;
-      await api.busEta('HsinchuCounty', { stops: ['HSQ1'] });
-      await api.busEta('HsinchuCounty', { stops: ['HSQ2'] });
+      await api.busEta('HsinchuCounty', { stops: ['HSQ0'] });
+      await api.busEta('HsinchuCounty', { stops: ['HSQ7'] });
     }
     const of = stop => asked.filter(x => x.stop === stop).map(x => x.at);
-    const q = of('HSQ2');
+    const q = of('HSQ7');
     // Every estimate of its own it would have had asking each beat, it had.
     const all = new Set();
     for (let s = 0; s < 240; s += 10) all.add(quiet(t0 + s * 1000));
@@ -44,7 +44,7 @@ test('a quiet stop: asked about once an estimate, never missing one', async () =
     // 8 of the city's estimates in 4 minutes, 4 of them its own: an ask each
     // and a second when one may not have reached the Worker yet (it was 16).
     assert.ok(q.length <= 13, `the quiet stop asked ${q.length} times: ${q.map(t => (t - t0) / 1000)}`);
-    assert.ok(of('HSQ1').length <= 10, `the busy stop asked ${of('HSQ1').length} times: ${of('HSQ1').map(t => (t - t0) / 1000)}`);
+    assert.ok(of('HSQ0').length <= 10, `the busy stop asked ${of('HSQ0').length} times: ${of('HSQ0').map(t => (t - t0) / 1000)}`);
   } finally {
     globalThis.fetch = was.fetch;
     Date.now = was.now;

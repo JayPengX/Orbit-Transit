@@ -1,4 +1,4 @@
-// Off the plan on the way (the owner: "I rarely encounter
+// Off the plan on the way (feedback: "I rarely encounter
 // that, make sure it works"): a stop missed, off too early, off too late,
 // the bus or train missed at the stop, a YouBike ride off its road. Each
 // noticed from the fixes alone, and what the trip does then.
@@ -64,18 +64,18 @@ test('stayed on past your stop (off too late): back on the ride, off at the next
   assert.equal(s.phase, 'on');
 });
 
-// A line east: 竹東 (0) … 新竹 (4), a train every 30 minutes.
-const sts = ['竹東', '榮華', '上員', '竹中', '新竹'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, lat: 24.74, lon: 121.09 - n * 0.02 }));
+// A line east: 雲谷 (0) … 月港 (4), a train every 30 minutes.
+const sts = ['雲谷', '晴川', '石泉', '青嵐', '月港'].map((name, n) => ({ key: `tra:${n}`, sys: 'tra', name, lat: 23.56, lon: 120.81 - n * 0.02 }));
 const S = n => ({ name: sts[n].name, lat: sts[n].lat, lon: sts[n].lon });
 const run = (no, t0) => ({ sys: 'tra', no, type: '區間', stops: sts.map((s, n) => ({ st: s.key, arr: t0 + n * 4 * 60e3 - 30e3, dep: t0 + n * 4 * 60e3 })) });
 const trips = [run('101', T(8, 0)), run('103', T(8, 30)), run('105', T(9, 0))];
 nav.useRail({ dayTrips: async () => trips, railStations: async () => sts, traLive: async () => new Map() });
 const trainTrip = () => {
-  const O = { name: 'Home', lat: 24.742, lon: 121.0905 };
+  const O = { name: 'Home', lat: 23.558, lon: 120.8095 };
   const legs = [
     { mode: 'walk', from: O, to: S(0), dep: T(7, 52), arr: T(7, 56), dur: 240 },
     { mode: 'tra', name: '區間', short: '區間 101', train: { no: '101', type: '區間' }, from: S(0), to: S(3), dep: T(8, 0), arr: T(8, 12) - 30e3, dur: 690, path: sts.slice(0, 4).map(s => [s.lat, s.lon]) },
-    { mode: 'walk', from: S(3), to: { name: 'Dest', lat: 24.742, lon: sts[3].lon }, dep: T(8, 12), arr: T(8, 16), dur: 240 }
+    { mode: 'walk', from: S(3), to: { name: 'Dest', lat: 23.558, lon: sts[3].lon }, dep: T(8, 12), arr: T(8, 16), dur: 240 }
   ];
   return { legs, dep: legs[0].dep, arr: legs[2].arr, tags: [] };
 };
@@ -102,19 +102,19 @@ test('on the train past your station (off too late): back on it, off at the next
   clock.set(T(8, 1));
   const { st: s, acts } = start(plan, { resume: { i: 1, phase: 'on', reached: 1 } });
   await settle();
-  // Along the line at a train's pace, through 上員 (2) and on toward 竹中 (3).
+  // Along the line at a train's pace, through 石泉 (2) and on toward 青嵐 (3).
   for (let f = 0.1; f <= 2.75; f += 0.08) {
     clock.add(15e3);
-    pos({ lat: 24.74, lon: 121.09 - f * 0.02 });
+    pos({ lat: 23.56, lon: 120.81 - f * 0.02 });
     await settle();
   }
   const stayed = acts.find(a => a[0] === 'stayed');
   assert.ok(stayed, JSON.stringify(acts.map(a => a[0])));
-  assert.equal(stayed[1].stop.name, '竹中');
+  assert.equal(stayed[1].stop.name, '青嵐');
 });
 
 test('off a YouBike ride’s road (a wrong turn): its way found again from where you are (asked of the router), never stuck on the old one', async () => {
-  const O = { name: 'A', lat: 24.8, lon: 120.97 };
+  const O = { name: 'A', lat: 23.5, lon: 120.93 };
   const B = { name: 'B', ...off(O, 0, 2000) };
   const legs = [
     { mode: 'bike', from: O, to: B, dep: T(8), arr: T(8, 8), dur: 480, poly: undefined, path: [[O.lat, O.lon], [B.lat, B.lon]] },

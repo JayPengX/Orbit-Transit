@@ -2,7 +2,7 @@
 // shows, through the app's own busEta (public/lib/api.mjs):
 //   node scripts/bus-rhythm.mjs           against a model of TDX and the Worker, an hour of beats,
 //                                         beside today's phone (every beat, the Worker's copy and a read behind it)
-//   node scripts/bus-rhythm.mjs --live [s] against the live Worker (the dev door), 新竹站's three cities, s seconds
+//   node scripts/bus-rhythm.mjs --live [s] against the live Worker (the dev door), 月港站's three cities, s seconds
 // The model: a city's estimates every 30.3 s (DataTime to the second), readable at TDX 7 s later ± J;
 // a small stop's rows sit some out; the Worker's copy per address (fresh 10 s, stale 60 s, had=).
 // 2026-11-06: 18 asks a minute → 7–9, each new estimate shown ~10 s sooner, none later.
@@ -12,9 +12,9 @@ import { fileURLToPath } from 'node:url';
 const API = new URL('../public/lib/api.mjs', import.meta.url).href;
 const args = process.argv.slice(2);
 const SETS = {
-  Hsinchu: 'HSZ291256,HSZ291301,HSZ291405,HSZ291740,HSZ291746,HSZ291747,HSZ291748,HSZ293711,HSZ296970,HSZ296971,HSZ298898,HSZ298899,HSZ299153,HSZ299155,HSZ304259,HSZ310266,HSZ310267,HSZ311555'.split(','),
-  HsinchuCounty: ['HSQ290813', 'HSQ290819', 'HSQ311410'],
-  InterCity: ['THB290782', 'THB290816']
+  Hsinchu: 'HSZ760785,HSZ760430,HSZ760138,HSZ760213,HSZ760215,HSZ760212,HSZ760219,HSZ764200,HSZ765623,HSZ765620,HSZ769969,HSZ769966,HSZ766084,HSZ766088,HSZ431786,HSZ403755,HSZ403752,HSZ400888'.split(','),
+  HsinchuCounty: ['HSQ763904', 'HSQ763906', 'HSQ400103'],
+  InterCity: ['THB763297', 'THB763905']
 };
 
 if (args[0] === '--live') {

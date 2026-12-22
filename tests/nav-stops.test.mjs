@@ -1,4 +1,4 @@
-// A trip with stops navigated as one (the owner: the first
+// A trip with stops navigated as one (feedback: the first
 // stretch had been a trip of its own): the whole trip's end, the YouBike
 // kept or returned at a stop (asked, with how long each takes on), and the
 // stations to swap bikes at after 25 minutes on one.
@@ -9,11 +9,11 @@ import { splitRide, parkAsk, laterEnd, nextStretch } from '../public/lib/nav.mjs
 const MIN = 60_000;
 const T = m => Date.parse('2026-11-03T08:00:00+08:00') + m * MIN;
 const P = (lat, lon, name = '') => ({ name, lat, lon });
-const A = P(24.8, 120.97, 'Home');
-const S1 = P(24.8, 120.975, 'YouBike A');
-const S2 = P(24.8, 121.02, 'YouBike B');
-const STOP = P(24.8005, 121.021, '全家');
-const NEXT = P(24.81, 121.03, '學校');
+const A = P(23.5, 120.93, 'Home');
+const S1 = P(23.5, 120.925, 'YouBike A');
+const S2 = P(23.5, 120.88, 'YouBike B');
+const STOP = P(23.4995, 120.879, '全家');
+const NEXT = P(23.49, 120.87, '學校');
 
 // Walk to a station, a 25-minute ride, a walk to the stop; school after it.
 function trip({ later = true } = {}) {
@@ -22,7 +22,7 @@ function trip({ later = true } = {}) {
     { mode: 'bike', name: 'YouBike', from: S1, to: S2, dep: T(3), arr: T(28), dur: 1500, rent: { uid: 'a', ...S1 }, ret: { uid: 'b', ...S2 } },
     { mode: 'walk', from: S2, to: STOP, dep: T(28), arr: T(30), dur: 120 }
   ];
-  const next = { legs: [{ mode: 'walk', from: STOP, to: P(24.805, 121.025, '站'), dep: T(30), arr: T(33), dur: 180 }, { mode: 'bus', short: '5608', name: '5608', from: P(24.805, 121.025, '站'), to: NEXT, dep: T(35), arr: T(45), dur: 600 }], dep: T(30), arr: T(45) };
+  const next = { legs: [{ mode: 'walk', from: STOP, to: P(23.495, 120.875, '站'), dep: T(30), arr: T(33), dur: 180 }, { mode: 'bus', short: '7302', name: '7302', from: P(23.495, 120.875, '站'), to: NEXT, dep: T(35), arr: T(45), dur: 600 }], dep: T(30), arr: T(45) };
   return { legs, dep: T(0), arr: T(30), dest: STOP, then: [NEXT], ...(later ? { later: [next] } : {}) };
 }
 
@@ -42,10 +42,10 @@ test('on a YouBike to a stop with more after it: keep it or return it, with how 
   assert.equal(a.text, `停著騎過去快 ${a.back - a.keep} 分`);
   // The bus after it sooner than riding on: returning it said to be.
   const far = trip();
-  far.then = [P(24.9, 121.2, '遠方')];
+  far.then = [P(23.4, 120.7, '遠方')];
   const b = parkAsk(far, 1);
   assert.ok(b.keep > b.back + 2);
-  assert.equal(b.text, `還車搭 5608 快 ${b.keep - b.back} 分`);
+  assert.equal(b.text, `還車搭 7302 快 ${b.keep - b.back} 分`);
   // The last place: nothing after it, nothing to ask.
   assert.equal(parkAsk({ ...p, then: [] }, 1), null);
   // A walk: not asked.
@@ -70,8 +70,8 @@ test('on a YouBike to a stop with more after it: keep it or return it, with how 
 
 test('附近換車: the ride cut at a station on its way, the second a new rental, the rest moved with it', () => {
   const p = trip();
-  const mid = { uid: 'm', name: 'YouBike M', lat: 24.8, lon: 121.0 };
-  const here = P(24.8, 120.998);
+  const mid = { uid: 'm', name: 'YouBike M', lat: 23.5, lon: 120.9 };
+  const here = P(23.5, 120.902);
   assert.equal(splitRide(p, 1, mid, here, T(25)), true);
   assert.equal(p.legs.length, 4);
   const [, a, b, w] = p.legs;
@@ -91,7 +91,7 @@ test('arrived at a stop: the next stretch as planned, navigated straight on whil
   const p = trip();
   // On time: the walk to the bus begun now, the places after it carried on.
   const q = nextStretch(p, false, T(30));
-  assert.equal(q.legs[1].short, '5608');
+  assert.equal(q.legs[1].short, '7302');
   assert.equal(q.legs[0].dep, T(30));
   assert.deepEqual(q.then, []);
   // A minute late: the walk moves, the bus still made.
@@ -100,7 +100,7 @@ test('arrived at a stop: the next stretch as planned, navigated straight on whil
   // never planned again (feedback: "you already planned it").
   const late = nextStretch(p, false, T(33));
   assert.equal(late.late, true);
-  assert.equal(late.legs[1].short, '5608');
+  assert.equal(late.legs[1].short, '7302');
   assert.ok(late.legs[0].dep >= T(33));
   // The bike kept where the stretch returned it (or the other way): planned again.
   assert.equal(nextStretch(p, true, T(30)), null);

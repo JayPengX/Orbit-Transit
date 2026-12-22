@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { bikeTrip, bikeOnly } from '../public/lib/plan.mjs';
 
 // 偏好電輔車 (the plans card's ⚡): of two stations about as near, the one with 電輔車 there now.
-const at = { name: '家', lat: 24.8, lon: 120.97 };
-const to = { name: '清大', lat: 24.794, lon: 120.993 };
+const at = { name: '家', lat: 23.5, lon: 120.93 };
+const to = { name: '示範大', lat: 23.506, lon: 120.907 };
 const st = (uid, lat, lon, bikes, ebike) => ({ uid, name: uid, lat, lon, bikes, ebike, ret: 10, ok: true });
-const bikes = [st('near', 24.8003, 120.9702, 12, 0), st('ebike', 24.8009, 120.9706, 3, 4), st('far-e', 24.8045, 120.966, 0, 9), st('end', 24.7942, 120.9928, 5, 5)];
+const bikes = [st('near', 23.4997, 120.9298, 12, 0), st('ebike', 23.4991, 120.9294, 3, 4), st('far-e', 23.4955, 120.934, 0, 9), st('end', 23.5058, 120.9072, 5, 5)];
 const ride = legs => legs.find(l => l.mode === 'bike');
 
 test('without the preference: the nearest station, a plain YouBike', () => {

@@ -30,16 +30,16 @@ function rng(seed) {
 }
 const gauss = r => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r());
 
-// Places around Hsinchu.
+// Places on the tests' made-up map.
 const P = (name, lat, lon, icon) => ({ id: name, name, lat, lon, ...(icon ? { icon } : {}) });
-const HOME = P('家', 24.8, 120.97, 'home');
-const WORK = P('公司', 24.786, 121.017, 'work');
-const WORK2 = P('新公司', 24.772, 121.045, 'work');
-const SCHOOL = P('學校', 24.795, 121.0, 'school');
-const GYM = P('健身房', 24.81, 120.99);
-const MARKET = P('市場', 24.805, 120.96);
-const CRAM = P('補習班', 24.802, 120.975);
-const PARENTS = P('爸媽家', 24.83, 121.01);
+const HOME = P('家', 23.5, 120.93, 'home');
+const WORK = P('公司', 23.514, 120.883, 'work');
+const WORK2 = P('新公司', 23.528, 120.855, 'work');
+const SCHOOL = P('學校', 23.505, 120.9, 'school');
+const GYM = P('健身房', 23.49, 120.91);
+const MARKET = P('市場', 23.495, 120.94);
+const CRAM = P('補習班', 23.498, 120.925);
+const PARENTS = P('爸媽家', 23.47, 120.89);
 
 // A person: what they've pinned, and their week. A habit: [days (0 Sun … 6 Sat, 'work' a workday), hour, spread (min), chance, place].
 const PEOPLE = {
@@ -55,7 +55,7 @@ const PEOPLE = {
 
 function dayOf(who, seed) {
   const r = rng(seed);
-  const others = Array.from({ length: 25 }, (_, i) => P(`地點${i}`, 24.76 + r() * 0.09, 120.93 + r() * 0.12));
+  const others = Array.from({ length: 25 }, (_, i) => P(`地點${i}`, 23.45 + r() * 0.09, 120.85 + r() * 0.12));
   const days = [];
   for (let d = 0; d < DAYS; d++) {
     const date = addDays(START, d);

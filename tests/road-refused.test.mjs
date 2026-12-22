@@ -11,8 +11,8 @@ test('a road the router refused once is asked again, not held as none', async ()
   let n = 0;
   globalThis.fetch = async () => (++n === 1 ? new Response('busy', { status: 429 }) : new Response(JSON.stringify({ routes: [{ geometry: 'abc', distance: 420, duration: 300 }] }), { headers: { 'Content-Type': 'application/json' } }));
   try {
-    const a = { lat: 24.80161, lon: 120.97161 };
-    const b = { lat: 24.80431, lon: 120.97581 };
+    const a = { lat: 23.49839, lon: 120.92839 };
+    const b = { lat: 23.49569, lon: 120.92419 };
     assert.equal(await roadPath('walk', a, b), null, 'refused: no road now');
     assert.deepEqual(await roadPath('walk', a, b), { poly: 'abc', dist: 420, dur: 300 }, 'asked again');
     assert.equal(n, 2);
