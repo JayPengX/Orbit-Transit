@@ -72,7 +72,7 @@ Taiwan's buses, 台鐵, 高鐵, metros and YouBike in one app, with trips planne
 | Data | The operators' own sources first, read by the phone where it can: 台鐵's open data and boards, 高鐵's timetable (GTFS), each city's bus site (臺北, 新北, 新竹, 桃園, 臺中, 臺南, 高雄, 公路局), the metros' own screens, YouBike's own list; TDX (Taiwan's transport data exchange) only as a backup, through the Orbit proxy on Cloudflare Workers; weekly bus packs from TDX's GTFS and line shapes in Cloudflare R2; 台鐵's track © OpenStreetMap contributors (ODbL), `public/rail-tra.json` |
 | Maps | Google Maps under the month's cap, else Leaflet with NLSC's tiles; walks on Google's streets, else OpenStreetMap |
 | Routing | Our own 台鐵/高鐵 router (Connection Scan) and metro router, beside Google's planner (TDX's planner is off since the move to its free tier) |
-| Tests | `node --test`, including navigation driven fix by fix and the owner's verdicts on real trips |
+| Tests | `node --test`, including navigation driven fix by fix |
 
 ## How it works
 
@@ -110,8 +110,8 @@ public/
 │   ├── service.mjs                            operators' notices as rules
 │   └── tab-*.mjs, map.mjs, store.mjs          each tab; the map; the Pass's data
 └── sw.js
-scripts/                   live trips, verdicts, replays, metro maps
-tests/                     node --test, with tests/verdicts/
+scripts/                   replays, metro maps
+tests/                     node --test
 MAP.md                     how it works, file by file
 ```
 
@@ -142,14 +142,7 @@ node ../Orbit-Core/tools/preview.mjs transit --live --serve --port 8123
 
 `--dark`, `--lang en`, `--webkit` (Safari's engine) and the other flags are listed in [Orbit-Core/tools/README.md](https://github.com/JayPengX/Orbit-Core/blob/main/tools/README.md).
 
-Run a trip on today's real data, and compare the ranking before and after a change:
-
-```bash
-node scripts/live.mjs 新竹站 清大
-node scripts/live.mjs --against HEAD
-```
-
-`scripts/replay.mjs` re-runs a debug log (`--why` shows each way's score) and `scripts/verdict.mjs` saves a new verdict.
+`scripts/replay.mjs` re-runs a debug log (`--why` shows each way's score).
 
 ## Deploying
 

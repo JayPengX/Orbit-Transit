@@ -49,7 +49,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 - **地圖:** YouBike stations (live counts read by the phone from YouBike's own `parkingInfo`; the proxy's TDX counts if it fails; `bike.mjs`), every bus stop with live times (stations from weekly 0.05° tiles in R2, `packs.mjs stationRows`), train and metro stations, search (`uniqueResults`), pins, a trip planned from anywhere. The map is Google under the month's cap, else NLSC (`map.mjs`).
 - **交通** (`lib/board.mjs`): trips as cards with when to leave (`tripWhy`, `lastGuess` for an instant first paint, `tripLate`), 其他班次 (`otherWays`), pins; 建議 (`lib/suggest.mjs`, learning on the kit's `feedback.mjs` as `fb:transit`; `node scripts/backtest-usual.mjs --against <ref>`).
 - **查時刻:** 台鐵/高鐵 station to station (`trainNow`, `traDelays`), 查車次, line maps (`linemap.mjs`), bus routes and stop timetables (`findRoutes`, `stopTable`), 捷運 as metro maps (`metromap.mjs`, worked out by `scripts/metro-maps.mjs` into `metro-drawings.mjs`; `metro-ui.mjs`).
-- **Planning** (`lib/planner.mjs`): Google's and TDX's planners side by side with our own 台鐵/高鐵 router (`rail.mjs`, Connection Scan) and metro router (`trainThenMetro`); walks (`walkPlan`, Google, else OpenStreetMap); buses re-timed by TDX's live estimates (`adjustPlan`, `live.mjs seenAt`, `nextCatchable`, `boardEarly`); a stale feed (`ETA_STALE` 4 min, `ETA_GHOST` 15) never shown as live; lagging buses re-counted from GPS (`lib/busgps.mjs gpsFix`); YouBike stations by street walks and road rides (`api.mjs bikeRides`); fares (`raildata.mjs planFare`, `tpass.mjs`); 追公車 (`lib/chase.mjs`); 指定車次 (`lib/ticket.mjs`); on board (`lib/aboard.mjs`: the train navigation has you on). The first plans wait at most 1.5 s (`FIRST_WAIT`) on the buses' live times and 0.4 s on their notices (`NOTICE_WAIT`); the trains 0.4 s on 台鐵's notices, then go on the ones last read on the phone (`service.mjs traNoticesSoon`; the second round checks the fresh ones), and on the day's timetable kept on the phone, read again behind (`raildata.mjs rawTrips`; tomorrow's read from the afternoon, `warmRail`); the second round's own looks (the direct buses, `busLink`; the buses to the stations, `busToRail`) start with the first, and the whole plan is shown at most 3 s after the first (`steady.mjs SETTLE_MS`). Bus times near 新竹 (新竹市, 新竹縣, 公路客運) are asked 30 stops an ask (`near.mjs chunkOf`: the Worker reads 30 from 新竹's site at once, the rest after); a lagging bus's GPS mend waits 1.5 s (`bus.mjs MEND_WAIT`); YouBike near a point reads only the circles that reach it (`bike.mjs cityBikesNear`). A saved trip's ways are kept and re-timed live. A bus estimate that waited its whole 8 s isn't asked again at once (`api.mjs` `once`), and with 桃園's (臺中's, 臺南's, 高雄's) own rows in hand the Worker's for the rest are waited for 3 s (`REST_WAIT`). `node scripts/live-check.mjs [--at HH:MM] [--by arrive]` runs live.mjs's batch on today's data against the faults that kept coming back (wrong way, the same plan twice, a bus chain recommended, a way that can't be done, leaving before the time asked, first plans over 6 s or all over 15).
+- **Planning** (`lib/planner.mjs`): Google's and TDX's planners side by side with our own 台鐵/高鐵 router (`rail.mjs`, Connection Scan) and metro router (`trainThenMetro`); walks (`walkPlan`, Google, else OpenStreetMap); buses re-timed by TDX's live estimates (`adjustPlan`, `live.mjs seenAt`, `nextCatchable`, `boardEarly`); a stale feed (`ETA_STALE` 4 min, `ETA_GHOST` 15) never shown as live; lagging buses re-counted from GPS (`lib/busgps.mjs gpsFix`); YouBike stations by street walks and road rides (`api.mjs bikeRides`); fares (`raildata.mjs planFare`, `tpass.mjs`); 追公車 (`lib/chase.mjs`); 指定車次 (`lib/ticket.mjs`); on board (`lib/aboard.mjs`: the train navigation has you on). The first plans wait at most 1.5 s (`FIRST_WAIT`) on the buses' live times and 0.4 s on their notices (`NOTICE_WAIT`); the trains 0.4 s on 台鐵's notices, then go on the ones last read on the phone (`service.mjs traNoticesSoon`; the second round checks the fresh ones), and on the day's timetable kept on the phone, read again behind (`raildata.mjs rawTrips`; tomorrow's read from the afternoon, `warmRail`); the second round's own looks (the direct buses, `busLink`; the buses to the stations, `busToRail`) start with the first, and the whole plan is shown at most 3 s after the first (`steady.mjs SETTLE_MS`). Bus times near 新竹 (新竹市, 新竹縣, 公路客運) are asked 30 stops an ask (`near.mjs chunkOf`: the Worker reads 30 from 新竹's site at once, the rest after); a lagging bus's GPS mend waits 1.5 s (`bus.mjs MEND_WAIT`); YouBike near a point reads only the circles that reach it (`bike.mjs cityBikesNear`). A saved trip's ways are kept and re-timed live. A bus estimate that waited its whole 8 s isn't asked again at once (`api.mjs` `once`), and with 桃園's (臺中's, 臺南's, 高雄's) own rows in hand the Worker's for the rest are waited for 3 s (`REST_WAIT`).
 - **Ranking** (`plan.mjs rank`): fold the ways a person wouldn't take, then order by door-to-door minutes plus a small table of bother (`scoreParts`).
 - **Navigation** (`nav.mjs`, `navlive.mjs`): the whole trip on the map, steps moving by GPS (`rideAlong`, `rideOn`, `offPlan`, `fixAt`), 台鐵 delays from 台鐵's own boards through the Worker (`traTrain`, `traLive`), `pickedPlan`, `pastHurry`, the 出狀況 card, stops (`stopShort`, `peek`, `parkAsk`, `PLAN_V`), 換條分支 (the plans it was picked from that share its start kept as `branches`; `branch.mjs`, `navBranch`), resumes after the app is swiped away. Replays: `node scripts/replay-nav.mjs <log.json>`; `tests/nav-replay.test.mjs` replays `tests/fixtures/trips/`. 台鐵's track is OpenStreetMap's (`public/rail-tra.json`, `scripts/rail-osm.mjs`, ODbL credited in README).
 - **Timers and alerts:** the YouBike rental timer (`rental.mjs`, `splitRide`); 到站提醒 (`alerts.mjs`, checked by the Worker every 2 minutes).
@@ -97,10 +97,6 @@ npm test
 ```
 
 ```bash
-node scripts/live.mjs 新竹站 清大
-```
-
-```bash
 node ../Orbit-Core/tools/preview.mjs transit --live --width 375
 ```
 
@@ -113,14 +109,9 @@ node ../Orbit-Core/tools/preview.mjs transit --live --width 375
   `node --import ./.kit/no-net.mjs scripts/gps-sweep.mjs [--seeds 6]
   [--reopen s]` runs every trip × situation × profile (0 wrong of 840,
   2026-11-12); `tests/nav-gps.test.mjs` keeps the ones that went wrong right.
-- `npm test` includes navigation driven fix by fix (`tests/nav-drive.test.mjs`)
-  and the owner's verdicts (`tests/verdicts/`): real trips,
-  ranked again with buses a few minutes off. A verdict that flips fails.
-  Save a new one with `scripts/verdict.mjs`.
-- When changing the ranking, also run `node scripts/live.mjs --against
-  HEAD` (old against new on today's data) and read what moved.
+- `npm test` includes navigation driven fix by fix (`tests/nav-drive.test.mjs`).
 - `scripts/replay.mjs` re-runs a 除錯紀錄 (`--why` shows the score).
-- `live.mjs` and `verdict.mjs` read the proxy through `scripts/dev-fetch.mjs`:
+- Dev tools read the proxy through `scripts/dev-fetch.mjs`:
   each address once in 5 minutes for every tool run (Orbit-Core's
   `tools/live-keep.mjs`; `ORBIT_LIVE_KEEP=off` asks each time), so
   `--against`'s two runs see the same buses. `timing.mjs` and
@@ -136,7 +127,7 @@ A push to `main` tests, stamps versions and deploys to Cloudflare.
 
 | This | Also check |
 | --- | --- |
-| The score or ranking | The verdicts, `live.mjs --against`, `replay.mjs` |
+| The score or ranking | `replay.mjs` |
 | A TDX path | Orbit-Core's `TDX_RULES` and cache times, the `bus` push check, `scripts/timing.mjs --warm` (asks before and after) |
 | Pack formats | Orbit-Core's `builders/buses.js` |
 | Navigation steps | `ot.nav.v1` resuming, lock-screen notices (`kind: nav`) |
