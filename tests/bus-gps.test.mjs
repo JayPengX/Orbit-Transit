@@ -1,4 +1,4 @@
-// A lagging bus placed by its GPS, on the real 晨光7號 of 2026-11-03 18:14:45:
+// A lagging bus placed by its GPS, on 晨光7號 of the made-up test map at 18:14:45:
 // TDX's estimates for every bus last made at 18:08:53 (6 minutes), its GPS
 // fixes 20 to 30 seconds old. 101-ZX (toward 星河) left 示範南路口 at
 // 18:11:22 (TDX's own stop events) and at 18:14:18 was 600 m past 示範路口

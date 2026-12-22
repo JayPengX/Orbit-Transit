@@ -18,6 +18,7 @@ import { decodeGoogle, decodeFlexible, tw, twAt, minsText, distText, meters, add
 import { cityFromAddress, cityAt, cityOf } from '../public/lib/city.mjs';
 import { parseSystem, lineRuns, upcoming, interchanges, firstLast, frequency } from '../public/lib/metro.mjs';
 import { schematic, faults } from '../public/lib/metromap.mjs';
+import './made-up-rivers.mjs';
 
 const T = hm => twAt('2026-10-05', hm);
 
@@ -173,7 +174,7 @@ const busPlan = P(T('08:00'), [
   { mode: 'bus', short: '20', dur: 600, dist: 1000, dep: T('10:06'), arr: T('10:16'), from: { name: '市府', lat: 25.0410, lon: 121.5655 }, to: { name: '101', lat: 25.0335, lon: 121.5654 } }
 ]);
 
-test('YouBike stations: by where they are, not by the bikes or docks there now, except where a trip starts with the bike: never one empty as you plan (the owner); one out of service isn’t one', () => {
+test('YouBike stations: by where they are, not by the bikes or docks there now, except where a trip starts with the bike: never one empty as you plan (feedback); one out of service isn’t one', () => {
   assert.equal(rentNear(O, BIKES).uid, 'a');
   assert.equal(rentNear(O, BIKES, { ebike: true }).uid, 'a');
   const station = { lat: 23.4980, lon: 120.9282 };
@@ -366,10 +367,10 @@ test('route search: exact, then starting with, then containing, then by place', 
     { uid: '2', name: '2', from: '月港', to: '星河' },
     { uid: '3', name: '藍2', from: '台北', to: '內湖' },
     { uid: '4', name: '182', from: '月港', to: '港南' },
-    { uid: '5', name: '7302', from: '月港', to: '雲谷' }
+    { uid: '5', name: '7305', from: '月港', to: '雲谷' }
   ];
   assert.deepEqual(findRoutes(list, '2').map(r => r.name), ['2', '20', '藍2', '182']);
-  assert.deepEqual(findRoutes(list, '雲谷').map(r => r.name), ['7302']);
+  assert.deepEqual(findRoutes(list, '雲谷').map(r => r.name), ['7305']);
   // (11-17) Typed in full-width, the same routes.
   assert.deepEqual(findRoutes(list, '２').map(r => r.name), ['2', '20', '藍2', '182']);
   assert.deepEqual(findRoutes(list, '台北').map(r => r.name), ['藍2'], '台 and 臺 are one');
@@ -442,7 +443,7 @@ test('Taiwan time, minutes and distances', () => {
   assert.equal(minsText(8 * 60), '8 分');
   assert.equal(distText(850), '850 公尺');
   assert.equal(distText(12_400), '12 公里');
-  assert.ok(Math.abs(meters(25.0478, 121.517, 23.4984, 120.9284) - 60_500) < 2000);
+  assert.ok(Math.abs(meters(25.0478, 121.517, 24.1369, 120.685) - 131_700) < 2000);
 });
 
 test('cities: from an address, from a point, written 台 or 臺', () => {
@@ -573,7 +574,7 @@ test('saved trips, pinned trains and preferences: cleaned, nothing allowed is ev
 
 test('TPASS: buses and 台鐵 inside its cities free, 高鐵 never, YouBike’s first half hour', () => {
   const hh = tpassOf('hh');
-  const city = pt => (pt.lat > 24.75 ? 'HsinchuCounty' : 'MiaoliCounty');
+  const city = pt => (pt.lat < 24 ? 'HsinchuCounty' : 'MiaoliCounty');
   const plan = { legs: [{ mode: 'bike', dur: 900, from: { lat: 23.5, lon: 121 }, to: { lat: 23.5, lon: 121 } }, { mode: 'bus', from: { lat: 23.5, lon: 121 }, to: { lat: 23.51, lon: 121 } }], fare: 30 };
   assert.equal(coverage(plan, hh, city).all, true);
   assert.equal(fareOf(plan, coverage(plan, hh, city)).cost, 0);
@@ -642,7 +643,7 @@ test('每 30 分鐘換車: any station on the way, not only one by the 26-minute
   assert.equal(cut[0].to.name, '石泉');
   assert.ok(cut.every(l => l.dur <= 33 * 60), 'each part within the half hour');
   // Off the way (2 km to the side), or with no bike to take again: the ride stays whole.
-  const off = { ...mid, uid: 'y4', lat: 24.82 };
+  const off = { ...mid, uid: 'y4', lat: 23.48 };
   assert.equal(bikeTrip(a, b, [a, off, b], T('16:45'), { swap: true }).filter(l => l.mode === 'bike').length, 1);
   const empty = { ...mid, bikes: 0, ebike: 0 };
   assert.equal(bikeTrip(a, b, [a, empty, b], T('16:45'), { swap: true }).filter(l => l.mode === 'bike').length, 1);
@@ -769,7 +770,7 @@ test('a one-time trip: its day only, weeks ahead too, and let go once its time i
   assert.equal(tripNow(t, home, twAt('2026-10-25', '08:00')), null, 'over');
   assert.ok(tripOver(t, twAt('2026-10-25', '00:30')));
   // (Its time 20 minutes gone, not the day's end: feedback, riding the
-  // train he'd pinned, 交通 kept it and offered other trains from 月港.)
+  // train that was pinned, 交通 kept it and offered other trains from 月港.)
   assert.ok(!tripOver(t, twAt('2026-10-24', '09:15')), 'just gone: still news');
   assert.ok(tripOver(t, twAt('2026-10-24', '09:21')));
   assert.equal(tripNow(t, home, twAt('2026-10-24', '09:30')), null, 'gone by then, never planned again from where it set out');
@@ -846,7 +847,7 @@ test('by a departure time: a plan that has you leave before it sinks out; riding
   const out = rank([lateL, soonL], { now: T('08:00'), by: 'arrive', deadline: T('08:00'), clock: T('07:21'), o, d });
   assert.equal(out[0].legs[0].short, '晨光7號');
   // Late already, every minute waited is a minute later there: the train now,
-  // in at 08:18, over the bus in 34 minutes, in at 08:50 (上學 at 07:20, 2026-11-12).
+  // in at 08:18, over the bus in 34 minutes, in at 08:50 (a morning trip).
   const nowT = finish({ legs: [leg('bike', 'YouBike', '07:20', '07:45'), leg('tra', '區間 1806', '07:47', '08:12'), leg('walk', '', '08:12', '08:18', { dist: 500 })] });
   const waitB = finish({ legs: [leg('bus', '5700', '07:54', '08:44'), leg('walk', '', '08:44', '08:50', { dist: 400 })] });
   for (const opts of [{ now: T('07:30'), by: 'arrive', deadline: T('07:30'), clock: T('07:20') }, { now: T('07:20'), late: true }]) assert.equal(rank([waitB, nowT], { ...opts, o, d })[0].legs[1].short, '區間 1806', JSON.stringify(opts));
@@ -954,7 +955,7 @@ test('navigation for any plan not yet over (a later one says when to leave); its
 
 test('inside your TPASS area only what the pass takes: no 高鐵, no 普悠瑪, unless that’s all', () => {
   const pass = tpassOf('hh');
-  const city = pt => (pt.lat > 24.6 ? 'HsinchuCounty' : 'Taipei');
+  const city = pt => (pt.lat < 24 ? 'HsinchuCounty' : 'Taipei');
   const a = { lat: 23.5, lon: 121 };
   const b = { lat: 23.6, lon: 120.8 };
   const leg = (mode, extra, dep, arr) => ({ mode, from: a, to: b, dep: T(dep), arr: T(arr), dur: (T(arr) - T(dep)) / 1000, dist: 0, ...extra });
@@ -1268,7 +1269,7 @@ test('a route sheet’s times: the nearest day it runs when not today; a live bu
   assert.equal(liveTrusted([], w, 1, at('2026-10-05', '07:20')), true, 'no timetable: as TDX says');
 });
 
-test('a ride over 示範溪 is timed round by its bridge, and nothing more held against it (the owner)', async () => {
+test('a ride over 示範溪 is timed round by its bridge, and nothing more held against it (feedback)', async () => {
   const { crossings } = await import('../public/lib/rivers.mjs');
   const stadium = { lat: 23.4788, lon: 120.8824 };
   assert.equal(crossings(stadium, { lat: 23.5015, lon: 120.8955 }), 1, '白鷺: over the river');
@@ -1452,7 +1453,7 @@ test("a change from one bus to another is barely a plan (Taiwan's buses don't ke
   assert.ok(score(busBus, { now: t0 }) > score(busTrain, { now: t0 }) + 20);
 });
 
-test('riding 16 minutes to a train anyway, riding the whole way in 27 is the better way (the owner); 45 minutes on a bike is not', () => {
+test('riding 16 minutes to a train anyway, riding the whole way in 27 is the better way (feedback); 45 minutes on a bike is not', () => {
   const t0 = Date.UTC(2026, 9, 5, 12);
   const at = m => t0 + m * 60_000;
   const ride = (from, min, ebike = false) => ({ mode: 'bike', ebike, dur: min * 60, dep: at(from), arr: at(from + min) });
@@ -1494,13 +1495,13 @@ test('riding or walking all the way: a card of its own, with no times to pick (y
 test('what’s near a point from the packs: the cells say which packs, a 公路客運 square’s stops found once; the buses due at them asked together, one ask a city', async () => {
   const { namesAround, packStops, stopsAround, etaStops, useWhere } = await import('../public/lib/near.mjs');
   const cell = (lat, lon) => `${Math.floor(lat / 0.02)}_${Math.floor(lon / 0.02)}`;
-  const w = { cell: 0.02, packs: ['HsinchuCounty', 'InterCity/24.75_121.00', 'bike:HsinchuCounty', 'Taipei'], cells: { [cell(23.479, 120.883)]: [0, 1, 2], [cell(25.05, 121.5)]: [3] } };
-  assert.deepEqual(namesAround(w, 23.479, 120.883, 500).sort(), ['HsinchuCounty', 'InterCity/24.75_121.00', 'bike:HsinchuCounty']);
+  const w = { cell: 0.02, packs: ['HsinchuCounty', 'InterCity/23.50_120.75', 'bike:HsinchuCounty', 'Taipei'], cells: { [cell(23.479, 120.883)]: [0, 1, 2], [cell(25.05, 121.5)]: [3] } };
+  assert.deepEqual(namesAround(w, 23.479, 120.883, 500).sort(), ['HsinchuCounty', 'InterCity/23.50_120.75', 'bike:HsinchuCounty']);
   const county = { raw: { stops: { S1: ['示範體育場', 23.4788, 120.8824], S2: ['遠', 23.4, 120.8] }, routes: [{ uid: 'HSQ0', name: '5615', ways: [['', '', 0, ['S1', 'S2']]], sched: [] }, { uid: 'HSQ7', name: '5619', ways: [['', '', 0, ['S1']]], sched: [] }] } };
   const inter = { raw: { stops: { T1: ['示範體育場', 23.4787, 120.8823] }, routes: [{ uid: 'THB0', name: '1820', ways: [['', '', 1, ['T1']]], sched: [] }] } };
   assert.deepEqual(packStops(county).find(s => s.uid === 'S1').routes.map(r => r.name), ['5615', '5619']);
   useWhere(w);
-  const packs = { HsinchuCounty: county, 'InterCity/24.75_121.00': inter };
+  const packs = { HsinchuCounty: county, 'InterCity/23.50_120.75': inter };
   const list = await stopsAround(23.4788, 120.8824, 900, { packFn: async n => packs[n] });
   assert.deepEqual(list.map(s => `${s.uid}:${s.scope}`), ['S1:HsinchuCounty', 'T1:InterCity']);
   assert.equal(await stopsAround(23.4788, 120.8824, 900, { packFn: async n => (n === 'HsinchuCounty' ? null : packs[n]) }), null, 'a pack not had: TDX is asked instead');
@@ -1555,7 +1556,7 @@ test('navigating, live: when you’ll be at the train from where you are (early,
     { mode: 'walk', dur: 120, dep: at(20), arr: at(22), from: { lat: 23.4984, lon: 120.9284 }, to: { lat: 23.4982, lon: 120.9347 } }
   ] });
   // 470 m from the station, two minutes in: there in ~7 (at 5 km/h), the train in 8.
-  const near = { lat: 24.8392 - 0.0042, lon: 121.0093 };
+  const near = { lat: 23.4608 + 0.0042, lon: 120.8907 };
   const a = navTimes(plan, 0, 'before', near, new Map(), at(2));
   assert.ok(a.ready.get(1) > at(7) && a.ready.get(1) < at(10));
   assert.equal(a.eta, at(22));
@@ -1564,13 +1565,13 @@ test('navigating, live: when you’ll be at the train from where you are (early,
   const b = navTimes(plan, 0, 'before', { lat: 23.4610, lon: 120.8907 }, new Map(), at(2));
   assert.equal(paceOf(plan, 0, 'before', b, new Map(), at(2)).tone, 'good');
   // A kilometre and a half away: 10 minutes late on an 18-minute walk, past
-  // what hurrying makes up: said so, never "hurry" (the owner).
+  // what hurrying makes up: said so, never "hurry" (feedback).
   const far = { lat: 23.4743, lon: 120.8907 };
   const c = navTimes(plan, 0, 'before', far, new Map(), at(2));
   assert.equal(paceOf(plan, 0, 'before', c, new Map(), at(2)).tone, 'bad');
   assert.match(paceOf(plan, 0, 'before', c, new Map(), at(2)).text, /趕不上了/);
   // 600 m out with the train in 7: a minute or two behind, hurry.
-  const close = navTimes(plan, 0, 'before', { lat: 24.8392 - 0.0054, lon: 121.0093 }, new Map(), at(3));
+  const close = navTimes(plan, 0, 'before', { lat: 23.4608 + 0.0054, lon: 120.8907 }, new Map(), at(3));
   assert.match(paceOf(plan, 0, 'before', close, new Map(), at(3)).text, /晚 [12] 分，快一點/);
   // A train 4 minutes late (its live time): you make it, and you're there later.
   const late = new Map([[1, at(14)]]);
@@ -1645,11 +1646,11 @@ test('trainWhere: from the live board; left a station is heading to the next; pa
 test('nextStop: on board, the stop you come to next from where you are', () => {
   assert.equal(nextStop(NSTOPS, 1, 6, null), 2);
   // Stopped at 站3: the next is 站4.
-  assert.equal(nextStop(NSTOPS, 1, 6, { lat: 24.8, lon: NSTOPS[3].lon }), 4);
+  assert.equal(nextStop(NSTOPS, 1, 6, { lat: 23.5, lon: NSTOPS[3].lon }), 4);
   // A little past 站3 towards 站4.
-  assert.equal(nextStop(NSTOPS, 1, 6, { lat: 24.8, lon: NSTOPS[3].lon + 0.0004 }), 4);
+  assert.equal(nextStop(NSTOPS, 1, 6, { lat: 23.5, lon: NSTOPS[3].lon + 0.0004 }), 4);
   // Never past yours.
-  assert.equal(nextStop(NSTOPS, 1, 6, { lat: 24.8, lon: NSTOPS[6].lon }), 6);
+  assert.equal(nextStop(NSTOPS, 1, 6, { lat: 23.5, lon: NSTOPS[6].lon }), 6);
 });
 
 test('rideOn: the stop you come to by where you are along the ride, near where it last had you: never back, never across to its way back', () => {
@@ -1791,7 +1792,7 @@ test("on board, your own pace: where the phone is along the ride's stops, how fa
   const cum = routeCum(NSTOPS);
   assert.ok(Math.abs(cum[9] - 9 * 111.5) < 10, String(cum[9]));
   // Halfway between 站2 and 站3, 20 m off the road: 2.5 stops along.
-  const a = alongRoute(NSTOPS, { lat: 24.8 + 0.00018, lon: NSTOPS[2].lon + 0.00055 }, cum);
+  const a = alongRoute(NSTOPS, { lat: 23.5 + 0.00018, lon: NSTOPS[2].lon + 0.00055 }, cum);
   assert.ok(Math.abs(a.d - cum[2] - (cum[3] - cum[2]) / 2) < 5 && a.off > 15 && a.off < 25, JSON.stringify(a));
   // 300 m in 2 minutes (a stop and a light included): 2.5 m/s; under a minute or 100 m: nothing yet.
   const t0 = 1_000_000;
@@ -1937,7 +1938,7 @@ test('search results: one row a place (the same name at the same spot, or the sa
     { kind: 'geo', id: 'g2', name: '星城購物中心 Big City', sub: '琥珀路229號', lat: 23.4902, lon: 120.9253 },
     { kind: 'geo', id: 'g3', name: '全家 星河店', sub: '星河市', lat: 23.47, lon: 120.89 },
     { kind: 'geo', id: 'g4', name: '全家 星河店', sub: '星河市月光六路', lat: 23.46, lon: 120.87 },
-    { kind: 'google', id: 'g5', name: '八方雲集', sub: '新竹市示範區' },
+    { kind: 'google', id: 'g5', name: '八方雲集', sub: '新竹市示範北區' },
     { kind: 'google', id: 'g6', name: '八方雲集', sub: '新竹市示範區' }
   ]);
   // (The full name kept in the first one's place: 星城購物中心 Big City.)
@@ -1996,13 +1997,13 @@ test('月港站’s front is one stop: one sign under three names (火車站, �
     st('HSQ47687', '東南街口', 23.50034, 120.92741, 'W', ['7302'])
   ];
   const groups = stopGroups(list);
-  assert.deepEqual(groups.map(g => g.group.map(x => x.uid).sort()), [['HSQ011014', 'HSQ011011', 'HSZ043083', 'HSZ043060', 'THB72529'], ['HSQ47687']]);
+  assert.deepEqual(groups.map(g => g.group.map(x => x.uid).sort()), [['HSQ011011', 'HSQ011014', 'HSZ043060', 'HSZ043083', 'THB72529'], ['HSQ47687']]);
   assert.equal(groups[0].name, '月港站', 'named as most of its buses call it');
   assert.deepEqual(stopSides(groups[0].group).map(x => x.group.length), [3, 2], 'one marker each side of the street, close in');
   // In any order.
   assert.deepEqual(stopGroups([...list].reverse()).map(g => g.group.length).sort(), [1, 5]);
   // Signs of one name every 60 m along a street: never one stop 180 m long.
-  const row = [0, 1, 2, 3].map(k => st(`r${k}`, '火車站', 24.81 + k * 0.00054, 120.97, 'N', ['1']));
+  const row = [0, 1, 2, 3].map(k => st(`r${k}`, '火車站', 23.49 - k * 0.00054, 120.93, 'N', ['1']));
   assert.ok(stopGroups(row).every(g => g.group.length <= 2));
   // Two names 40 m apart: two stops.
   assert.equal(stopGroups([st('a', '甲', 23.5, 121, 'N', []), st('b', '乙', 23.49964, 121, 'N', [])]).length, 2);
@@ -2057,7 +2058,7 @@ test('a YouBike station out of bikes or docks while on the way: the ride moved t
 });
 
 // feedback, from 示範公園 with 示範公園 out of bikes: 換附近的站 took
-// 示範東路口 (the nearest to 示範公園, behind him, a 550 m walk) over
+// 示範東路口 (the nearest to 示範公園, behind you, a 550 m walk) over
 // 示範國中 by the door. Now the planner's pick: the walk from where you are
 // and the ride on; more than 2 bikes where any station has.
 test('換附近的站: the station the planner would take from where you are, not the nearest to the old one', async () => {
@@ -2285,7 +2286,7 @@ test('a route’s stops: a bus between two stops is where a stop’s live time d
   assert.deepEqual(two.map((_, k) => busAt(two, k)), [true, true, false]);
 });
 
-test('navigation ends at the door, never on the way there: walking a lane round to home 120 m off, the straight line hardly nearer, goes on; stopped at the door, or within 60 m, it’s there (the owner)', async () => {
+test('navigation ends at the door, never on the way there: walking a lane round to home 120 m off, the straight line hardly nearer, goes on; stopped at the door, or within 60 m, it’s there (feedback)', async () => {
   const { arrival } = await import('../public/lib/nav.mjs');
   const home = { lat: 23.5037, lon: 120.8821 };
   const t0 = T('21:06');
@@ -2325,11 +2326,11 @@ test('navigating, the map shows the stage you are at: a bike ride close up (neve
   const span = pts => meters(Math.min(...pts.map(p => p.lat)), Math.min(...pts.map(p => p.lon)), Math.max(...pts.map(p => p.lat)), Math.max(...pts.map(p => p.lon)));
   const bike = stageView(plan, 1, 'before', P('', 23.4842, 120.8815), path);
   assert.ok(span(bike) < 1500, `the ride close up: ${Math.round(span(bike))} m`);
-  assert.ok(!bike.some(p => p.lat < 24.8), 'not on to 雲谷');
+  assert.ok(!bike.some(p => p.lat > 23.5), 'not on to 雲谷');
   const walk = stageView(plan, 2, 'before', P('', 23.4871, 120.8767), path);
   assert.ok(walk.some(p => p.lat === st.lat && p.lon === st.lon), 'a walk: on to the stop');
   assert.ok(span(walk) >= 120, 'never closer than a street (street level: feedback)');
-  // The last 120 m home: close up, not framed like a ride (the owner).
+  // The last 120 m home: close up, not framed like a ride (feedback).
   const home = { legs: [{ mode: 'bike', from: park, to: P('示範國中', 23.5028, 120.8819) }, { mode: 'walk', from: P('示範國中', 23.5028, 120.8819), to: P('家', 23.5037, 120.8821) }] };
   const last = stageView(home, 1, 'before', P('', 23.5028, 120.8819), path);
   assert.ok(span(last) < 350, `the walk home: ${Math.round(span(last))} m`);
@@ -2338,11 +2339,11 @@ test('navigating, the map shows the stage you are at: a bike ride close up (neve
   assert.ok(span(wait) < 160, `waiting: the street, which side the stop is on, ${Math.round(span(wait))} m`);
   // Still a way off it: you and the stop both.
   const nearing = stageView(plan, 3, 'before', P('', 23.486, 120.878), path);
-  assert.ok(nearing.some(p => p.lat === 24.814) && span(nearing) > 200);
+  assert.ok(nearing.some(p => p.lat === 23.486) && span(nearing) > 200);
   assert.ok(wait.some(p => p.lat === st.lat && p.lon === st.lon));
   const on = stageView(plan, 3, 'on', P('', 23.5299, 120.8399), path);
-  assert.ok(!on.some(p => p.lat > 24.8), 'on board: from you on, not where you got on');
-  assert.ok(on.some(p => p.lat < 24.74), 'to your stop');
+  assert.ok(!on.some(p => p.lat < 23.5), 'on board: from you on, not where you got on');
+  assert.ok(on.some(p => p.lat > 23.56), 'to your stop');
 });
 
 test("a bus's estimate counts from when TDX made it (its DataTime), not from when it was read: \"4 minutes\" read again a minute later is 3 minutes, the countdown never back up", () => {
@@ -2435,7 +2436,7 @@ test('a YouBike ride shows where it goes back on the map (a swap: once, where th
 test("a trip's YouBike stations: where you take one its bikes, where it goes back its docks, a swap's both, once", async () => {
   const { planBikes, planBikeMarker } = await import('../public/lib/tab-map.mjs');
   const st = (uid, lat, o = {}) => ({ uid, name: uid, lat, lon: 121, bikes: 5, ebike: 2, ret: 19, ...o });
-  const [A, B, C] = [st('A', 24.8), st('B', 24.81), st('C', 24.83, { ret: 0 })];
+  const [A, B, C] = [st('A', 23.5), st('B', 23.49), st('C', 23.47, { ret: 0 })];
   const ride = (r, t) => ({ mode: 'bike', from: { lat: r.lat, lon: r.lon }, to: { lat: t.lat, lon: t.lon }, rent: r, ret: t });
   const roles = list => list.map(b => `${b.st.uid}:${b.rent ? '借' : ''}${b.ret ? '還' : ''}`);
   assert.deepEqual(roles(planBikes([{ mode: 'walk' }, ride(A, C), { mode: 'walk' }])), ['A:借', 'C:還']);
@@ -2479,11 +2480,11 @@ test('Apple Maps for a walk or a ride (我的 → 導航 App): walking or cyclin
 test('YouBike stations by the streets where known: by 示範體育場 (151 m on foot), not 示範國中 round the stadium block (503 m, 350 as the crow flies) nor 示範停車場 (511 m: a walk past 5 minutes to save a little riding); the walk to it its street length', async () => {
   const { useStreetWalks } = await import('../public/lib/plan.mjs');
   const here = { lat: 23.4802, lon: 120.88225 };
-  // 八方雲集 星河縣政二店, a 4-minute walk past 示範停車場 (where the owner's plan left the bike).
+  // 八方雲集 星河縣政二店, a 4-minute walk past 示範停車場 (where a plan left the bike).
   const to = { lat: 23.4745, lon: 120.8872 };
   const st = (uid, name, lat, lon) => ({ uid, name, lat, lon, bikes: 2, ebike: 2, ret: 10, ok: true });
   const bikes = [st('ty', '示範體育場', 23.48087, 120.88141), st('cg', '示範國中', 23.48128, 120.88403), st('gm', '示範停車場', 23.47754, 120.88451)];
-  // By the straight line, 示範國中 looks a short walk on the way (the owner's plan: 4′ for 670 m).
+  // By the straight line, 示範國中 looks a short walk on the way (a plan: 4′ for 670 m).
   assert.equal(rentNear(here, bikes, { to, first: true }).uid, 'cg');
   // Google's walks (what the planner asks for the stations near each end).
   const street = { ty: 151, cg: 503, gm: 511 };
@@ -2620,7 +2621,7 @@ test('one rule for names: a station however written (月港火車站 finds 月�
   assert.ok(sameWay(p, q));
   assert.ok(!sameWay({ legs: [bus('5', 1_000_000)] }, { legs: [bus('7302', 1_000_000)] }));
   // Pinned as the old rule wrote it (no numerals read): still the same way.
-  assert.equal(pinSig('bus:快捷八|tra:星河>月港'), pickSig(q) + '|tra:星河>月港');
+  assert.equal(pinSig('bus:晨光七|tra:星河>月港'), pickSig(q) + '|tra:星河>月港');
 });
 
 test("the pass's copy with every list full still fits what the Worker takes (200,000 characters: at 100,000 a full one was refused, and lost without a word)", async () => {
@@ -3002,7 +3003,7 @@ test('back-to-back walks read as one (TDX walks to a metro exit, then to its pla
 
 test('a long route name sits in its badge on two lines, its words over its number; a short or Latin one stays on one', async () => {
   const { noHtml } = await import('../public/lib/bus-ui.mjs');
-  assert.match(noHtml('晨光7號支'), /<i>快捷<\/i><i>8號支<\/i>/);
+  assert.match(noHtml('晨光7號支'), /<i>晨光<\/i><i>7號支<\/i>/);
   assert.equal(noHtml('182'), '<span>182</span>');
   assert.equal(noHtml('1813E'), '<span>1813E</span>');
   assert.equal(noHtml('藍15'), '<span>藍15</span>');
@@ -3220,7 +3221,7 @@ test('a TRA station’s board across midnight: at 23:40 the 00:05 is tonight’s
 
 test('in English a stop named for a station says it in English: 月港站, 苗栗站 (a headsign), 港南轉運站, a city’s 火車站; any other name as it is', async () => {
   const { learnName, stopEn } = await import('../public/lib/util.mjs');
-  learnName('月港', 'Hsinchu');
+  learnName('月港', 'Yuegang');
   learnName('苗栗', 'Miaoli');
   learnName('港南', 'Gangnan');
   assert.equal(stopEn('月港站'), 'Yuegang Station');

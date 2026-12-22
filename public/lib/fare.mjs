@@ -169,7 +169,7 @@ export function fareBetween(list, way, a, b, own = null) {
       const [sa, sb] = [stage(ia), stage(ib)];
       if (sa == null || sb == null) continue;
       let hit = sts.find(x => at(stops, x.OriginStage) === sa && at(stops, x.DestinationStage) === sb) || sts.find(x => at(stops, x.OriginStage) === sb && at(stops, x.DestinationStage) === sa);
-      // Inside one stage (seldom published: 新竹站 to 民生路口 on 5608): the
+      // Inside one stage (seldom published: 月港站 to 白瓷路口 on 7302): the
       // way's least fare, its 基本票價.
       if (!hit && sa === sb) hit = sts.map(x => [Math.min(...priceList(x.Fares).filter(f => f.who === 'adult').map(f => f.price)), x]).sort((x, y) => x[0] - y[0])[0]?.[1];
       if (hit) return { kind: 'stage', fares: priceList(hit.Fares) };

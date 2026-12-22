@@ -1,8 +1,8 @@
-// feedback, 16:14: navigating to 雲谷 for 區間 9931 at 17:12 (on to
-// 白鷺), he took 9925 an hour sooner, which ends at 青嵐. Riding it out of
-// 雲谷, the trip kept him on the walk to 雲谷, its road redrawn from wherever
+// feedback: navigating to 雲谷 for 區間 9931 at 17:12 (on to
+// 白鷺), the rider took 9925 an hour sooner, which ends at 青嵐. Riding it out of
+// 雲谷, the trip kept them on the walk to 雲谷, its road redrawn from wherever
 // the train had got to: 9925 doesn't reach 白鷺, so it was never taken for
-// the train he was on. Replayed here on that afternoon's timetable.
+// the train being ridden. Replayed here on a made-up afternoon's timetable.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clock, pos, tick, start, show, off } from './navsim.mjs';

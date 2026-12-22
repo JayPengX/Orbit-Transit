@@ -1,6 +1,6 @@
 // The direction (compass) question goes up only from a tap on your own dot, once a
 // launch, never after a no (feedback, twice: Transit asked every open,
-// first from any tap, then from 我的位置, which he taps each launch).
+// first from any tap, then from 我的位置, which gets tapped each launch).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

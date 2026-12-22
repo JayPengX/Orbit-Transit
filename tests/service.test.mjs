@@ -56,7 +56,7 @@ test('公車: a route its operator stops is off today', () => {
   // 國光's 【182】 and 【先導公車】, by the numbers in 新竹市's notice.
   assert.ok(busOff(bus, 'HSZ3097', '182', NOW));
   assert.ok(busOff(bus, 'HSZ3098', '先導公車', NOW));
-  // 金牌客運's list names 新竹縣: its 晨光1號 (0061).
+  // One operator's list names 新竹縣: its 晨光1號.
   assert.ok(busOff(bus, 'HSQ3350', '晨光1號', NOW));
   // A route no notice names: as it runs.
   assert.equal(busOff(bus, 'HSZ3203', '71', NOW), null);

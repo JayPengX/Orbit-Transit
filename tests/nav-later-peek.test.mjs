@@ -1,4 +1,4 @@
-// feedback on 自強 116, a trip with a stop (示範麵店) then home: the steps
+// feedback on a train trip with a stop (示範麵店) then home: the steps
 // after the stop were greyed and did nothing when tapped, the trip's YouBike
 // stations past the next train were gone from the map, and the trip under way
 // kept the stretch planned before the fix.
@@ -56,7 +56,7 @@ test('the trip under way is planned again when its stretches after a stop came f
 });
 
 // feedback 12:23 on the train: tapping the walk to 示範麵店 said 走到 34.8 公里,
-// 約 21:29 抵達 and moved the trip's end to 21:48: the step was timed from where he was.
+// 約 21:29 抵達 and moved the trip's end to 21:48: the step was timed from where the rider was.
 test('a step looked ahead to shows its own length; the trip’s time stays as it was', async () => {
   const { pos, tick } = await import('./navsim.mjs');
   clock.set(T(8, 0));
@@ -84,5 +84,5 @@ test('a trip with a stop: the bottom bar is when you are at the stop, not the wh
   assert.doesNotMatch(eta, /全程剩/);
   assert.match(eta, /<b>08:0[0-9]<\/b>/);
   assert.equal(nav.stopShort('示範麵店 示範店'), '示範麵店');
-  assert.equal(nav.stopShort('示範科技大學'), '國立陽明交通大…');
+  assert.equal(nav.stopShort('國立示範科技大學長青校區'), '國立示範科技大…');
 });

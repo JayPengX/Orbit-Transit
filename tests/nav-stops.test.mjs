@@ -1,4 +1,4 @@
-// A trip with stops navigated as one (the owner: the first
+// A trip with stops navigated as one (feedback: the first
 // stretch had been a trip of its own): the whole trip's end, the YouBike
 // kept or returned at a stop (asked, with how long each takes on), and the
 // stations to swap bikes at after 25 minutes on one.

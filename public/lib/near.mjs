@@ -92,7 +92,7 @@ const CHUNK = 300; // stops an ask (the Worker takes 400)
 // 新竹's and 公路客運's stops (Orbit-Core transit-free.js freeEta): the Worker
 // reads 30 of an ask's stops from 新竹's own site side by side, and only then
 // the rest from 公路局's site and TDX, one after the other. 157 stops around
-// 新竹站 in one ask took 6 s (2026-11-14) and every plan's buses waited on it;
+// 月港站 in one ask took 6 s (2026-11-14) and every plan's buses waited on it;
 // 30 an ask, each is in at the first read (and none of them is TDX's).
 export const SITE_CHUNK = 30;
 const SITE_SCOPES = new Set(['Hsinchu', 'HsinchuCounty', 'InterCity']);

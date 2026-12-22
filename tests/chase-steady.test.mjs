@@ -1,7 +1,7 @@
 // 追公車 steady and safe (feedback: "it keep switching between the
 // close one and the further one, and the further one recommendation is still
-// kind of suck and not safe enough to catch it"). On the real 晨光7號支 stops
-// and timetable of 2026-10-29 (新竹縣), the case it was made for: home 400 m
+// kind of suck and not safe enough to catch it"). On 晨光7號支's stops
+// and timetable of the made-up test map, the case it was made for: home 430 m
 // from 示範路口, the 08:24 caught at 示範三公園 by YouBike.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,12 +23,12 @@ const J = at('示範高中');
 const K = at('示範三公園');
 const pt = s => ({ name: s.name, lat: s.lat, lon: s.lon });
 const off = (p, n, e) => ({ lat: p.lat + n / 110_540, lon: p.lon + e / (111_320 * Math.cos((p.lat * Math.PI) / 180)) });
-const HOME = { name: 'Home', ...off(way.stops[I], -400, 0) };
+const HOME = { name: 'Home', ...off(way.stops[I], 430, 0) };
 const X = { w: way, i: I, sched };
 const leg = dep => ({ mode: 'bus', name: '晨光7號支', short: '晨光7號支', from: pt(way.stops[I]), to: pt(way.stops[J]), dep, arr: dep + rideTime(way, I, J, sched) * 1000, dur: rideTime(way, I, J, sched), route: { uid: 'HSQ3219', city: 'HsinchuCounty', dir: 1, stopUID: way.stops[I].uid } });
 function walkPlan(dep, walkFrom = t('08:20')) {
   const b = leg(dep);
-  const D = off(way.stops[J], 200, 0);
+  const D = off(way.stops[J], -200, 0);
   return {
     src: 'google',
     legs: [{ mode: 'walk', from: HOME, to: pt(way.stops[I]), dep: walkFrom, arr: walkFrom + 6 * MIN, dur: 360, dist: 520 }, b, { mode: 'walk', from: pt(way.stops[J]), to: { name: 'School', ...D }, dep: b.arr, arr: b.arr + 3 * MIN, dur: 180, dist: 250 }],
@@ -36,7 +36,7 @@ function walkPlan(dep, walkFrom = t('08:20')) {
     arr: b.arr + 3 * MIN
   };
 }
-const bikes = [{ uid: 'B0', name: 'Home YouBike', ...off(HOME, 0, 80), bikes: 5, ebike: 1, ret: 10 }, ...way.stops.slice(I + 1, J).map((s, k) => ({ uid: `B${k + 1}`, name: `${s.name} YouBike`, ...off(s, 60, 0), bikes: 5, ebike: 0, ret: 10 }))];
+const bikes = [{ uid: 'B0', name: 'Home YouBike', ...off(HOME, 0, -80), bikes: 5, ebike: 1, ret: 10 }, ...way.stops.slice(I + 1, J).map((s, k) => ({ uid: `B${k + 1}`, name: `${s.name} YouBike`, ...off(s, -60, 0), bikes: 5, ebike: 0, ret: 10 }))];
 // The 08:24 bus (or one `shift` later) at each stop after 示範路口.
 const dueAt = (shift = 0) => k => (k > I ? [t('08:24') + shift + rideTime(way, I, k, sched) * 1000] : []);
 const busOf = p => p.legs.find(l => l.mode === 'bus');

@@ -2,9 +2,9 @@
 //
 //   1. the planners (Google, TDX walking and TDX by YouBike) and our own
 //      台鐵 / 高鐵 router (YouBike to a station 1.2–4.5 km away when bikes
-//      are allowed: 竹北 → 六家, 千甲) side by side;
+//      are allowed: 星河 → 楓林, 白鷺) side by side;
 //   2. a train whose last station is far from the place goes on by a direct
-//      bus (竹中 → 5608 → 示範高中), when one comes soon;
+//      bus (青嵐 → 7302 → 示範高中), when one comes soon;
 //   3. the buses re-timed by what TDX says they're doing now;
 //   4. YouBike near both ends and the stations, its ideas added;
 //   5. ranked by what's practical, what TPASS covers counted free; a trip
@@ -36,7 +36,7 @@ import { ridesIn, onTicketTrain } from './ticket.mjs';
 const TRAINS = new Set(['tra', 'hsr']);
 
 // A trip's end's walks are from its spot on the map's ~40 m grid (tab-map
-// fromHere): planning again from home or school, or after the map's YouBike
+// fromHere): planning again from a saved place, or after the map's YouBike
 // strip asked from the same spot, they're the phone's (the newest 400 kept)
 // or the proxy's (kept a month), not five more of Google's for a step aside
 // (2026-11-06: a plan from where you stood asked again the five walks the map
@@ -77,8 +77,8 @@ async function cityFinder() {
 // A trip short enough to walk (2 km as the crow flies): the walk is a way
 // of its own, whatever the planners say. Google's planner gave it; past
 // Google's 100 trips a day (its limit, used up by mid-morning) it says
-// nothing, TDX's gives no walk, and a 600 m trip found no way at all (Jay
-// 2026-11-10). By the streets: Google's walk kept a month, else
+// nothing, TDX's gives no walk, and a 600 m trip found no way at all
+// (feedback). By the streets: Google's walk kept a month, else
 // OpenStreetMap's walking router, its line too; neither in 2 s, the
 // streets' guess (walkLeg). To be there by a time: in 5 minutes before it.
 export const WALK_TRIP_M = 2000;
@@ -94,7 +94,7 @@ const walkOf = (from, to) => Promise.race([walkTo(spotOf(from), to, { line: true
 // Our train plans that end far from the place, finished by a direct bus
 // (each train's looked for side by side).
 // (Off at the station a plan changes trains at too, on by bus from there instead of the next train:
-// 1831 to 竹中 and the 快捷8號, not only the 六家線 to 六家 and a bus, feedback.)
+// a train to 青嵐 and the 晨光7號, not only the 楓林線 to 楓林 and a bus, feedback.)
 const TRAIN_BUS_TRIES = 6;
 async function trainThenBus(plans, to, now) {
   const jobs = [];
@@ -111,12 +111,12 @@ async function trainThenBus(plans, to, now) {
   for (const [p, k] of offs) {
     const off = p.legs[k];
     if (!off.to?.lat || (meters(off.to.lat, off.to.lon, to.lat, to.lon) < 1200 && !p.legs[k + 1]?.bus)) continue;
-    // (Once a station, its soonest train: 千甲 three times over, at 16:55, 17:20 and 17:40, had
-    // left 竹中 no turn.)
+    // (Once a station, its soonest train: 白鷺 three times over, at 16:55, 17:20 and 17:40, had
+    // left 青嵐 no turn.)
     const key = off.to.name;
     if (tried.has(key) || tried.size >= TRAIN_BUS_TRIES) continue;
     tried.add(key);
-    // (Off the bus as far from the place as the direct buses may be, 1.1 km: 快捷8號 from 竹中 to 示範路口 was 900 m short of it.)
+    // (Off the bus as far from the place as the direct buses may be, 1.1 km: 晨光7號 from 青嵐 to 示範路口 was 900 m short of it.)
     jobs.push(busLink(off.to, to, off.arr + 2 * 60_000, { now, toM: 1100, n: 3 }).then(links => links.map(b => finish({ ...p, src: 'rail+bus', legs: [...p.legs.slice(0, k + 1), ...b.legs], live: b.live })), () => []));
   }
   return (await Promise.all(jobs)).flat();
@@ -170,7 +170,7 @@ export async function trainThenMetro(plans, net, to, { metro = metroPlans } = {}
 
 // A bus to the station where a bike won't do: without YouBike, to each
 // station near you too far to walk to (or over the river); with it, to one
-// too far to ride to (北埔 → 竹東's station, 7 km). On the way there, the direct
+// too far to ride to (北埔 → 雲谷's station, 7 km). On the way there, the direct
 // buses (busLink), then our trains from it when that bus gets in. Several
 // stations side by side; `trace` says what was found, for the 除錯紀錄.
 async function busToRail(net, from, to, at, { use, now, trace, bike = false }) {
@@ -289,14 +289,14 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   if (modes.bike) Promise.all([from, to].map(p => bikesAround(p.lat, p.lon).catch(() => []))).then(x => streetWalks(x.flat(), from, to)).catch(() => {});
   if (modes.bus) {
     stopsAround(to.lat, to.lon, 1100).catch(() => {});
-    // (The nearest ones: 157 stops around 新竹站 in one go held every bus behind them, 2026-11-14.)
+    // (The nearest ones: 157 stops around 月港站 in one go held every bus behind them, 2026-11-14.)
     if (soonish) stopsAround(from.lat, from.lon, 900).then(list => list?.length && etaStops(list.slice(0, WARM_STOPS).map(s => ({ uid: s.uid, scope: s.scope })))).catch(() => {});
   }
   // The second round's own looks (the direct buses, the buses to the
   // stations), started now beside the first: neither needs the first
   // round's plans, and the whole plan is what's shown (steady.mjs settled),
   // so a look begun only after the first round added its seconds to every
-  // trip (新竹站 → 新竹高中: 2.4 s, then 5 more; 2026-11-14).
+  // trip (月港站 → 月港高中: 2.4 s, then 5 more; 2026-11-14).
   const laterTrace = {};
   const directAsk = modes.bus ? busLink(from, to, tS, { fromM: 900, toM: 1100, n: 8, routes: 14, now, trace: laterTrace }).catch(err => ((laterTrace.error = String(err?.message || err)), [])) : null;
   const toRailAsk =
@@ -318,7 +318,7 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
     googleAsk,
     // (To be there by a time: the trains from the window's start; the
     // ranking takes the latest that gets in. The planners leave out the
-    // 六家線 then 內灣線 to 竹東, 2026-10-12.)
+    // 楓林線 then 霧溪線 to 雲谷, 2026-10-12.)
     !useRail
       ? []
       : netAsk
@@ -374,8 +374,8 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   //   1. the planners' and our trains' plans, the buses now (TDX's
   //      estimates), YouBike: ranked and shown;
   //   2. every direct bus from around here to around there by our own look
-  //      at the stops (the planners leave some out: 5615, 5614, 快捷9號 from
-  //      竹北's 示範體育場 to 新竹車站), and each bus's later times (the card's
+  //      at the stops (the planners leave some out: 5615, 5614, 晨光9號 from
+  //      星河's 示範體育場 to 月港車站), and each bus's later times (the card's
   //      times) from the stops' timetables: ranked again, shown when ready
   //      (`later`). Asking TDX for every line's stops and timetable is the
   //      slow part (the proxy lets 4 asks a second through).
@@ -487,7 +487,7 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   const first = await finishOff(strip(plans), 1);
   // 2. The direct buses and every bus's later times.
   // (To be there by a time too: without YouBike, a bus to the station is
-  // the way to the train, not a 5 km walk to 千甲; the owner.)
+  // the way to the train, not a 5 km walk to 白鷺; feedback.)
   const later =
     !modes.bus
       ? null
@@ -551,7 +551,7 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   // a 上學 trip): the ways leaving now (the buses, the rides, each one's
   // next times), each saying how late, not the trains of the day after it.
   // The direct buses come in the second round: one of them in time, the
-  // arrival-time plans after all (竹東站 → 示範體育場 by 09:00 at 07:40).
+  // arrival-time plans after all (雲谷站 → 示範體育場 by 09:00 at 07:40).
   const inTime = p => p.lead !== false && !p.weak && p.arr <= at + 2 * 60_000 && p.arr >= at - ARRIVE_WINDOW && p.dep >= now - 2 * 60_000;
   // A deadline hours off (08:00 tomorrow) is searched again from six hours
   // before it instead: leaving now would be tonight's trains.
@@ -570,9 +570,9 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
 // ---- Already on board (aboard.mjs) ----
 // The train navigation has you on (`train`: { sys, no }, its leg's): where it
 // is by its clock and delay. → { kind: 'train', ride, m } | null; never throws.
-// (feedback: on 1825 with navigation on it, the plans from 目前位置
+// (feedback: on a train with navigation on it, the plans from 目前位置
 // started on foot from the track. Guessing it, or a bus, from the fixes alone
-// went 11-24: "not reliable as I use it".)
+// went: "not reliable as I use it".)
 export async function findAboard(now = Date.now(), { train = null } = {}) {
   if (train?.no == null) return null;
   try {

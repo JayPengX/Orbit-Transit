@@ -1,5 +1,5 @@
-// A ride drawn along its line (the owner: buses, trains and the
-// metro were straight lines on the map): TDX's shapes, from Shared-Data's
+// A ride drawn along its line (feedback: buses, trains and the metro were
+// straight lines on the map): TDX's shapes, from Shared-Data's
 // weekly packs (shape/rail.json: 台鐵, 高鐵 and every metro; shape/bus/<City>
 // and the 公路客運's squares), kept on the phone a week.
 //
@@ -19,7 +19,7 @@ import { squareOf } from './packs.mjs';
 const shapePack = name => kit.packJson(`shape/${name}.json`, { ttl: 6 * 86_400_000 }).catch(() => null);
 // 台鐵's track from OpenStreetMap, with the app (scripts/rail-osm.mjs): TDX's
 // is in broken pieces (the 山線 竹南 → 臺中 can't be followed: feedback,
-// 普悠瑪 107 drawn straight, km off him on it). Tried first; TDX's after it.
+// a 普悠瑪 drawn straight, km off the rider on it). Tried first; TDX's after it.
 let traTrack = null;
 const traOsm = () =>
   (traTrack ||= fetch(new URL('../rail-tra.json', import.meta.url))
@@ -201,8 +201,8 @@ const SYS = { tra: 'tra', hsr: 'hsr', metro: 'metro' };
 const railLines = new WeakMap();
 const lengthOf = w => w.reduce((s, p, k) => (k ? s + dist(w[k - 1], p) : s), 0);
 // A piece closing on itself is cut where it turns, two pieces: TDX draws
-// a line there and back as one (六家線 both its tracks, 竹中 to 六家 and
-// back; 西部幹線 round 台中 and 基隆; feedback, on the train to 六家,
+// a line there and back as one (楓林線 both its tracks, 青嵐 to 楓林 and
+// back; 西部幹線 round 台中 and 基隆; feedback, on the train to 楓林,
 // the ride drawn straight, every one of these had been left out as a ring).
 // A ring at a station (turning within RING metres) is left out.
 const RING = 500;
