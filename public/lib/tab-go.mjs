@@ -30,7 +30,7 @@ import { steadyPlans, settled } from './steady.mjs';
 import { lateShown } from './nav.mjs';
 import { loadNotices, onNotices } from './service.mjs';
 import { mapsNear } from './metro.mjs';
-import { cleanPin, slotOf, tripOver, MAX_PINS, PLACE_ICONS, DAYS } from './store.mjs';
+import { cleanPin, slotOf, tripOver, MAX_PINS, PLACE_ICONS } from './store.mjs';
 import { sheet, sheetHead, icon, trainKind, trainName, stationLabel, trainColor, legChips, fitLegs } from './ui.mjs';
 import { boardRow, whenHtml } from './board.mjs';
 import { COLOR, PLACE_COLOR, tile, tripTile, tripIconKey, section, rowCard, tick, navTitle, noticesHtml } from './look.mjs';
@@ -771,14 +771,11 @@ function boardTrains() {
     return boardRow({ no: kindOf({ ...x, sys }), color: trainColor({ sys, type: x.type }), main, note, when: whenHtml(x.dep, whenSmall(x.dep)), attrs: `data-times="${e(p.id)}"` });
   });
 }
-// The title's line of facts (DESIGN §1): today, and how many of your trips are on today.
-const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// The title's line of facts (DESIGN §1): today (the kit's one way, 週三 12/23), and how many of your trips are on today.
 function headLine(ts) {
-  const day = tw();
-  const [, m, d] = day.date.split('-').map(Number);
   const n = new Set(ts.filter(x => x.w.today).map(x => x.t.id)).size;
   const pins = ctx.data.pins.length + ctx.data.groups.reduce((k, g) => k + g.items.length, 0);
-  return [W(`週${DAYS[day.dow]} ${m}/${d}`, `${DAYS_EN[day.dow]} ${m}/${d}`), n ? W(`今天 ${n} 段行程`, `${n} trip${n > 1 ? 's' : ''} today`) : pins ? W(`${pins} 個釘選`, `${pins} pinned`) : ''].filter(Boolean).join(' · ');
+  return [kitUI.dayLine?.(), n ? W(`今天 ${n} 段行程`, `${n} trip${n > 1 ? 's' : ''} today`) : pins ? W(`${pins} 個釘選`, `${pins} pinned`) : ''].filter(Boolean).join(' · ');
 }
 // A section's quiet link on its right (the kit's 全部 ›): what you keep, in its sheet.
 const keepLink = (what, label) => `<button class="q-sh-more" type="button" data-keep="${what}">${e(label)}<span style="display:contents">${icon('chevron')}</span></button>`;
