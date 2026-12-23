@@ -37,8 +37,8 @@ export const rideSec = (m, ebike = false) => Math.round(((m * 1.25) / (ebike ? R
 // costs on top of its time, in minutes.
 const slowWalk = m => Math.max(0, m / 75 - 5) * 0.6;
 // A ride's length on the roads: the straight line and a quarter; over a
-// river, round by its bridge, each side of it nearly straight (竹中 → 示範公園
-// 5.3 km on the roads, 千甲's over 頭前溪橋 4.5: the way round and a quarter
+// river, round by its bridge, each side of it nearly straight (青嵐 → 示範公園
+// 5.3 km on the roads, 白鷺's over 示範溪橋 4.5: the way round and a quarter
 // on top counted both twice).
 const roadM = (a, b) => {
   const m = meters(a.lat, a.lon, b.lat, b.lon);
@@ -48,18 +48,18 @@ const roadM = (a, b) => {
 
 // A station (bike.mjs): { uid, name, lat, lon, kind, bikes, ebike, ret, ok }.
 // Plans go by where stations are, never by the bikes or docks there at the
-// moment (too live to plan on, the owner: if one's empty when
+// moment (too live to plan on: if one's empty when
 // you get there, navigation moves the ride to a station near it). A station
 // out of service isn't one (every station is YouBike 2.0's: 電輔車 at any).
 // The station to take a bike from near a point, and the one to leave it at:
 // with the ride's other end known (`to`, `from`), the one that makes the
-// whole way quickest, walk and ride together (示範公園 on the way home from
-// 六家, not 示範國中 past it because it's a few metres nearer the door);
+// whole way quickest, walk and ride together (示範公園 on the way to the place
+// from 楓林, not 示範國中 past it because it's a few metres nearer the door);
 // without it, the nearest. A station behind you (the ride from it longer than
 // from the door) is walked out to and ridden back over the same ground: both
 // lost, each as slow as walking (from 示範公園 to the bus at 示範路口 or to
-// 六家, 示範公園 on the way, not 示範國中 behind; the owner). A walk
-// past 5 minutes is slow going, as in the score (竹東街上: not 8 minutes on
+// 楓林, 示範公園 on the way, not 示範國中 behind; feedback). A walk
+// past 5 minutes is slow going, as in the score (雲谷街上: not 8 minutes on
 // foot to save 2 on the bike).
 // Walks by the streets where they're known (the planner asks Google's for
 // the stations near each end, api walksTo): a station round the block of a
@@ -77,7 +77,7 @@ export const useStreetRides = f => (streetRide = f);
 const rideM = (a, b) => streetRide(a, b) ?? streetRide(b, a) ?? null;
 // 偏好電輔車 (`prefer`, a trip's own choice): a station with 電輔車 there now
 // ridden at their pace, one without counted PREFER_SEC worse, so of two
-// stations about as near the one with 電輔車 is taken (the owner).
+// stations about as near the one with 電輔車 is taken (feedback).
 const PREFER_SEC = 120;
 export const hasEbike = s => s?.ok !== false && (s?.ebike || 0) > 0;
 function bestStation(pt, list, other, ebike, prefer = false) {
@@ -90,7 +90,7 @@ function bestStation(pt, list, other, ebike, prefer = false) {
     const walk = road != null ? road / 1.3 : x.d + bridgeExtra(pt, x.s);
     // (Choosing where to take a bike, a walk past 5 minutes counts double:
     // 示範停車場 511 m on foot was taken over 示範體育場 151 m to save a
-    // few minutes' riding; the owner.)
+    // few minutes' riding; feedback.)
     const e = ebike || (prefer && hasEbike(x.s));
     // (The ride by the roads: what riding past the door, or back from behind you, really costs is in it and in the walk.)
     const ride = rideM(x.s, other);
@@ -103,7 +103,7 @@ const usable = s => s.ok !== false;
 const within = (pt, bikes, max) => bikes.filter(usable).map(s => ({ s, d: meters(pt.lat, pt.lon, s.lat, s.lon) })).filter(x => x.d <= max).sort((a, b) => a.d - b.d);
 // Where you take one, on a trip that starts with the bike (`first`): never a
 // station empty as you plan (no bike there now; for a 電輔車, none of those),
-// the owner's one exception to stations by place (2026-10-13). A bike taken
+// the one exception to stations by place. A bike taken
 // later (off a train) is by place: the counts will have changed by then. A
 // station full where it goes back is still the one (換附近的站 is a tap,
 // navigating), and a swap's needs no bike: you take one again where you
@@ -139,7 +139,7 @@ export const rideLeg = (rent, ret, t, ebike = false, m = null) => {
 // never past the half hour by more than 3, the way round it a few minutes at
 // most, with a dock to return to and a bike to take. Any station on the way,
 // not only one by the straight line's 26-minute point (feedback: 示範高中
-// → 竹北 stayed one 46-minute ride, 臺鐵上員車站 801 m off that point). Rides
+// → 星河 stayed one 46-minute ride, 臺鐵石泉車站 801 m off that point). Rides
 // that can't be cut stay whole.
 const SWAP_AT = 26 * 60;
 function swapAt(cur, bikes) {
@@ -164,7 +164,7 @@ function swapAt(cur, bikes) {
     const round = first.dur + rest.dur - cur.dur - DOCK_SEC;
     if (round > Math.max(4 * 60, cur.dur * 0.1)) continue;
     // (A train station's dock, the big one everyone knows, is where to swap
-    // when it's in the window: 臺鐵上員車站, not 竹東公5停車場 a minute nearer
+    // when it's in the window: 臺鐵石泉車站, not 雲谷公5停車場 a minute nearer
     // the 26, feedback.)
     const station = /車站|火車站/.test(s.name || '') && first.dur >= 15 * 60;
     const cost = Math.abs(first.dur - SWAP_AT) / 60 + Math.max(0, first.dur - SWAP_SEC) / 20 + Math.max(0, round) / 30 - (station ? 6 : 0);
@@ -240,7 +240,7 @@ export function tidy(p) {
   return legs === p.legs ? p : finish({ ...p, legs });
 }
 
-// How early to be at a bus's stop (the owner: "don't be too exact
+// How early to be at a bus's stop (feedback: "don't be too exact
 // to the schedule, leave maybe 5 minutes earlier for bus; trains are on
 // time"): 5 minutes before a timetable's time (or a planner's), 2 before a
 // bus TDX sees on its way (its countdown is the bus itself).
@@ -317,7 +317,7 @@ export function bikeToRail(plan, o, bikes, { anyRide = false, at = -1, prefer = 
 // adjustPlan): the first you can be at the stop for, setting out at `start`
 // (now, or the time asked), not the one the plan was made around (by bike
 // to 示範路口 the 19:07, not the timetable's 19:17 the walk there was
-// timed for; the owner). The bus and what follows it move with
+// timed for; feedback). The bus and what follows it move with
 // it, up to a train (which keeps its time); the way to it leaves so as to be
 // there as it comes, never before now.
 export function catchBus(plan, now, start = now) {
@@ -371,7 +371,7 @@ const RAIL_WALK_M = 2000;
 // when no bus or YouBike gets there from the train: the walk is the way,
 // never nothing found (台北 → 池上's 伯朗大道, 2.8 km from the station).
 export const RAIL_FAR_WALK_M = 6000;
-// With YouBike allowed, stations this far are reached by bike (竹北 → 六家, 千甲).
+// With YouBike allowed, stations this far are reached by bike (星河 → 楓林, 白鷺).
 export const RAIL_BIKE_M = 4500;
 const BIKE_OVER_M = 1200; // past this, a station is ridden to rather than walked
 // Getting to (or from) a station m metres away: { mode, sec }.
@@ -385,20 +385,20 @@ const BUS_ACCESS = m => ({ mode: 'walk', bus: true, sec: Math.round((m * 1.3) / 
 // way there (`a`); `bus` (the far end, without YouBike) a few by bus too.
 function stationsNear(net, pt, { bike = false, bus = false, walkM = RAIL_WALK_M } = {}) {
   const all = [...net.st.values()].map(s => ({ s, m: meters(pt.lat, pt.lon, s.lat, s.lon) })).sort((a, b) => a.m - b.m);
-  // Walked to: on your side of the river only (the straight line over 頭前溪
+  // Walked to: on your side of the river only (the straight line over 示範溪
   // is no footpath: the bridge is far round and made for cars).
   const walk = all.filter(x => x.m <= walkM && !crossings(pt, x.s)).slice(0, 3);
   const far = x => (x.m > BIKE_OVER_M || crossings(pt, x.s)) && x.m <= RAIL_BIKE_M && !walk.includes(x);
   // Every station a ride away, not the nearest few: one a little further
-  // on the line you're on (竹中, for 竹東's trains) can be the one to take.
+  // on the line you're on (青嵐, for 雲谷's trains) can be the one to take.
   const ride = bike ? all.filter(far).slice(0, 8) : [];
   const byBus = !bike && bus ? all.filter(far).slice(0, 3) : [];
   return [...walk.map(x => ({ ...x, a: access(x.m, bike) })), ...ride.map(x => ({ ...x, a: access(x.m, bike) })), ...byBus.map(x => ({ ...x, a: BUS_ACCESS(x.m) }))];
 }
 // Each station timed by the quickest way you allow to it, whatever the
 // way drawn (a walk under BIKE_OVER_M, ridden instead by withBikes when a
-// bike is quicker): 竹東's station a 15-minute walk or a 7-minute ride is
-// the 7, else riding 11 to 榮華 for the same train looks like leaving later.
+// bike is quicker): 雲谷's station a 15-minute walk or a 7-minute ride is
+// the 7, else riding 11 to 晴川 for the same train looks like leaving later.
 const quick = (x, bike) => (bike && !x.a.bus && x.m > 600 ? Math.min(x.a.sec, rideSec(x.m) + 2 * DOCK_SEC + 120) : x.a.sec);
 const startOf = (x, at, bike) => ({ key: x.s.key, at: at + quick(x, bike) * 1000 + 3 * 60_000, pre: quick(x, bike) + 180, walk: x.a.mode === 'walk' && !x.a.bus });
 // The stations you could set out to from o leaving at `at`, when you'd be
@@ -409,8 +409,8 @@ export const railStarts = (net, o, at, { bike = false } = {}) => (net ? stations
 // 438 after riding to 萬華 for a 區間 back (walk into 臺北 and take the 438),
 // or a bus to 松山 for the 自強 436 that left 臺北, where you are, before it
 // (or to 板橋 for the 438 that comes through 臺北 after).
-// (A station a bike ride away is no such sure thing: the 內灣線 from 竹東's
-// station to change at 竹中 can beat riding to 竹中; the ranking weighs it.)
+// (A station a bike ride away is no such sure thing: the 霧溪線 from 雲谷's
+// station to change at 青嵐 can beat riding to 青嵐; the ranking weighs it.)
 // `could`: those stations, key → ready at, for a change; `chased`: those
 // near where the whole trip sets out, for the first train's other stops
 // (when you get to it by bus: never worth it).
@@ -421,8 +421,8 @@ const wasted = (j, could, chased) =>
 // `walkM`: how far a station may be walked to or from (RAIL_FAR_WALK_M for
 // the trip nothing else reaches: 池上's fields, no bus and no YouBike there).
 // Back the wrong way for a change: a ride, not the last, that ends over
-// 1 km further from there than it began (feedback, home → 中壢 SOGO: "no to
-// 新竹 from 六家 train", the 六家線 down to 新竹 for a 自強 back north).
+// 1 km further from there than it began (feedback, a trip north to 中壢: "no to
+// 月港 from 楓林 train", the 楓林線 down to 月港 for a 自強 back north).
 // Never built (railPlans), never looked at further (planner), never shown (rank).
 export function wrongWay(p, d) {
   if (d?.lat == null) return false;
@@ -455,7 +455,7 @@ export function onlyOnce(list) {
 
 export function railPlans(net, o, d, at, { n = 4, bike = false, bus = false, use = () => true, chase = [], walkM = RAIL_WALK_M } = {}) {
   if (!net || meters(o.lat, o.lon, d.lat, d.lon) < 3000) return [];
-  // A station near both ends (千甲, 北新竹 between 竹北 and 巨城) is the
+  // A station near both ends (白鷺, 北月港 between 星河 and 星城) is the
   // nearer end's only: from it to itself is no train, and would be all found.
   const A0 = stationsNear(net, o, { bike, walkM });
   const B0 = stationsNear(net, d, { bike, bus, walkM });
@@ -546,7 +546,7 @@ export function moreTrains(plan, net, now = Date.now(), { n = 4, use = () => tru
   const reach = l.dep - plan.legs[0].dep; // from leaving to the train
   return directs(net, a, b, now + reach - 60_000, { use, n: n + 2 })
     .map(j => j.legs[0])
-    // (Never the plan's own train again: a planner's leg may name no number, 內灣-新竹, so it's its time too.)
+    // (Never the plan's own train again: a planner's leg may name no number, 霧溪-月港, so it's its time too.)
     .filter(x => String(x.trip.no) !== String(no) && Math.abs(x.dep - l.dep) > 60_000)
     .slice(0, n)
     .map(x => retime(plan, k, trainLeg(net, x), now))
@@ -566,15 +566,15 @@ export function moreBuses(plan, now = Date.now(), { n = 3 } = {}) {
 }
 // A later bus is live only when TDX's estimates had it (the leg's `seen`, or
 // `nextSeen` from busLink); a timetable time stays a timetable time. (Every
-// later time was marked live: 新竹站's 5608 at 17:00, 17:20 and 17:40, all
+// later time was marked live: 月港站's 7302 at 17:00, 17:20 and 17:40, all
 // the timetable's, showed 即時, in green, and were left for 2 minutes before
-// the bus, a live bus's slack, not a timetable bus's 5, 11-17.)
+// the bus, a live bus's slack, not a timetable bus's 5.)
 const liveAt = (l, t) => {
   const s = [...(l.seen || []), ...(l.nextSeen || [])].find(x => Math.abs(x.at - t) < 30_000);
   return s ? { at: t, ...(s.planned ? { planned: true } : {}) } : null;
 };
 
-// A planner's train named by its line only (TDX's 六家-新竹): its number and
+// A planner's train named by its line only (TDX's 楓林-月港): its number and
 // kind from our day's timetable, as our own trains have them (區間 1817), so
 // every card and step says which train, however the plan was found.
 export function nameTrains(plan, net) {
@@ -657,8 +657,8 @@ export function dayTimes(list, net, now = Date.now(), { use = () => true } = {})
     const more = [...moreBuses(p, now, { n: 100 }), ...dayTrains(p, net, now, { use })].filter(q => !has(q));
     const at = out.length;
     out.push(...more.map(q => ({ ...q, lead: false, top: false, tags: [], times: null })));
-    // (A time a later one beats, there no sooner for leaving later, isn't one to pick: 22:02 from 六家 and
-    // 46 minutes at 竹中 for the train the 22:35 meets too. The card's own time always stays.)
+    // (A time a later one beats, there no sooner for leaving later, isn't one to pick: 22:02 from 楓林 and
+    // 46 minutes at 青嵐 for the train the 22:35 meets too. The card's own time always stays.)
     const all = [...p.times, ...more.map((_, k) => at + k)];
     const beaten = i => out[i] !== p && all.some(j => j !== i && out[j].dep > out[i].dep && out[j].arr <= out[i].arr);
     const times = all.filter(i => !beaten(i)).sort((i, j) => (ride(out[i])?.dep ?? out[i].dep) - (ride(out[j])?.dep ?? out[j].dep));
@@ -683,14 +683,14 @@ const placeholder = (from, to, dep, arr, fix) => ({ mode: 'bike', placeholder: t
 //     better), and walking past a few minutes;
 //   - each ride on a bike by its own length, not the total: 10 minutes to the
 //     station is nothing, 18 is a workout, to half an hour every minute counts
-//     twice (20 minutes or 25 is about the same ride: the owner),
+//     twice (20 minutes or 25 is about the same ride: feedback),
 //     past half an hour four and a half times. Two short rides beat one long
 //     one. (A ride cut at 30 minutes to stay free is still one ride.)
 //     電輔車 is a little easier going, not a free pass;
 //   - a trip whose buses or trains go the long way round (into 新竹市 and back
 //     out, when the place is the other way), or change farther from the place
 //     than you started. Getting to the first one is not the long way round:
-//     riding north to 竹北's station for a train south costs its minutes and
+//     riding north to 星河's station for a train south costs its minutes and
 //     its ride, nothing more;
 //   - what it costs in money, and a train it would now miss.
 const rideEffort = min => Math.min(min, 10) * 0.1 + Math.min(Math.max(min - 10, 0), 8) * 0.6 + Math.min(Math.max(min - 18, 0), 12) * 2 + Math.max(min - 30, 0) * 4.5;
@@ -708,7 +708,8 @@ export function scoreParts(p, { o, d, now = Date.now(), by = 'depart', deadline 
   // when you leave. By an arrival time: door to door in full too, and there
   // early counted less (at school before the bell is your own time, not a
   // seat on the bus): never leaving 12 minutes later to ride 25 minutes
-  // longer (06:41 → 07:52 over 06:29 → 07:17, a 上學 trip, 2026-10-18).
+  // longer (an hour and 11 minutes leaving later over 48 minutes leaving
+  // sooner, a 上學 trip).
   if (by === 'arrive' && deadline) {
     add('time', (p.arr - p.dep) / 60_000);
     const early = Math.max(0, (deadline - p.arr) / 60_000);
@@ -718,8 +719,8 @@ export function scoreParts(p, { o, d, now = Date.now(), by = 'depart', deadline 
     // (A short wait is when you leave; past a quarter of an hour it's time
     // lost, there that much later: a bus in 55 minutes is no bargain.)
     // (Already late for a time asked: every minute waited is a minute later
-    // there, in full: never the 5700 in 34 minutes, in at 08:50, over the
-    // train now, in at 08:18; a 上學 trip at 07:20, 2026-11-12.)
+    // there, in full: never a bus in 34 minutes, in 32 minutes after the train
+    // now; a 上學 trip asked already late.)
     const w = Math.max(0, (p.dep - now) / 60_000);
     add('wait', late ? w : Math.min(w, 15) * 0.35 + Math.max(w - 15, 0) * 0.7);
   }
@@ -760,8 +761,8 @@ export function scoreParts(p, { o, d, now = Date.now(), by = 'depart', deadline 
     if (ridden.slice(0, -1).some(l => l.to?.lat != null && meters(l.to.lat, l.to.lon, d.lat, d.lon) > direct + 1500)) add('away', 8);
   }
   // Chasing your own train: riding (or walking) on past a station it stops
-  // at, nearer to you, to board it at the next (竹東's train caught at 榮華).
-  // A race you can lose, for a few minutes more at home.
+  // at, nearer to you, to board it at the next (雲谷's train caught at 晴川).
+  // A race you can lose, for a few minutes more before leaving.
   const first = ridden[0];
   if (o && first?.prev?.lat != null && first.from?.lat != null && meters(o.lat, o.lon, first.prev.lat, first.prev.lon) < meters(o.lat, o.lon, first.from.lat, first.from.lon)) add('chase', 6);
   add('fare', fare / 12);
@@ -783,7 +784,7 @@ const ridesSig = p =>
     .join('|') || ownWay(p);
 
 // A pinned recommendation's way, whatever the day's train numbers and each
-// planner's names for things (快捷8號 / 快捷八號, 竹北車站 / 竹北): the buses
+// planner's names for things (晨光7號 / 晨光七號, 星河車站 / 星河): the buses
 // and metro by their line (util's routeNorm), the trains by where you get on
 // and off (stationKey). (Each name worked out once: the ranking compares
 // every plan with every other.)
@@ -801,8 +802,8 @@ const once = f => {
 };
 const station = once(n => stationKey(n.replace(/[（(].*$/, '')).toUpperCase());
 const line = once(routeNorm);
-// A plan's rides, a train changed for another train one ride (竹東 → 新竹
-// straight through, or changing at 竹中: the train either way), from where
+// A plan's rides, a train changed for another train one ride (雲谷 → 月港
+// straight through, or changing at 青嵐: the train either way), from where
 // you board the first to where you leave the last.
 // The bus and train rides (segs), and each long ride on the bike after the
 // first of them (over 20 minutes): what you do on the way, for "fewer changes".
@@ -836,8 +837,8 @@ export function sameWay(a, b) {
   if (x.length !== y.length) return false;
   if (!x.length) return !y.length && a.legs.some(l => l.mode === 'bike') === b.legs.some(l => l.mode === 'bike');
   // Off the last one somewhere else (a kilometre or more apart) is a way of
-  // its own: off at 竹中 and ride home is not the same train on to 千甲 and a
-  // ride over 經國大橋, and only the best of one way is kept.
+  // its own: off at 青嵐 and ride on is not the same train on to 白鷺 and a
+  // ride over 松風大橋, and only the best of one way is kept.
   const [p, q] = [x.at(-1).to, y.at(-1).to];
   if (p?.lat != null && q?.lat != null && meters(p.lat, p.lon, q.lat, q.lon) >= 1000) return false;
   return x.every((l, i) => {
@@ -847,13 +848,13 @@ export function sameWay(a, b) {
   });
 }
 // One bus or train, whatever each planner calls it: a train by its number,
-// or (a planner that gives none, Google's 六家-新竹) by where and when it
+// or (a planner that gives none, Google's 楓林-月港) by where and when it
 // leaves; a bus or metro by its line and when it leaves.
 function sameVehicle(l, m) {
   if (l.mode !== m.mode) return false;
   const [n, k] = [trainNo(l), trainNo(m)];
   if (n && k) return n === k;
-  // (Or boarded a stop apart: the train ours left 竹東 on is TDX's from 竹東.)
+  // (Or boarded a stop apart: the train ours left 雲谷 on is TDX's from 雲谷.)
   const at = (x, y) => station(x?.name) === station(y.from?.name) && Math.abs((x.dep || 0) - (y.dep || 0)) <= 2 * 60_000;
   if (n || k) return at(l.from && { ...l.from, dep: l.dep }, m) || (l.prev && at(l.prev, m)) || (m.prev && at(m.prev, l));
   // A train or metro with no number by either name (機場線普通車 / 桃園機場捷運線,
@@ -863,11 +864,11 @@ function sameVehicle(l, m) {
   return sameRoute(l.short || l.name, m.short || m.name) && Math.abs((l.dep || 0) - (m.dep || 0)) <= 8 * 60_000;
 }
 
-// q sets out on the same bus or train as p, changes no more, rides home
-// about as long after its last (8 minutes more at most), and is there no
-// later (off at 竹中 rather than on to 千甲; 竹中 → 六家 rather than on to
-// 北新竹 or 新竹 and back up to 竹北: the ride home from each is the same 15
-// minutes, the change the same, and 六家 is home first).
+// q sets out on the same bus or train as p, changes no more, rides on about as
+// long after its last (8 minutes more at most), and is there no
+// later (off at 青嵐 rather than on to 白鷺; 青嵐 → 楓林 rather than on to
+// 北月港 or 月港 and back up to 星河: the ride on from each is the same 15
+// minutes, the change the same, and 楓林 is there first).
 const rideAfter = p => {
   const k = p.legs.findLastIndex(isRide);
   return p.legs.slice(k + 1).reduce((a, l) => a + (l.mode === 'bike' ? l.dur || 0 : 0), 0) / 60;
@@ -922,7 +923,7 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   const ok = fits.length ? fits : notEve.length ? notEve : all;
   // By a time already out of reach (07:21 for 08:00): ranked as leaving now,
   // the soonest there first; "how long before the time you leave" would put
-  // the one leaving latest first (16:20, a 上學 trip, 2026-10-16).
+  // the one leaving latest first (a 上學 trip).
   // (`late`: asked as leaving now because the time asked is out of reach, planner.mjs.)
   const late = late0 || (by === 'arrive' && deadline && !fits.length);
   if (by === 'arrive' && deadline && !fits.length) [by, now, deadline] = ['depart', clock, null];
@@ -991,7 +992,7 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   const bikeAll = allBike.length ? Math.min(...allBike) : null;
   // A plan's longest ride (one swapped bike to the next one ride): two short
   // rides around a train are gap-fillers, not riding most of the way
-  // (巨城 → 示範公園: 7 minutes to 新竹站 and 15 from 竹北, not one 30).
+  // (星城 → 示範公園: 7 minutes to 月港站 and 15 from 星河, not one 30).
   const longRideM = p => {
     let [run, most] = [0, 0];
     for (const l of p.legs) {
@@ -1008,7 +1009,7 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   // The bother of a plan: everything but its time (changes, buses, walking,
   // riding, the long way round, money). A way is set aside by another only
   // when that other is no more bother, never because a total came out a
-  // point lower: home a little sooner never makes a worse way "beat" one.
+  // point lower: there a little sooner never makes a worse way "beat" one.
   const bothers = new Map();
   const bother = x => {
     if (!bothers.has(x)) bothers.set(x, Object.entries(scoreParts(x, { o, d, now, by, deadline, fare: cost(x), late })).reduce((a, [k, v]) => (k === 'time' || k === 'wait' ? a : a + v), 0));
@@ -1016,20 +1017,20 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   };
   // Over the river on the bike, before or after a bus or train, when a way
   // whose bus or train takes you over it, or riding the whole way (40
-  // minutes at most), gets there within 20 minutes of it (新竹站 → 示範公園:
-  // the train to 竹北 and a ride, or riding it all, not the train to 千甲 and
-  // a ride over 頭前溪: riding 20 minutes anyway, you'd ride the whole way).
+  // minutes at most), gets there within 20 minutes of it (月港站 → 示範公園:
+  // the train to 星河 and a ride, or riding it all, not the train to 白鷺 and
+  // a ride over 示範溪: riding 20 minutes anyway, you'd ride the whole way).
   // The bus or the train is for the crossing. (20 minutes, not a fine line a
   // minute decides.) Set aside first: what's set aside sets nothing else
-  // aside (off at 新莊 and over the river never beats the change to the 六家線).
+  // aside (off at 新莊 and over the river never beats the change to the 楓林線).
   // A bus then another bus: Taiwan's buses don't keep their times, so the
-  // change is a gamble nobody plans on (the owner: 5673 then
-  // 5614 shown as 最快抵達). Set aside whenever any way without one is there.
+  // change is a gamble nobody plans on (feedback: one bus then another shown as
+  // 最快抵達). Set aside whenever any way without one is there.
   const busChain = x => rides(x).some((l, i, a) => i > 0 && l.mode === 'bus' && a[i - 1].mode === 'bus');
   const noChain = list.some(q => !busChain(q) && !q.off);
-  // A walk nobody takes to a bus or train (over 2 km in one go: 5.4 km to
-  // 千甲 at 04:48 for an 08:00 at school, without YouBike; the owner,
-  // 2026-10-12), whenever a way without one is there.
+  // A walk nobody takes to a bus or train (over 2 km in one go: 5.4 km to a
+  // station before dawn for an 08:00 class, without YouBike; feedback),
+  // whenever a way without one is there.
   const trek = x => rides(x).length && x.legs.some(l => l.mode === 'walk' && (l.dist || 0) > TREK_M);
   const noTrek = list.some(q => !trek(q) && !q.off);
   const bikeOver = x => x.legs.some(l => l.mode === 'bike' && crossings(l.from, l.to));
@@ -1041,14 +1042,14 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   for (const p of leads) if (noTrek && trek(p)) over.add(groups.get(pickSig(p)));
   // Of those, one by train and one by bus stay listed under the
   // recommendations, never one themselves: the fewest trains and buses, then
-  // the best (the owner: the train to 竹中 and a ride home is a
-  // choice to see, 示範高中 → 示範公園).
+  // the best (feedback: the train to 青嵐 and a ride on is a choice to see,
+  // 示範高中 → 示範公園).
   // (Riding two thirds of what riding it all would, it's riding it all: a
   // bus a little way, then 25 minutes on the bike.)
   const kind = p => (rides(p).some(l => l.mode === 'bus') ? 'bus' : 'rail');
   const rideMin = p => p.legs.reduce((a, l) => a + (l.mode === 'bike' ? l.dur || 0 : 0), 0);
   const allMin = Math.min(...list.filter(p => p.bike && !rides(p).length).map(rideMin));
-  // The stations this trip's ways change trains at (竹中 for the 六家線), and a way off its last train at one.
+  // The stations this trip's ways change trains at (青嵐 for the 楓林線), and a way off its last train at one.
   const changes = new Set(list.flatMap(x => rides(x).slice(0, -1).filter(l => RAIL.has(l.mode)).map(l => l.to?.name).filter(Boolean)));
   const atJunction = x => {
     const r = rides(x);
@@ -1056,11 +1057,12 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   };
   const river = new Set();
   for (const k of ['rail', 'bus']) {
-    // (Its longest ride against riding it all, not every minute on a bike: 6 minutes to 竹東's station and
-    // 25 from 竹中 is a train and a ride, not riding it all, feedback.)
+    // (Its longest ride against riding it all, not every minute on a bike: 6 minutes to 雲谷's station and
+    // 25 from 青嵐 is a train and a ride, not riding it all, feedback.)
     const cands = [...over].map(x => x[0]).filter(p => kind(p) === k && !busChain(p) && !trek(p) && longest(p) * 60 <= allMin * 2 / 3).sort((a, b) => rides(a).length - rides(b).length || a.score - b.score);
-    // (Off at the junction, home within 5 minutes of the best of them: that one, where the other line is
-    // still yours to take; 竹中's ride, not 千甲's over 經國大橋 a minute sooner, feedback: "our regular is 竹中 then bike home".)
+    // (Off at the junction, there within 5 minutes of the best of them: that one, where the other line is
+    // still yours to take; 青嵐's ride, not 白鷺's over 松風大橋 a minute sooner, feedback: off at the junction and a bike is the
+    // usual way.)
     const g = cands.find(q => atJunction(q) && rides(q).length <= rides(cands[0]).length && q.arr <= cands[0].arr + 5 * 60_000) || cands[0];
     if (g) river.add(groups.get(pickSig(g)));
   }
@@ -1073,8 +1075,8 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
     //   - as much to do: a minute, and out of the door no earlier (a bike to
     //     the same train over a walk and a bus to it);
     //   - less to do (a change fewer; a ride on the bike over 20 minutes after
-    //     the train is one): 5 minutes (off at 北新竹 for the 5608, when staying
-    //     on to 新竹 and riding is sooner; 高鐵 and 32 minutes on a YouBike
+    //     the train is one): 5 minutes (off at 北月港 for the 7302, when staying
+    //     on to 月港 and riding is sooner; 高鐵 and 32 minutes on a YouBike
     //     from 高鐵桃園 is no fewer than the 5087 from the station);
     //   - less to do, leaving now on an hour or more, and 10 minutes shorter
     //     door to door: half an hour (高鐵 to 板橋 and the 988 over 高鐵, the
@@ -1086,14 +1088,15 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
     const last = rides(p).at(-1);
     const beatenBy = q => {
       if (!other(q, p) || !rides(q).length || q.off || (noChain && busChain(q)) || (noTrek && trek(q))) return false;
-      // (Off the same train at the junction, riding no more than 8 minutes longer and home within 5 of
+      // (Off the same train at the junction, riding no more than 8 minutes longer and there within 5 of
       // staying on a stop or two: the junction's, where the other line is still yours to take; the
-      // ride from 新莊, 3 minutes sooner, set 竹中's aside, feedback: "our regular is 竹中 then bike home".)
+      // ride from 新莊, 3 minutes sooner, set 青嵐's aside, feedback: off at the junction and a bike is the
+      // usual way.)
       if (atJunction(p) && !atJunction(q) && offSooner(p, q) && p.arr <= q.arr + 5 * 60_000) return false;
       if (atJunction(q) && !atJunction(p) && offSooner(q, p) && q.arr <= p.arr + 5 * 60_000) return true;
-      // (The same first train, off it sooner and riding home no more than 8
+      // (The same first train, off it sooner and riding on no more than 8
       // minutes longer, there no later: on further was for nothing, however
-      // the bother adds up: off at 竹中 for the 六家線, not on to 北新竹.)
+      // the bother adds up: off at 青嵐 for the 楓林線, not on to 北月港.)
       if (offSooner(q, p) && q.arr <= p.arr) return true;
       if (bother(q) > bother(p)) return false;
       // (As much to do: onto the same train (its main ride, or its last from
@@ -1111,26 +1114,26 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
     const tedious = beaten && !by_.includes(true);
     // A change for a hop: onto a bus or metro for a stop or two (a few
     // minutes, under 1.5 km) that a walk or a bike from where you got off
-    // would do (新竹站, then 綠線 one stop, then a bike again).
+    // would do (月港站, then 綠線 one stop, then a bike again).
     // (Short by its distance: 5 minutes of metro across 3 km is no hop.)
     const short = l => (l.from?.lat != null && l.to?.lat != null ? meters(l.from.lat, l.from.lon, l.to.lat, l.to.lon) < 1500 : (l.stops != null && l.stops <= 2) || (l.dur || 0) <= 6 * 60);
     const hop = n > 1 && rides(p).some(l => l !== m && short(l));
     const mostlyRidden = bikeAll != null && rides(p).length && longRideM(p) >= Math.max(3000, bikeAll * 0.6);
     const overByBike = over.has(groups.get(pickSig(p)));
     // Far behind the best, unless it gets there sooner than ways ahead of
-    // it (off at 竹中 and ride, over the change to the 六家線: more riding, but
-    // home sooner, a real choice).
+    // it (off at 青嵐 and ride, over the change to the 楓林線: more riding, but
+    // there sooner, a real choice).
     // (By a time, sooner there is no merit: you said when.)
     const sooner = by !== 'arrive' && leads.some(q => q !== p && q.score < p.score && q.score <= best + Math.max(45, best) && q.arr > p.arr + 5 * 60_000 && rides(q).length);
-    // (Riding it all is a choice of its own however it scores: the owner,
-    // 2026-10-12, wants it under the rest, 示範公園 → 示範高中 by 電輔車.)
+    // (Riding it all is a choice of its own however it scores: feedback wants
+    // it under the rest, 示範公園 → 示範高中 by 電輔車.)
     const far = p.score > best + Math.max(45, best) && !(sooner && p.score <= best + 2 * Math.max(45, best)) && !(p.bike && !rides(p).length);
     // A ride for nothing: there no sooner than walking it all, and walking
     // most of that anyway (a 40-minute wait for one stop, beside a 4-minute walk).
     const idle = rides(p).length && list.some(q => !q.legs.some(l => l.mode !== 'walk') && q.arr <= p.arr && (p.walk || 0) >= (q.walk || 0) * 0.8);
     // Back the wrong way for a change: a ride, not the last, that ends over
-    // 1.5 km further from there than it began (feedback, home → 中壢 SOGO:
-    // "no to 新竹 from 六家 train", 六家線 down to 新竹 for a 自強 back north).
+    // 1.5 km further from there than it began (feedback, a trip north to 中壢:
+    // "no to 月港 from 楓林 train", 楓林線 down to 月港 for a 自強 back north).
     const back = wrongWay(p, d);
     // (Set aside for good: back the wrong way, a bus to a bus, a 2 km walk, a
     // ride for nothing. Never brought back as the second way.)
@@ -1139,7 +1142,7 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   }
   // Never nothing: the best way stays when every way was set aside.
   if (leads.every(p => weak.has(p))) for (const q of groups.get(pickSig(leads[0]))) weak.delete(q);
-  // Never one way alone (feedback, home → 中壢 SOGO: "why is there only one trip
+  // Never one way alone (feedback, a trip north to 中壢: "why is there only one trip
   // plan"; 高鐵 and bus 170, 3 minutes later with changes, all set aside by the
   // one train): the best way set aside on another main line comes back, a choice to see.
   const still = leads.filter(p => !weak.has(p));
@@ -1148,7 +1151,7 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
     // 高鐵 and the 5087 over 高鐵, the 機場線 and a bike, feedback.)
     const did = p => segs(p).length + p.legs.slice(p.legs.findIndex(isRide) + 1).filter(l => l.mode === 'bike').length;
     // (Another way: no bus or train of the way shown, not the same ones on
-    // past it to 橫山 and a bus back, 新豐 → 竹東站.)
+    // past it to 翠屏 and a bus back, 新豐 → 雲谷站.)
     const apart = p => !still.some(q => rides(q).some(l => rides(p).some(x => sameRide(l, x))));
     const alt = leads.filter(p => weak.has(p) && !wrong.has(p) && rides(p).length && apart(p) && !still.some(q => mainLine(q) === mainLine(p))).sort((a, b) => did(a) - did(b) || a.score - b.score)[0];
     if (alt) {
@@ -1163,8 +1166,7 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   // A route's other departures: the next few, within an hour and a half of
   // its first; and a route that runs seldom (5615, a few buses a day) its
   // next three all the same, up to four hours on: its card always offers a
-  // later bus when there is one (it had none, while 182's every-20-minutes
-  // did, 2026-10-10).
+  // later bus when there is one (it had none, while 182's every-20-minutes did).
   const times = new Map();
   for (const g of groups.values()) {
     // (A ride or a walk of your own has no times: you leave when you like.)
@@ -1200,8 +1202,8 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   // left is such, the best of them is it, never a list with none.)
   if (!picked.size && shown.length) picked.add(shown[0]);
   // And only when it gets there 5 minutes sooner than the recommendations
-  // of its kind (of any, when none is): what it's for (竹中 and a ride, 18:54, over the
-  // 六家線's 19:04; never north on the bus and back over the river for 新竹站).
+  // of its kind (of any, when none is): what it's for (青嵐 and a ride, 18:54, over the
+  // 楓林線's 19:04; never north on the bus and back over the river for 月港站).
   for (const p of shown.filter(behind)) {
     if (picked.has(p)) continue;
     const tops = [...picked].filter(q => rides(q).length);
@@ -1222,7 +1224,7 @@ export function rank(plans, { now = Date.now(), o = null, d = null, by = 'depart
   for (const p of list) if (p.live) label.get(p).push('即時');
   // Each plan: `lead` (its route's card), `weak` (set aside), `times` (its
   // route's departures, as indexes into the list returned).
-  // The rivers a plan's rides and walks cross (shown on it: 騎車過頭前溪).
+  // The rivers a plan's rides and walks cross (shown on it: 騎車過示範溪).
   const rivers = p => [...new Set(p.legs.filter(l => l.mode === 'bike' || l.mode === 'walk').flatMap(l => crossed(l.from, l.to)))];
   const riverBy = p => (p.legs.some(l => l.mode === 'bike' && crossings(l.from, l.to)) ? '騎車' : '步行');
   const out = list.map(p => ({ ...p, rivers: rivers(p), riverBy: riverBy(p), score: Math.round(p.score), top: picked.has(p), lead: groups.get(pickSig(p))[0] === p, weak: weak.has(p), tags: [...new Set(label.get(p))] }));
@@ -1281,7 +1283,7 @@ export function withBikes(plans, o, d, bikes, now = Date.now(), opts = {}) {
         const b = bikeFromRail(p, d, bikes, { at: k, prefer });
         if (b) out.push(b);
         // And by bike to that first one too (示範公園 → 示範高中: to 示範路口
-        // by bike, not a 16-minute walk, then off the 快捷8號支 and on by bike).
+        // by bike, not a 16-minute walk, then off the 晨光7號支 and on by bike).
         const ab = b && bikeToRail(b, o, bikes, { anyRide: true, prefer });
         if (ab) out.push(ab);
       }
@@ -1365,7 +1367,7 @@ export function joinWalks(legs) {
 export function bikePoints(plans, o, d) {
   const pts = [o, d];
   // The stations of trains first (a ride to one has no plan without their
-  // docks: the cut below once dropped 六家's), then the rest.
+  // docks: the cut below once dropped 楓林's), then the rest.
   for (const p of plans) {
     const rail = p.legs.filter(l => RAIL.has(l.mode));
     if (rail[0]?.from?.lat) pts.push(rail[0].from);
@@ -1387,8 +1389,8 @@ export function bikePoints(plans, o, d) {
 }
 
 // A trip with stops, whole: after a way to the first stop, each next
-// stretch's way from when you're there (the owner: the first
-// stretch alone made a 3′ walk the trip). `rests`: each later stretch's
+// stretch's way from when you're there (feedback: the first stretch alone made
+// a 3′ walk the trip). `rests`: each later stretch's
 // plans as ranked; a walk or a ride of its own goes whenever you're there, a
 // bus or train only while it's still to leave; its recommendation first,
 // else the soonest there. → the later stretches' plans, or null while one
@@ -1412,7 +1414,7 @@ export function chainOn(p, rests) {
 const shiftPlan = (q, d) => (d ? { ...q, dep: q.dep + d, arr: q.arr + d, legs: q.legs.map(l => ({ ...l, dep: l.dep + d, arr: l.arr + d })) } : q);
 
 // A trip with stops by one YouBike, kept (locked by each place) and returned
-// only near the last (the owner). `have`: you're on it already
+// only near the last (feedback). `have`: you're on it already
 // (navigating, at a stop): it rides from o. → each stretch's plan (the bike
 // taken at the first, returned at the last), or null with no bike near o, no
 // dock near the last place, or a ride too long.
@@ -1483,8 +1485,8 @@ export function keepBike(o, places, bikes, dep, { have = false, swap = false, si
   return out;
 }
 
-// A trip with stops: one YouBike kept is the recommendation (the owner,
-// 2026-10-15: buses between stops are poor, the bike works best overall),
+// A trip with stops: one YouBike kept is the recommendation (feedback: buses
+// between stops are poor, the bike works best overall),
 // unless a stop is far (a ride over 20 minutes to it) or walking it all
 // gets there sooner. `keep`: keepBike's stretches; `whole`: the recommended
 // way, each stretch's plan.
@@ -1497,8 +1499,8 @@ export function keepWins(keep, whole) {
 }
 
 
-// A 高鐵 ride past where you're going, then back by another train (0149
-// skips 台南: on to 左營, back by 自強 to 臺南; 2026-11-05): it went by a
+// A 高鐵 ride past where you're going, then back by another train (a 高鐵 that
+// skips 台南: on to 左營, back by 自強 to 臺南): it went by a
 // 高鐵 station much nearer the place on the way. `net`: raildata's network
 // (the 高鐵's stations lie north to south, so passing one is its latitude).
 // (Round the island is no such thing: 台北 → 左營 → 台東 passes 台南, further
@@ -1525,8 +1527,8 @@ export function dropOvershoots(list, net, d) {
 
 // A plan taken for you, with no card to choose on (navigation's rest from a
 // stop, a stretch after a stop): the trip's own kind of YouBike, never a
-// 電輔車 it didn't ask for (`ebike`: 偏好電輔車, the trip's or 偏好's; Jay
-// 2026-11-20: off 1825 at 竹中, the rest came back on an e-bike with it off).
+// 電輔車 it didn't ask for (`ebike`: 偏好電輔車, the trip's or 偏好's;
+// feedback: off a train at 青嵐, the rest came back on an e-bike with it off).
 // The 推薦 one of those, else the first shown, else the first.
 export function ownPick(plans, ebike = false) {
   const all = plans || [];

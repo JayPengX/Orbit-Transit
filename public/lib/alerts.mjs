@@ -1,4 +1,4 @@
-// One-time bus alerts: "tell me when the 5608 is 5 minutes from my stop".
+// One-time bus alerts: "tell me when the 7302 is 5 minutes from my stop".
 // Checked every 20 s while the app is open (TDX's estimates at that stop,
 // every alert's stops in one ask a city: near.mjs etaStops),
 // told by a notification (and a buzz, a chime on an iPhone, and the status line), then gone. Kept

@@ -76,9 +76,9 @@ function asked() {
   if (state.mode !== 'all' && [state.from, state.to].some(s => s && s.sys !== state.mode)) state.mode = 'all';
 }
 // 台鐵 or 高鐵 picked with a station of the other picked: its own station
-// there (六家 ↔ 高鐵新竹, 臺中 → 高鐵台中); none (花蓮 on 高鐵): left to pick, said.
+// there (楓林 ↔ 高鐵月港, 臺中 → 高鐵台中); none (花蓮 on 高鐵): left to pick, said.
 // The pair as you picked it, before a mode moved it: back on a mode it fits, it
-// comes back (新竹 → 竹北, 高鐵, then 台鐵 again, was 六家 → nothing; 2026-11-12).
+// comes back (月港 → 星河, 高鐵, then 台鐵 again, was 楓林 → nothing; 2026-11-12).
 let picked = null;
 const fits = (pair, mode) => mode === 'all' || pair.every(s => !s || s.sys === mode);
 async function fitMode() {
@@ -100,7 +100,7 @@ async function fitMode() {
     state[which] = fitStation(st, state.mode, list);
     if (!state[which]) lost.push(stationLabel(st));
   }
-  // (Both ends the same station now, 六家 and 新竹 on 高鐵: the far end left to pick.)
+  // (Both ends the same station now, 楓林 and 月港 on 高鐵: the far end left to pick.)
   if (state.from && state.to && state.from.sys === state.to.sys && state.from.id === state.to.id) state.to = null;
   state.moved = [state.from, state.to];
   if (lost.length) ctx.status(state.mode === 'hsr' ? W(`${lost.join('、')}附近沒有高鐵`, `No HSR near ${lost.join(', ')}`) : W(`${lost.join('、')}沒有台鐵`, `No TRA at ${lost.join(', ')}`));
@@ -154,11 +154,11 @@ function render() {
   const today = tw().date;
   const date = state.date || today;
   const recent = ctx.data.trains.filter(x => trainKey(x) !== (state.from && state.to ? trainKey({ from: state.from, to: state.to }) : '')).slice(0, 4);
-  // 全部 / 台鐵 / 高鐵 kept across a redraw (the owner: it switched with no slide): a tap
+  // 全部 / 台鐵 / 高鐵 kept across a redraw (feedback: it switched with no slide): a tap
   // redraws the page twice (the search's loading, then its trains), and a control drawn anew lands.
   const seg = $('panel-train').querySelector('.ot-tq-sys');
   // 最近: after the trains on a phone; on a wide screen under the question in its
-  // column beside them, never a half screen empty under it (Jay's iPad 2026-11-11).
+  // column beside them, never a half screen empty under it (feedback, on an iPad).
   const recentHtml = recent.length ? section(W('最近', 'Recent'), rowCard(recent.map((x, i) => `<button class="q-ritem chevron" type="button" data-recent="${i}">${tile(x.from.sys === 'hsr' ? 'hsr' : 'tra', x.from.sys === 'hsr' ? COLOR.hsr : COLOR.tra, 'sm')}<span class="q-ritem-text"><span class="q-ritem-title">${e(stationLabel(x.from))} → ${e(stationLabel(x.to))}</span></span></button>`).join(''))) : '';
   // 查車次 at the top, a search bar (feedback: "Move 查車次 to the top like a
   // search bar"; it was a row under the trains): a tap opens its sheet, the keys up.
@@ -479,7 +479,7 @@ async function search({ again = false } = {}) {
     const use = state.mode === 'tra' ? x => x.sys === 'tra' : state.mode === 'hsr' ? x => x.sys === 'hsr' : () => true;
     const fromKey = `${state.from.sys}:${state.from.id}`;
     const toKey = `${state.to.sys}:${state.to.id}`;
-    // (A station beside the other railway, 六家 and 高鐵新竹, is reached on foot:
+    // (A station beside the other railway, 楓林 and 高鐵月港, is reached on foot:
     // the walks are in the network.)
     const starts = [{ key: fromKey, at: Math.max(t, now - 60_000) }];
     const ends = [{ key: toKey, extra: 0 }];
@@ -599,8 +599,8 @@ function onClick(ev) {
 // counties and the county's map of its lines (linemap.mjs). A county tapped
 // changes only the map: the rows above stay where they are, and the map
 // keeps its height until the sheet closes (nothing jumps under the finger).
-// (The owner, 2026-10-23: a county's stations in a grid were too many to
-// find one; 2026-10-30: 常用 and 附近 filled the sheet, the county pills
+// (Feedback: a county's stations in a grid were too many to find one; later, 常用 and 附近 filled the
+// sheet, the county pills
 // jumped; then 北中南東 too broad, back to counties.)
 
 const CITY_KEY = 'orbit-transit.st-city';

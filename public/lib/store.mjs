@@ -125,8 +125,8 @@ function cleanAlt(list) {
 }
 // A one-time trip whose day is over, or whose last time that day is 20
 // minutes gone (gone out: the trip's under way or missed, not to be planned
-// again from where it set out; feedback, on 普悠瑪 107 pinned as a
-// one-time trip, 交通 kept it and offered him other trains from 新竹): let go.
+// again from where it set out; feedback: a 普悠瑪 pinned as a one-time trip,
+// 交通 kept it and offered other trains from where it set out): let go.
 export const ONE_TIME_GRACE = 20 * 60_000;
 export const tripOver = (t, now = Date.now()) => {
   if (!t?.date) return false;

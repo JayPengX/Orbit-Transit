@@ -1,6 +1,6 @@
-// A bus whose TDX feed stopped (the owner 17:43): 晨光7號 toward
+// A bus whose TDX feed stopped (feedback): 晨光7號 toward
 // 雲谷醫院, its estimates last made at 17:37:54. The sheet said 進站中 at
-// 金穗街口 and 即將進站 at 示範研究院(東) with the bus 5 minutes further on, and he
+// 金穗街口 and 即將進站 at 示範研究院(東) with the bus 5 minutes further on, and the rider
 // took the wrong bus. Times from a stopped feed are said as old, never
 // 進站中, no bus drawn for them, and one quiet for 15 minutes is no bus.
 import test from 'node:test';

@@ -1,9 +1,8 @@
-// feedback, 16:4x at 青嵐 on 區間 9992 to 楓林: it left a minute or
-// two late, 台鐵's live board said nothing of it yet, and the trip took him,
+// feedback: at 青嵐 on 區間 9992 to 楓林: it left a minute or
+// two late, 台鐵's live board said nothing of it yet, and the trip took the rider,
 // still sitting on it at the platform, for having missed it: 已開走, moved to
 // 9994 at 16:59. Then on the way to 楓林, rough fixes from inside the train,
-// it never saw him on 1792. Replayed here (stations near enough, the times
-// that afternoon's).
+// it never saw them on 9992. Replayed here on the made-up map.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clock, pos, tick, start, show } from './navsim.mjs';

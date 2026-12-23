@@ -1,5 +1,5 @@
-// A route sheet's bus icon, on the real 晨光7號 toward 星河火車站 of
-// 2026-11-03 (the owner's screenshot, 17:28): 鹿角山 17 分, 月牙廠 18 分, 蘆花
+// A route sheet's bus icon, on the made-up 晨光7號 toward 星河火車站
+// (from a screenshot): 鹿角山 17 分, 月牙廠 18 分, 蘆花
 // 20 分, then 青瓷 19:00 and 青瓷國小 19:02 (the timetable), 高鐵月港站 28 分,
 // and a red bus drawn between 青瓷國小 and 高鐵月港站 where none was. TDX had
 // the one bus's live times at every stop; 青瓷's and 青瓷國小's were thrown out
@@ -52,7 +52,7 @@ test('a stop without a live time between two of the same bus’s is no bus', () 
   assert.equal(busAt([v(900), null, v(40)], 2), true);
 });
 
-test('收班 only when no stop has a run still to come today (the owner 18:32)', async () => {
+test('收班 only when no stop has a run still to come today (feedback)', async () => {
   const { doneToday } = await import('../public/lib/bus-ui.mjs');
   // The day's last run left 雲谷醫院 at 18:00: its first stop is done, 月牙廠's 18:45 isn't.
   assert.equal(doneToday(sched, way, [], t('18:30')), false);

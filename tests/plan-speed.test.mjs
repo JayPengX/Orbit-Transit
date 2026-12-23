@@ -1,4 +1,4 @@
-// Trip planning's waits (2026-11-14, Jay: "Speed up orbit transit trip
+// Trip planning's waits (feedback: "Speed up orbit transit trip
 // planning it's so slow right now"): 月港站 → 月港高中 took 10 s, 星河 →
 // 臺北車站 7 to 11 s, before any way showed.
 import test from 'node:test';

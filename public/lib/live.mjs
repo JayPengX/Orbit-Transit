@@ -7,7 +7,7 @@
 //               after it marked when it would now be missed
 //   busLink     the direct buses from around one point to around another,
 //               when the next ones come (a train's last station to the
-//               place: 竹中 → 5608 → 示範高中)
+//               place: 青嵐 → 7302 → 示範高中)
 
 import { tdx, rows } from './api.mjs';
 import { routeStops, routeSchedule, stopTimes, routeCity, runsOn, busEtaMended } from './bus.mjs';
@@ -55,7 +55,7 @@ export function liveTimes(list, name, now = Date.now(), { dir = null, routeUID =
 }
 
 // A planner's bus leg as the official route: Google names routes its own
-// way (快捷八號經中正大橋 is 快捷8號, 快捷八號經興隆大橋 快捷8號支), which
+// way (晨光七號經石梯大橋 is 晨光7號, 晨光七號經雲杉大橋 晨光7號支), which
 // made a second card for the same bus, with Google's times and no live
 // ones. The routes at the stop it boards whose name is like it, and of those
 // the one that really runs from there to where it gets off (its stops):
@@ -65,7 +65,7 @@ export async function officialLeg(l, { near = stationsAround, stops = routeStops
   const name = l.short || l.name;
   const sts = (await near(l.from.lat, l.from.lon)).filter(s => meters(s.lat, s.lon, l.from.lat, l.from.lon) <= 250);
   const cands = new Map();
-  // Like it by name, or the same line by its number (快捷8號支 for 快捷八號經興隆大橋).
+  // Like it by name, or the same line by its number (晨光7號支 for 晨光七號經雲杉大橋).
   const stem = x => /^\D*\d+/.exec(routeNorm(x))?.[0] || '';
   const like = x => sameRoute(x, name) || sameRoute(x, l.name) || (stem(name) && /\d/.test(stem(name)) && stem(x) === stem(name));
   for (const s of sts) for (const x of s.stops) if (like(x.route)) cands.set(x.routeUID, x.route);
@@ -80,11 +80,11 @@ export async function officialLeg(l, { near = stationsAround, stops = routeStops
       const on = meters(way.w.stops[way.i].lat, way.w.stops[way.i].lon, l.from.lat, l.from.lon);
       // Gets off where the leg does (a route that turns off before it doesn't).
       // (Or its very name, as many stops on, a little further: Google has
-      // 快捷8號支 to 竹東火車站, its 竹東 stop 900 m off, at a 07:30 the
-      // timetable doesn't have; unmatched, that time stood. 2026-10-29)
+      // 晨光7號支 to 雲谷火車站, its 雲谷 stop 900 m off, at a 07:30 the
+      // timetable doesn't have; unmatched, that time stood.)
       const same = routeNorm(route) === routeNorm(name) && Number(l.stops) > 0 && Math.abs(way.j - way.i - Number(l.stops)) <= 1;
       if (off > (same ? 1200 : 300) || on > 250) return;
-      // The same name first (快捷8號 over 快捷8號支 for 快捷八號), then the closest stops.
+      // The same name first (晨光7號 over 晨光7號支 for 晨光七號), then the closest stops.
       // And as many stops between as the planner said (the branch that crosses
       // the other bridge has its own count).
       const cost = on + off + (routeNorm(route) === routeNorm(name) ? 0 : 150) + (Number(l.stops) > 0 ? Math.abs(way.j - way.i - Number(l.stops)) * 60 : 0);
@@ -105,7 +105,7 @@ export async function officialPlan(plan, now = Date.now(), opts = {}) {
   const schedule = opts.schedule || routeSchedule;
   for (let i = 0; i < legs.length; i++) {
     const l = legs[i];
-    // (Soon ones too: a planner's 07:28 for 快捷8號 at 示範路口, whose
+    // (Soon ones too: a planner's 07:28 for 晨光7號 at 示範路口, whose
     // timetable has 07:55 and no bus on the road for it, stood as 時刻表 07:28;
     // a bus really coming is put on after, adjustPlan.)
     if (l.mode !== 'bus' || !l.route?.uid || l === plan.legs[i]) continue;
@@ -116,7 +116,7 @@ export async function officialPlan(plan, now = Date.now(), opts = {}) {
     if (k < 0) continue;
     const ready = (legs[i - 1]?.arr ?? l.dep) - 30_000;
     const t = departuresAt(sched, w, k, ready, 1)[0];
-    // (However far off: a planner's 07:27 for 快捷8號支 there, whose timetable says 08:27, is no bus at all.)
+    // (However far off: a planner's 07:27 for 晨光7號支 there, whose timetable says 08:27, is no bus at all.)
     if (t == null || Math.abs(t - l.dep) < MIN) continue;
     const delta = t - l.dep;
     for (let a = i; a < legs.length; a++) {
@@ -198,8 +198,8 @@ export function nextRun(sched, w, i, after, days = 7) {
   return null;
 }
 // The timetable's next bus at stop i of a way that isn't a bus already seen
-// further on (`lives`: each stop's live time): a bus at 上員 early, its
-// timetable time at 員山路口 just behind it still to come, said 06:57 there
+// further on (`lives`: each stop's live time): a bus at 石泉 early, its
+// timetable time at 青崗路口 just behind it still to come, said 06:57 there
 // between 08:40 and 進站中. A run whose time at the next stop with a bus
 // coming is that bus's (25 minutes late to 10 early, as liveTrusted) is it,
 // gone by: the run after it.
@@ -230,7 +230,7 @@ export function runsSeen(sched, w, i, seen, now = Date.now(), n = 6) {
 // The bus a ride was timed for (`dep`: its time at the stop) as TDX sees it
 // now: the moment it's really there, or null (not seen; nothing to go by).
 // Without a timetable, the first bus seen within that window of it.
-// (The owner, 2026-11-03: the bus 2 minutes away and the trip still on the
+// (Feedback: the bus 2 minutes away and the trip still on the
 // timetable's time, saying hurry and you'll make it.)
 export function seenAt(sched, w, i, seen, dep, now = Date.now()) {
   if (sched?.length && w) return runsSeen(sched, w, i, seen, now).find(x => Math.abs(x.t - dep) < MIN)?.seen ?? null;
@@ -250,12 +250,12 @@ export function nextCatchable(sched, w, i, seen, ready, now = Date.now()) {
 // early). A driver resting with the tracker on shows a bus 'coming' at the
 // terminal long before it leaves. No timetable for the way: taken as it is.
 //
-// A stop the timetable doesn't time (快捷8號 to 竹北 lists 台大竹東分院 →
-// 砂石廠 only; 東光 on is the first stop's time plus a ride guessed from the
+// A stop the timetable doesn't time (晨光7號 to 星河 lists 雲谷醫院 →
+// 月牙廠 only; 蘆花 on is the first stop's time plus a ride guessed from the
 // distance, often 10 minutes slower than the bus): a bus is in service if a
 // run left the first stop by then (10 minutes' grace) and it's no later than
-// that ride and 25 minutes. A bus seen at 東海 at 17:49, its guessed 18:00,
-// is the 17:00 from 台大竹東分院 (2026-11-03), not a bus resting.
+// that ride and 25 minutes. A bus seen at 青瓷 at 17:49, its guessed 18:00,
+// is the 17:00 from 雲谷醫院, not a bus resting.
 export function liveTrusted(sched, w, i, at) {
   if (!sched?.length || !nextRun(sched, w, 0, at - 86_400_000)) return true;
   // (The 25 minutes before it may be yesterday's: a bus at 00:20 is today's 00:20.)
@@ -301,7 +301,7 @@ export function wayOf(ways, from, to) {
 // stop (etaNear). Three, or `n`: the rest of that day's (a card's 下一班 offers them all).
 export async function laterBuses(list, l, after, { now = Date.now(), stops = routeStops, schedule = routeSchedule, n = 3 } = {}) {
   const name = l.short || l.name;
-  // Its own route (by id, else by its exact name) before a name like it: 快捷8號支 never takes 快捷8號's buses.
+  // Its own route (by id, else by its exact name) before a name like it: 晨光7號支 never takes 晨光7號's buses.
   const r = (l.route?.uid && list.find(x => x.RouteUID === l.route.uid)) || list.find(x => x.RouteUID && routeNorm(zh(x.RouteName)) === routeNorm(name)) || list.find(x => sameRoute(zh(x.RouteName), name) && x.RouteUID);
   if (!r) return [];
   const route = { uid: r.RouteUID, name: zh(r.RouteName), city: routeCity(r.RouteUID) };
@@ -332,8 +332,8 @@ export async function busTimes(plan, { near = etaAround, now = Date.now() } = {}
 // `start`: when you can set out (now, or the time asked): the bus you'd
 // catch is the first you can be at the stop for from then, not from when the
 // plan had you leave for the bus it was made around (it left at 19:05 for the
-// timetable's 19:15, and skipped the live 19:06 a walk away; the owner,
-// 2026-10-12). Without it, from the plan's own start.
+// timetable's 19:15, and skipped the live 19:06 a walk away; feedback). Without
+// it, from the plan's own start.
 export async function adjustPlan(plan, now = Date.now(), { near = etaAround, start = null, stops = routeStops, schedule = routeSchedule } = {}) {
   let legs = plan.legs.map(l => ({ ...l }));
   let changed = false;
@@ -466,9 +466,9 @@ const STOP_SEC = 20;
 // run you'd be on (`at`: when it's at stop i; the run there nearest then, on
 // a day it runs), else the day's usual ride (the middle of its runs'); with no
 // run listing both stops, the distance along its stops. Never the first run
-// it lists: 5608's 05:34 has 示範高中 → 豐邦公司 in 7 minutes, and that stood
-// for every hour (the owner). (A timetable's times between its
-// ends can be far off: its 15:23 says 10 minutes, the bus took 23. liveRide first.)
+// it lists: 7302's 05:34 has 示範高中 → 示範公司 in 7 minutes, and that stood for
+// every hour (feedback). (A timetable's times between its
+// ends can be far off: one run says 10 minutes, the bus took 23. liveRide first.)
 export function rideTime(way, i, j, sched = null, at = null) {
   const timed = sched?.length ? (a, b) => timedRide(way, a, b, sched, at) : () => null;
   const own = timed(i, j);
@@ -530,8 +530,8 @@ function timedRide(way, i, j, sched, at) {
 // (`list`: the route's estimates, a row a stop: its next bus and when): a hop
 // between two stops in a row that show the same bus is that bus's; the hops
 // no bus spans now at the pace of those that are. null when under half the
-// way is seen. TDX's estimates had 5608's 15:23 from 示範高中 at 豐邦公司 at
-// 15:46 from the start and it was (its timetable: 15:33; 2026-11-03).
+// way is seen. TDX's estimates had an 7302 run from 示範高中 at 示範公司 23
+// minutes on from the start and it was (its timetable: 10 minutes).
 export function liveRide(list, w, i, j) {
   const by = new Map();
   for (const r of list || []) if (Number(r.Direction) === w.dir && !by.has(r.StopUID)) by.set(r.StopUID, r);

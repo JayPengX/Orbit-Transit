@@ -3,14 +3,14 @@
 // width: left to right, round the end, right to left, in the order the
 // trains run. A branch is a card of its own right after the line it leaves,
 // starting at the station it leaves from. A 高鐵 station beside a 台鐵 one
-// (六家 and 高鐵新竹, the shared halls of 台北 and 板橋) is one stop on the
+// (楓林 and 高鐵月港, the shared halls of 台北 and 板橋) is one stop on the
 // 台鐵 line with its 高鐵 a tap beside it; the 高鐵 card holds only the rest.
 // Where a line leaves the area, its end names the next station over the
 // edge; a tap there moves the map to that area.
-// (The owner, 2026-10-30: county pills jumped and a county's stations in a
+// (Feedback: county pills jumped and a county's stations in a
 // grid gave no idea where one was; then 北中南東 was too broad, and folded
-// stations never folded back: a county's map shows every station.
-// 2026-11-03: dots too small to look tappable, the right half of the card
+// stations never folded back: a county's map shows every station. Later: dots too
+// small to look tappable, the right half of the card
 // empty, 新竹市 and 新竹縣 one place, a 高鐵 station sharing a 台鐵 one shown once.)
 
 import { TRA_MAP } from './tra-map.mjs';
@@ -36,7 +36,7 @@ const label = s => (s.sys === 'hsr' ? (en && s.en) || s.name : stationLabel(s));
 export const mapCities = list => [...new Set(CITIES.map(([k]) => areaOf(k)))].filter(a => members(a).some(k => TRA_MAP[k] || list.some(s => s.sys === 'hsr' && s.city === k)));
 
 // An area's stretches, the ones split at a member's border joined again
-// (西部幹線 竹北 → 北新竹 over the 縣/市 line: one line).
+// (西部幹線 星河 → 北月港 over the 縣/市 line: one line).
 export function areaParts(area) {
   const out = members(area).flatMap(k => (TRA_MAP[k] || []).map(p => ({ ...p, ids: [...p.ids] })));
   for (let joined = true; joined; ) {

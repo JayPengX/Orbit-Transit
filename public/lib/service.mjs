@@ -15,7 +15,7 @@
 //
 // Only what an operator says: a notice that names nothing it stops, or says
 // "部分", "減班", "視…" or a time of day, is shown as written and never
-// taken as a stop (Jay: never invent). A bus seen on the road beats a notice.
+// taken as a stop (never invent). A bus seen on the road beats a notice.
 
 import { tdx, tdxLast, rows, busesRunning } from './api.mjs';
 import { tw, zh, addDays, routeNorm } from './util.mjs';
@@ -74,7 +74,7 @@ const slice = (ix, [line, a, b]) => {
   const k = list.indexOf(ix.names[b]);
   return i < 0 || k < 0 ? [] : list.slice(Math.min(i, k), Math.max(i, k) + 1);
 };
-// A line's stations by the name a notice gives it (內灣線, 宜蘭線, 東部幹線).
+// A line's stations by the name a notice gives it (霧溪線, 宜蘭線, 東部幹線).
 function lineStations(ix, name) {
   const n = name.replace(/台/g, '臺');
   if (SUBLINES[n]) return SUBLINES[n].flatMap(s => slice(ix, s));
@@ -178,7 +178,7 @@ export function traRules(alerts, stationsOfLine) {
 // Whether a rule is on for a train of `date` (TDX's day: when it leaves its first station).
 const ruleOn = (r, date, at) => (r.date ? r.date === date : at >= r.from - 6 * 3600_000 && at <= r.to);
 // Whether a train runs along a rule's stations: two stops in a row there
-// (a train only calling at a junction, 北新竹 for 內灣線, doesn't).
+// (a train only calling at a junction, 北月港 for 霧溪線, doesn't).
 function along(trip, set) {
   if (!set.size) return false;
   const ids = trip.stops.map(s => s.st.replace(/^tra:/, ''));
@@ -203,7 +203,7 @@ export function traRuleFor(trip, rules, date) {
 }
 // A planner's 台鐵 ride our (cut) timetable has no train for (nameTrains
 // found none): stopped when a stopping rule today takes in either end
-// (TDX's planner, like its timetable, lags the alerts: 內灣-新竹 from 竹東).
+// (TDX's planner, like its timetable, lags the alerts: 霧溪-月港 from 雲谷).
 // `stationAt(point)`: our station id near a point.
 export function traLegOff(l, rules, stationAt) {
   if (l.mode !== 'tra' || l.train?.no || !rules?.length || !l.from?.lat || !l.to?.lat) return null;
@@ -359,7 +359,7 @@ function saysTitle(desc, title) {
 // routes (Set of RouteIDs), names (Set of routeNorm'd 【numbers】), stops
 // (Set of StopIDs), cities, effect, stop, typhoon, from, to, url }.
 // A notice's text without what isn't news: who to call (聯絡單位, 聯絡人, 聯絡電話, a 客服專線 line), the
-// apology, an empty line or two in a row (feedback: 快捷9號's notice, its contacts twice, "ugly").
+// apology, an empty line or two in a row (feedback: 晨光9號's notice, its contacts twice, "ugly").
 export function tidyNotice(t) {
   return String(t || '')
     .replace(/\r/g, '')
@@ -589,7 +589,7 @@ export function bikesOff(stations) {
   if (known.length < 3 || known.some(s => s.ok !== false)) return '';
   return W('附近的站全部暫停營運', 'Every station near you is closed');
 }
-// What's stopped, said short: 「對號列車停駛・平溪線、內灣線停駛」, 「…・7 條路線停駛」 (the banner's line).
+// What's stopped, said short: 「對號列車停駛・平溪線、霧溪線停駛」, 「…・7 條路線停駛」 (the banner's line).
 export function traSummary(rules, date) {
   const on = (rules || []).filter(r => !r.date || r.date === date);
   const parts = [];
@@ -604,7 +604,7 @@ export function traSummary(rules, date) {
 // The banners' rows: [{ kind, sys?, title, sum, lines: [text], stop }].
 // `known`: the routes (uids and names) and stops the person keeps (常用, their trips' rides): given, a
 // route's or a stop's notice is said only for those, a city-wide one (a typhoon) for everyone; the rest
-// on the route's own page (feedback: 快捷9號's stop change "I don't even take this bus").
+// on the route's own page (feedback: 晨光9號's stop change "I don't even take this bus").
 export function summarize({ tra, hsr, bus, metro, bikes, cities = [], running = {}, known = null }, now = Date.now()) {
   const out = [];
   const today = tw(now).date;

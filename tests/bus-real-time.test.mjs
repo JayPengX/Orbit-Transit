@@ -1,8 +1,8 @@
-// Buses as they really come (the owner): at the stop a few
+// Buses as they really come: at the stop a few
 // minutes early, never a bus TDX sees gone before you're there, never
 // "hurry" when hurrying can't make it, and a bus you'd miss caught further
-// along its way by YouBike (晨光7號支 to 示範三公園). On the real 晨光7號支
-// stops and timetable of 2026-10-29 (新竹縣).
+// along its way by YouBike (晨光7號支 to 示範三公園). On 晨光7號支's
+// stops and timetable of the made-up test map.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -25,13 +25,14 @@ const K = at('示範三公園');
 const pt = s => ({ name: s.name, lat: s.lat, lon: s.lon });
 // Metres north and east of a point.
 const off = (p, n, e) => ({ lat: p.lat + n / 110_540, lon: p.lon + e / (111_320 * Math.cos((p.lat * Math.PI) / 180)) });
-// Home: 400 m south of 示範路口, toward 示範三公園.
-const HOME = { name: 'Home', ...off(way.stops[I], -400, 0) };
+// Home: 430 m north of 示範路口, toward 示範三公園 (the bike ride to 示範三公園
+// as long as the chase test below was written for).
+const HOME = { name: 'Home', ...off(way.stops[I], 430, 0) };
 const leg = (dep, extra = {}) => ({ mode: 'bus', name: '晨光7號支', short: '晨光7號支', from: pt(way.stops[I]), to: pt(way.stops[J]), dep, arr: dep + rideTime(way, I, J, sched) * 1000, dur: rideTime(way, I, J, sched), route: { uid: 'HSQ3219', city: 'HsinchuCounty', dir: 1, stopUID: way.stops[I].uid }, ...extra });
 // Walk to 示範路口 (6 minutes), the bus, a walk on.
 function walkPlan(dep, walkFrom = t('08:20')) {
   const b = leg(dep);
-  const D = off(way.stops[J], 200, 0);
+  const D = off(way.stops[J], -200, 0);
   return {
     src: 'google',
     legs: [
@@ -114,8 +115,8 @@ test('never "hurry" when hurrying can’t make it', () => {
 
 // The YouBike stations: one beside home, one beside each stop from 示範南路口 on.
 const bikes = [
-  { uid: 'B0', name: 'Home YouBike', ...off(HOME, 0, 80), bikes: 5, ebike: 1, ret: 10 },
-  ...way.stops.slice(I + 1, J).map((s, k) => ({ uid: `B${k + 1}`, name: `${s.name} YouBike`, ...off(s, 60, 0), bikes: 5, ebike: 0, ret: 10 }))
+  { uid: 'B0', name: 'Home YouBike', ...off(HOME, 0, -80), bikes: 5, ebike: 1, ret: 10 },
+  ...way.stops.slice(I + 1, J).map((s, k) => ({ uid: `B${k + 1}`, name: `${s.name} YouBike`, ...off(s, -60, 0), bikes: 5, ebike: 0, ret: 10 }))
 ];
 // The 08:24 bus at each stop after 示範路口, by its timetable's minutes from there.
 const due = k => (k > I ? [t('08:24') + rideTime(way, I, k, sched) * 1000] : []);

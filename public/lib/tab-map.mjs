@@ -367,7 +367,7 @@ export function show({ back = false } = {}) {
 }
 // YouBike's counts read again while the map is seen (every 30 s, 開發's
 // transitBike): the strip, the stations on the map and an open station's
-// card, each number swapped in place (the owner: they stayed
+// card, each number swapped in place (feedback: they stayed
 // as they were when the map was drawn).
 function bikesBeat() {
   nearBikes();
@@ -830,8 +830,8 @@ function refreshCard() {
 // stations beside it (feedback: the card was its name, 路線 and ☆ over
 // half a sheet of nothing). Distances are from the place, not from you.
 const AROUND_M = 450;
-// A place's or a spot's card: the YouBike stations near it, nothing else (Jay
-// 2026-11-06: its nearby bus stops "unhelpful"; no TDX ask for them either).
+// A place's or a spot's card: the YouBike stations near it, nothing else
+// (feedback: its nearby bus stops "unhelpful"; no TDX ask for them either).
 async function aroundPlace(c) {
   const lat = c.item.lat ?? c.lat;
   const lon = c.item.lon ?? c.lon;
@@ -859,7 +859,7 @@ const placeOf = c => ({ name: c.item.name || '', lat: c.item.lat ?? c.lat, lon: 
 // Google's streets). From where you were when it was last asked, until
 // you're 50 m from there: every one of them from the same spot, so they
 // agree, and Google is asked once each 50 m, not each step. The spot is
-// held to a ~40 m grid, so home and school are the same spot every day and
+// held to a ~40 m grid, so a saved place is the same spot every day and
 // the proxy's month-long walks are found there (the exact fix was new at
 // each opening, and a phone drifting indoors spent Google's cap).
 let anchor = null;
@@ -1238,7 +1238,7 @@ const PIN_Q = '(min-width: 640px) and (min-height: 521px)';
 const sideMode = () => Boolean(globalThis.matchMedia?.(SIDE_Q).matches);
 const pinMode = () => Boolean(globalThis.matchMedia?.(PIN_Q).matches);
 // Where a card or a trip sits: at half, the map above it; on a phone on its side the sheet is beside the
-// map and half of a short screen hid even the first plan (the owner), so there it opens tall.
+// map and half of a short screen hid even the first plan (feedback), so there it opens tall.
 const half = () => (sideMode() && !pinMode() ? 'large' : 'medium');
 const navBar = () => (document.body.classList.contains('ot-nav-min') ? NAV_BAR : 0);
 const sheetRoom = () => $('panel-map').clientHeight - navBar();
@@ -1521,7 +1521,7 @@ function closeResults({ keep = false } = {}) {
 // One row a place: the same name (台/臺, spaces and brackets aside) once when
 // it's the same spot (within 300 m, the same address, or one without a
 // place on the map), the first copy kept (yours, then stations, then the
-// search's). The owner, 2026-10-18: 巨城購物中心 listed over and over.
+// search's). Feedback: 星城購物中心 listed over and over.
 const STATION_KINDS = new Set(['tra', 'hsr', 'metro']);
 // The place before its parts: a search's rows by how much they are the place
 // asked for, the search's own order kept within each (feedback, 高雄駁二: 駁二藝術特區
@@ -1556,25 +1556,25 @@ export function uniqueResults(rows) {
     const n = norm(r.name);
     const at = kept.findIndex(k => {
       if ((r.gid && (k.gid === r.gid || k.id === r.gid)) || (r.id && (k.id === r.id || k.gid === r.id))) return true;
-      // A station and Google's names for it (台鐵新竹車站, 新竹火車站, 新竹 at
+      // A station and Google's names for it (台鐵月港車站, 月港火車站, 月港 at
       // its door; feedback: four rows for one station): one, the station's.
       const st = STATION_KINDS.has(k.kind) ? k : STATION_KINDS.has(r.kind) ? r : null;
       const other = st === k ? r : k;
       if (st && !STATION_KINDS.has(other.kind) && Number.isFinite(other.lat) && stationKey(other.name.replace(/^(臺|台)鐵/, '')) === stationKey(st.name.replace(/^(臺|台)鐵/, '')) && meters(st.lat, st.lon, other.lat, other.lon) < 450) return true;
-      // (巨城購物中心 and 巨城購物中心 Big City at the same door: one.)
+      // (星城購物中心 and 星城購物中心 Big City at the same door: one.)
       const kn = norm(k.name);
       if (kn !== n) return Number.isFinite(k.lat) && Number.isFinite(r.lat) && Math.min(kn.length, n.length) >= 3 && (kn.includes(n) || n.includes(kn)) && meters(k.lat, k.lon, r.lat, r.lon) < 150;
       if (!Number.isFinite(k.lat) || !Number.isFinite(r.lat)) return norm(k.sub) === norm(r.sub) || !k.sub || !r.sub;
       return meters(k.lat, k.lon, r.lat, r.lon) < 300 || (r.sub && norm(k.sub) === norm(r.sub));
     });
     if (at < 0) kept.push(r);
-    // The same place twice: its full name kept (遠東巨城購物中心, not 巨城購物,
-    // the owner), in the first one's place; a pinned place stays yours.
+    // The same place twice: its full name kept (遠東星城購物中心, not 星城購物,
+    // feedback), in the first one's place; a pinned place stays yours.
     else if (kept[at].kind !== 'place' && !STATION_KINDS.has(kept[at].kind) && norm(r.name).length > norm(kept[at].name).length) kept[at] = { ...r, dist: r.dist ?? kept[at].dist };
   }
   return kept;
 }
-// An address without its 里 (新竹市東區復中里中央路229號 -> 新竹市東區中央路229號): shorter, as Maps says it.
+// An address without its 里 (新竹市示範區示範里示範路1號 -> 新竹市示範區示範路1號): shorter, as Maps says it.
 export const shortAddress = s => String(s || '').replace(/([區鄉鎮市])[^\s區鄉鎮路街段巷道里]{1,4}里(?=\S)/, '$1').replace(/(\d)\s+(?=[號樓])/g, '$1');
 const resultRow = r =>
   `<button class="ot-res" type="button" data-res="${e(JSON.stringify(r))}"><span class="ot-res-i">${r.kind === 'place' ? icon(PLACE_ICONS[r.icon] || 'pin') : r.kind === 'trip' ? icon('clock') : r.kind === 'tra' ? icon('tra') : r.kind === 'hsr' ? icon('hsr') : r.kind === 'metro' ? icon('metro') : r.kind === 'here' ? icon('locate') : r.kind === 'map' ? icon('layers') : icon('pin')}</span><span class="ot-res-t"><b>${e(shown(r.name))}</b><small>${e([r.dist ? distText(r.dist) : '', shortAddress(r.sub)].filter(Boolean).join(' · '))}</small></span></button>`;
@@ -1662,12 +1662,12 @@ async function localMatches(t) {
     // Metro stations of the systems loaded already and those around you.
     if (ctx.here) await metroSystems(ctx.here).catch(() => []);
     const metro = (await metroSystems().catch(() => [])).flatMap(s => s.stations);
-    // Nearest first (竹北 before 北竹).
+    // Nearest first (星河 before 北竹).
     const c = ctx.here || map?.center();
     stations = [...rail, ...metro]
       .filter(s => stationKey(s.name).includes(stationKey(T)))
       .map(s => ({ s, d: c ? meters(c.lat, c.lon, s.lat, s.lon) : 0, exact: stationKey(s.name) === stationKey(T) }))
-      // (The railway the words name first: 新竹火車站 is 台鐵's, not 高鐵新竹 because it's nearer.)
+      // (The railway the words name first: 月港火車站 is 台鐵's, not 高鐵月港 because it's nearer.)
       .sort((a, b) => b.exact - a.exact || (b.s.sys === said) - (a.s.sys === said) || a.d - b.d)
       .map(x => ({ ...x.s, dist: c ? x.d : null }))
       .slice(0, 6)
@@ -2042,7 +2042,7 @@ async function plan(from, to, opts = {}) {
 // 編輯行程 while navigating: the recommended way of the new plans (on a
 // YouBike already, the one riding it on, once that's worked out) navigated at
 // once, the trip it replaces ended; the card left open when nothing came
-// (the owner: a stop added, and nothing changed).
+// (feedback: a stop added, and nothing changed).
 async function goBest(c, rest, said) {
   if (c.have) await rest?.catch(() => {});
   if (card !== c) return;
@@ -2064,7 +2064,7 @@ async function goBest(c, rest, said) {
 
 // A trip with stops: each later stretch planned too, from when the
 // recommended way gets you to its start, so every way on the card is the
-// whole trip (the owner: planned to the first stop alone, a 3′
+// whole trip (feedback: planned to the first stop alone, a 3′
 // walk was the trip). Navigating, each stretch is planned again once there.
 async function planRest(c, { draw = true } = {}) {
   c.rest = [];
@@ -2156,8 +2156,8 @@ async function laterFor(p) {
 
 // 出發時間 / 抵達時間: a day (today, tomorrow…) and a time, for this trip
 // (its other ways of moving, its stops, turned round); a new trip is from
-// now (the owner: a test at 16:45 had the next trip planned for
-// then, a bus long gone and no live times). A time already past today
+// now (feedback: a test in the afternoon had the next trip planned for a time
+// picked earlier, a bus long gone and no live times). A time already past today
 // means tomorrow's.
 function setWhen(kind) {
   const replan = () => card?.kind === 'plans' && replanCard();
@@ -2309,7 +2309,7 @@ const MODE_CHIP = { bus: W('公車', 'Bus'), tra: W('台鐵', 'TRA'), hsr: W('�
 function plansHtml(c) {
   const whenText = when.by === 'now' ? W('現在出發', 'Leave now') : when.by === 'train' ? ticketText(when.ticket) : `${when.by === 'arrive' ? W('抵達', 'Arrive') : W('出發', 'Leave')} ${hm(when.at)}`;
   const saved = Boolean(tripOf(c));
-  // A bar (back, 路線, ☆, ✕) over the fields, ⇅ beside them as in Maps: the four buttons in the start field's row had left it too short (the owner).
+  // A bar (back, 路線, ☆, ✕) over the fields, ⇅ beside them as in Maps: the four buttons in the start field's row had left it too short (feedback).
   const top = `<div class="ot-card-head ot-plans-head"><button class="q-icon-btn ot-ph-back" type="button" data-card="back" aria-label="${W('返回', 'Back')}">${icon('back')}</button>
       <h2 class="ot-ph-title">${W('路線', 'Directions')}</h2>
       <button class="q-icon-btn ot-ph-star${saved ? ' on' : ''}" type="button" data-card="save-trip" aria-label="${W('釘選這個行程', 'Pin this trip')}">${icon('star')}</button>
@@ -2325,7 +2325,7 @@ function plansHtml(c) {
   // One row per route: the departure chosen (its best at first), the route's other departures as times to pick.
   const shownAt = i => c.choice?.[i] ?? i;
   const deps = (lead, i) => depChips(c.plans, c.plans[lead].times || [], i, j => `data-dep="${j}" data-lead="${lead}"`);
-  // Compact, so several fit the card at once (the owner's phone showed one):
+  // Compact, so several fit the card at once (a phone showed one):
   // the time, the lines, one line of facts. The departures to pick and the
   // steps only on the plan opened; while one is open, the rest are a row each.
   const open = c.sel >= 0;
@@ -2363,7 +2363,7 @@ function plansHtml(c) {
       ${on ? `${deps(lead, i)}${stepsHtml(p, c)}</div>` : ''}`;
   };
   // The routes' cards: the recommendations in full, then the other good ways a row each under them, best
-  // first (the owner: all the good ways, never the bad ones; a way set aside shows only when pinned).
+  // first (feedback: all the good ways, never the bad ones; a way set aside shows only when pinned).
   // (A way whose first bus is gone before you're at its stop isn't listed, unless that's every way.)
   const fine = c.plans.some(p => p.lead !== false && !p.gone);
   const leads = c.plans.map((p, i) => [p, i]).filter(([p]) => p.lead !== false && (!p.weak || picked(c, p)) && (!p.gone || !fine || picked(c, p)));
@@ -2405,7 +2405,7 @@ export function goodRest(tops, rest) {
   const dur = p => p.arr - p.dep;
   // (Each against the ways with no more riding on a YouBike than it: a bus
   // and 7 minutes is an option beside riding 20, or the train and riding 15,
-  // however much sooner they are; feedback, 竹中站 → 示範公園, 快捷8號.)
+  // however much sooner they are; feedback, 青嵐站 → 示範公園, 晨光7號.)
   const rode = p => p.legs.reduce((a, l) => a + (l.mode === 'bike' ? l.dur || 0 : 0), 0);
   const asMuch = (q, p) => rode(q) <= rode(p) + 3 * 60;
   const quick = p => Math.min(...(tops.length ? tops : all).filter(q => asMuch(q, p)).map(dur));
@@ -2430,8 +2430,8 @@ function stretchChips(q) {
   const rides = q.legs.filter(l => l.mode !== 'walk');
   return legChips(rides.length ? rides : [{ mode: 'walk', dur: (q.arr - q.dep) / 1000 }]);
 }
-// On board (the plans are from the train navigation has you on; the start
-// field says which, 自強 128 上): 不在車上 to plan from the street.
+// On board (the plans are from the train navigation has you on; the start field
+// says which, 自強 123 上): 不在車上 to plan from the street.
 function aboardHtml(c) {
   if (!c.aboard) return '';
   return `<div class="ot-aboard q-chips" role="group" aria-label="${W('你在車上', 'On board')}"><button class="q-chip" type="button" data-card="not-aboard">${W('不在車上', 'Not on it')}</button></div>`;
@@ -2461,8 +2461,8 @@ function tripOf(c) {
 const picked = (c, p) => Boolean(tripOf(c)?.picks.includes(pickSig(p)));
 // ☆ on one plan: that way pinned on the trip, shown first in 交通. No trip
 // yet: a one-time trip of its own, that day and leaving then, so 交通 shows
-// this very way (this bike, this train) and lets it go after the day (Jay
-// 2026-11-06: "pin a specific plan … like a one time thing"); pinned on a
+// this very way (this bike, this train) and lets it go after the day (feedback:
+// "pin a specific plan … like a one time thing"); pinned on a
 // saved trip, every day's.
 export const oneTimeTrip = (c, p) => ({ name: c.to.name, from: c.fromHere ? null : { name: c.from.name, lat: c.from.lat, lon: c.from.lon }, to: { name: c.to.name, lat: c.to.lat, lon: c.to.lon }, date: tw(p.dep).date, time: tw(p.dep).hm, by: 'depart', picks: [] });
 function togglePick(c, p) {
@@ -2520,7 +2520,7 @@ function stepItems(legs, from = 0) {
 function selectPlan(i) {
   if (!card?.plans?.[i]) return;
   card.sel = card.sel === i ? -1 : i;
-  // A trip opened sits at half: its steps below, its route on the map above (the owner: at
+  // A trip opened sits at half: its steps below, its route on the map above (feedback: at
   // the lowest stop it showed nothing, pulled up it hid the map). Closed, the list goes back where it was.
   if (card.sel >= 0) {
     if (listDetent == null) listDetent = msheet.detent;
@@ -2567,7 +2567,7 @@ async function roadLegs(p, { lit = -1, roads = true } = {}) {
     }),
     ...rails.map(async l => {
       // A train that stops between: by its own stops, a hop at a time (the
-      // shortest way along the track took 普悠瑪 107 新竹 → 彰化 by the 海線; it
+      // shortest way along the track took a 普悠瑪 月港 → 彰化 by the 海線; it
       // runs the 山線 by 台中, feedback). Else, or a train the stops
       // can't place, the shortest way along its line.
       const stops = l.mode === 'metro' ? null : await trainStops(l).catch(() => null);
@@ -2644,7 +2644,7 @@ function legPath(l) {
 // A walk's or a ride's line without its detour past either end: a road path
 // taken to the road point nearest a YouBike station inside a block went on
 // past the station and back, so the walk to it and the ride from it ran over
-// each other there (feedback, 六家: "these lines are broke"). From
+// each other there (feedback, 楓林: "these lines are broke"). From
 // each end the line is cut where it stops coming nearer the place it ends
 // at (or starts from), and joined to the place itself.
 export function trimEnds(path, from, to) {
@@ -2719,8 +2719,8 @@ function navLook(p, lit) {
   return {
     riding,
     bare,
-    // Your own YouBike stations: on a ride, every one after it, to the trip's last place (Jay
-    // 2026-11-07, on 自強 116: those after the next train and after the stop had gone); else all.
+    // Your own YouBike stations: on a ride, every one after it, to the trip's last place
+    // (feedback, on a 自強: those after the next train and after the stop had gone); else all.
     bikeLegs: riding ? p.legs.slice(lit + 1) : p.legs,
     // Where each ride (and a YouBike of your own) starts: on a ride, only where you got on.
     boards: riding ? [p.legs[lit]] : p.legs.filter((l, k) => k >= Math.max(0, lit))
@@ -2790,7 +2790,7 @@ function drawPlan(p, { fit = true, lit = -1 } = {}) {
   const lines = [];
   const pts = [];
   // Each stretch drawn from where the one before it ends and on to its own stop: a ride's road starts on the
-  // street, a few metres from the dock and the walk to it, and the lines stood apart (feedback: 六家, "the
+  // street, a few metres from the dock and the walk to it, and the lines stood apart (feedback: 楓林, "the
   // line should connect"). (Joined only across a gap of a few metres to 60: a real gap is a real walk.)
   let prev = null;
   for (const [k, l] of p.legs.entries()) {
@@ -2818,7 +2818,7 @@ function drawPlan(p, { fit = true, lit = -1 } = {}) {
     ...(start?.lat != null ? [{ id: 'from', lat: start.lat, lon: start.lon, cls: 'end from', z: 30, html: '<i></i>' }] : []),
     ...(end?.lat != null && !marked ? [{ id: 'to', lat: end.lat, lon: end.lon, cls: 'dest', z: 32, html: `<i aria-label="${e(end.name || W('目的地', 'Destination'))}">${icon('pin')}</i>` }] : []),
     ...stops.map((x, k) => ({ id: `stop${k}`, lat: x.lat, lon: x.lon, cls: 'dest stop', z: 31, html: `<i aria-label="${e(x.name || W('停留點', 'Stop'))}">${icon('pin')}</i>` })),
-    // (On a ride: where you got on stays marked, the line never left dangling: the owner.)
+    // (On a ride: where you got on stays marked, the line never left dangling.)
     ...look.boards.filter(l => l.mode !== 'walk' && l.from?.lat && !(l.mode === 'bike' && (l.rent?.uid || l.kept))).map((l, k) => ({ id: `b${k}`, lat: l.from.lat, lon: l.from.lon, cls: 'board', z: 20, html: `<i style="--c:${e(legColor(l))}">${icon(l.mode)}</i>` })),
     ...bikes.map(b => planBikeMarker(b, live?.get(b.st.uid), bare)),
     ...bikeReturns(ahead).filter(l => !l.ret?.uid && !l.park).map((l, k) => ({ id: `r${k}`, lat: l.to.lat, lon: l.to.lon, cls: 'board', z: 20, html: `<i style="--c:${e(legColor(l))}">${icon('bike')}</i>` })),
@@ -2889,7 +2889,7 @@ async function liveLegs(p) {
 
 // The ways whose first ride is a bus coming soon: each checked live, and
 // one whose bus comes before you can be at its stop (and no other of its
-// line soon after) set aside (the owner: "即時：這班 1 分後到，
+// line soon after) set aside (feedback: "即時：這班 1 分後到，
 // 趕不上" was still listed).
 export function busGone(p, times, now = Date.now()) {
   const k = p.legs.findIndex(l => l.mode !== 'walk');
@@ -2946,8 +2946,7 @@ async function navigate(p, resume = null, { swap = false } = {}) {
   stopWatch();
   roadLegs(p);
   // The stops after this one ride with the plan (kept with it on the phone: on after the app is reopened).
-  // And the stretches after them as planned: the whole trip navigated as one
-  // (the owner), filled in once they're planned.
+  // And the stretches after them as planned: the whole trip navigated as one, filled in once they're planned.
   // (Its own way to the first ride begun now, not by a clock gone past it: nav.mjs ownWayNow.)
   if (!resume) p = ownWayNow(p);
   // The ways it was picked from that share its start: switched to under way (換條分支, branch.mjs).
@@ -2961,7 +2960,7 @@ async function navigate(p, resume = null, { swap = false } = {}) {
       .catch(() => {});
   }
   // A trip under way whose stretches after a stop were planned by an older app
-  // (feedback, on 自強 116 after the fix: "I want my current trip to get
+  // (feedback, on a 自強 after the fix: "I want my current trip to get
   // the update"): planned again now, as a new trip's would be; never a kept
   // YouBike's (its stretches are one ride).
   const stale = resume && !p.keep && p.then?.length && p.later?.length && p.later.some(q => q.planV !== PLAN_V);
@@ -3057,8 +3056,8 @@ function navDraw(plan, i) {
   navView(plan, i);
   // A train changed on the way (another run taken, the one you're on found)
   // has lost its line: found again along the track, never left a straight
-  // line across the country (feedback: 自強 105 drawn 新竹 → 彰化 straight,
-  // his dot on the 海線 km off it, the trip didn't see him on board).
+  // line across the country (feedback: a 自強 drawn 月港 → 彰化 straight, the rider's dot on the 海線
+  // km off it, the trip didn't see them on board).
   // (And the stretches after a stop, planned once navigation had begun: their roads, never straight.)
   const need = tripLegs(plan).filter(needsRoad);
   if (need.length) {
@@ -3091,7 +3090,7 @@ function navView(plan, i, tries = 0) {
   if (document.visibilityState !== 'visible') return;
   viewAt = Date.now();
   const n = navNow();
-  // (A step ahead looked at: that step alone, not you far off on another; the owner.)
+  // (A step ahead looked at: that step alone, not you far off on another.)
   const pts = stageView(plan, i, n?.phase, n?.ahead ? null : n?.pos || ctx.here, legPath, n?.ride ? { ...n.ride, next: n.next } : null);
   if (!pts.length) return;
   const done = map.fit(pts, navPad());
@@ -3142,7 +3141,7 @@ function shrinkNav(on) {
     drawLayers();
     return;
   }
-  // Back: one way in, as navigation draws itself (the owner: back
+  // Back: one way in, as navigation draws itself (feedback: back
   // from the bar, the map's focus was off): the map's own follow stopped (it
   // re-centred on you over the trip), the map following the trip again
   // whatever a finger did meanwhile, the stage fitted now and again once the
@@ -3353,12 +3352,12 @@ function branchSheet() {
 
 // 編輯行程, navigating: the places still to go (where you're heading first,
 // then the rest) as one card of numbered rows, each changed with a tap or
-// taken off with its ×, and a stop added first or last under it (the owner,
-// 2026-10-13: one place to add a stop and take it off again). A change to
+// taken off with its ×, and a stop added first or last under it (feedback: one
+// place to add a stop and take it off again). A change to
 // where you're heading first is navigated at once (on a bus or train,
 // staying on it: onBoardTo); one to the places after it changes the list,
-// and each is planned once you're at the one before (the owner:
-// ugly, and a stop added changed nothing).
+// and each is planned once you're at the one before (feedback: ugly, and a stop
+// added changed nothing).
 function editTripSheet() {
   const n = navNow();
   if (!n) return;
@@ -3437,7 +3436,7 @@ function changeOffSheet() {
 }
 // On board, somewhere else: the stop of this ride nearest it, or the one you
 // were getting off at, whichever has you there sooner; the rest planned from
-// it, the trip going on (the owner: a new plan from here on a
+// it, the trip going on (feedback: a new plan from here on a
 // bus was no use).
 async function onBoardTo(to, then) {
   const n = navNow();
@@ -3495,7 +3494,7 @@ async function restAfter({ k, at }) {
 const nextOf = n => {
   const rs = n.ride;
   // (The stop navigation follows you to, when it knows it: the nearest stop to you was the
-  // wrong one on a way that loops back past itself (快捷8號支 round 六家), and 改下車站 then
+  // wrong one on a way that loops back past itself (晨光7號支 round 楓林), and 改下車站 then
   // offered only stops after the one you're getting off at; feedback.)
   if (n.next != null && n.phase === 'on') return Math.max(rs.i + 1, Math.min(n.next, rs.stops.length - 1));
   let best = rs.i + 1;
@@ -3534,7 +3533,7 @@ async function restFrom(stop, dest, at) {
 const endName = (pt, name) => ctx.data.places.map(p => ({ p, d: meters(pt.lat, pt.lon, p.lat, p.lon) })).filter(x => x.d <= 300).sort((a, b) => a.d - b.d)[0]?.p.name || name;
 function saveTripSheet(c, { edit = null } = {}) {
   // From where you are: that spot, kept (the trip's own start, for its way
-  // back and to plan from it wherever you are; the owner). 目前位置
+  // back and to plan from it wherever you are). 目前位置
   // ("wherever I am") only when picked so.
   let from = edit ? edit.from : c.from?.lat != null ? { name: c.fromHere ? endName(c.from, W('出發地', 'Start')) : c.from.name, lat: c.from.lat, lon: c.from.lon } : null;
   let to = edit ? edit.to : { name: c.to.name, lat: c.to.lat, lon: c.to.lon };

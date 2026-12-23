@@ -1,5 +1,5 @@
-// Navigation started half way through a trip (the owner: on the
-// train at 17:18, a plan timed for tomorrow said "16:12 開・1374 分後"): it
+// Navigation started half way through a trip (feedback: on the
+// train, a plan timed for tomorrow said "16:12 開・1374 分後"): it
 // finds where you are, puts the plan on today's clock, and goes on as a trip
 // started at its start would.
 import test from 'node:test';
@@ -130,7 +130,7 @@ test('trainNow: the train you are on is today’s run nearest you on the line (i
   assert.equal(trainNow(trips, line, leg, off(line[1], 5000, 0), new Map(), T(17, 16)), null);
 });
 
-// The owner's own case (2026-10-22, 17:18): a trip planned for 16:00
+// A case: a trip planned for 16:00
 // (walk, YouBike to 雲谷, 區間 9925 16:12 to 青嵐, 區間 9954 16:43 on to
 // 月港, walk, YouBike, walk), timed for tomorrow, started on board a later
 // train between 晴川 and 石泉.
@@ -178,7 +178,7 @@ test('started on a moving train (霧溪線 near 晴川 at 17:18, the plan timed 
   useRail({});
 });
 
-test('a block past the stop on a bus that has come (晨光7號 at 青嵐, 2026-10-22): on board, not still 進站了・招手上車', () => {
+test('a block past the stop on a bus that has come (晨光7號 at 青嵐): on board, not still 進站了・招手上車', () => {
   const { plan, st } = busTrip();
   clock.set(plan.legs[1].dep - 30e3);
   const { st: s } = start(plan, { resume: { i: 1, phase: 'before', reached: 1 } });
@@ -216,9 +216,9 @@ test('on board the map is the rest of the ride by its stops (not the part behind
   assert.ok(near.some(p => p.lat === plan.legs[2].to.lat), 'and where you go from it');
 });
 
-// A case (2026-10-28): started at 雲谷 at 16:13 with 16:12's 9925
+// A case: started at 雲谷 at 16:13 with 16:12's 9925
 // gone by the timetable, so planned on 9931 at 17:12 and 9958 at 17:41 from
-// 青嵐; 9925 was 3 minutes late and he got on it. On board it's 9925, and
+// 青嵐; 9925 was 3 minutes late and the rider got on it. On board it's 9925, and
 // the change at 青嵐 the one it now makes (9954 at 16:43), there an hour sooner.
 test('on an earlier train than planned (9925 running late at 雲谷): the change after it moved sooner, the arrival with it', async () => {
   const { useRail } = await import('../public/lib/nav.mjs');
@@ -257,7 +257,7 @@ test('on an earlier train than planned (9925 running late at 雲谷): the change
 });
 
 // Then off at 青嵐 at 16:30 with the trip still waiting for 9958 at 17:41
-// (the owner): 9954 at 16:43 is still to come, so that one.
+// (feedback): 9954 at 16:43 is still to come, so that one.
 test('waiting at the station with a sooner train still to come: that one, the arrival moved with it', async () => {
   const { useRail } = await import('../public/lib/nav.mjs');
   const A = { lat: 23.5618, lon: 120.8053 };
@@ -281,7 +281,7 @@ test('waiting at the station with a sooner train still to come: that one, the ar
   useRail({});
 });
 
-// A case (2026-11-04): a later train picked on purpose over an
+// A case: a later train picked on purpose over an
 // earlier one, and waiting at 雲谷 the trip said 「區間 9933 次 18:12 開 比較早到，
 // 改搭這班」. One picked (a later departure on the plans card, 其他班次, 指定車次)
 // is kept: never switched to the sooner one by itself.
@@ -327,7 +327,7 @@ test('a later train picked on purpose: kept while waiting, never switched to the
   useRail({});
 });
 
-// A case (2026-10-28, 17:15): opened again at the trip's end (the
+// A case: opened again at the trip's end (the
 // last walk's line a block off), the trip was back on its first walk to the
 // YouBike at 臺鐵楓林車站, 2.0 km away.
 test('opened again at the end, or where a later walk starts, off its line: that step, not the first', async () => {
@@ -352,7 +352,7 @@ test('opened again at the end, or where a later walk starts, off its line: that 
   }
 });
 
-// Jay's case again (2026-11-13, 16:13): on 9925 after all, found, its stops
+// The same case again: on 9925 after all, found, its stops
 // right (青嵐 16:27), but the change at 青嵐 still 9958 at 17:41 and 18:04.
 // Two ways it stayed: the planned train's live arrival (9931 at 青嵐) heard
 // before the train was found, and still taken as when you're off; and a

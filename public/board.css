@@ -360,7 +360,7 @@ html[data-app] .ot-msheet :is(.q-icon-btn, .q-close):not(.q-glass) {
 
 /* 路線 (tab-map plansHtml), Orbit's own look (feedback: "this need redesign"). The
    tags are words: 推薦 in the app's colour, the rest grey, no pills (DESIGN §11). A way's
-   note that's no trouble (騎車過頭前溪, a bridge on the way) is grey with the facts; only
+   note that's no trouble (騎車過示範溪, a bridge on the way) is grey with the facts; only
    late, missed or stopped is red. This search's ways of moving sit on one quiet track,
    the ones on lit, the ones off faint. */
 html[data-app] .ot-plan .ot-tag {

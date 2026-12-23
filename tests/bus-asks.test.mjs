@@ -150,7 +150,7 @@ test("buses' places: once in each 20 s of the clock, saying how old the copy is"
   globalThis.fetch = async url => {
     const u = new URL(url);
     asked.push({ at: (clock - t0) / 1000, had: Number(u.searchParams.get('had')) || 0 });
-    return answer([{ RouteUID: 'HSQ3363', PlateNumb: 'KKA-0090', Direction: 0 }]);
+    return answer([{ RouteUID: 'HSQ3363', PlateNumb: 'TST-0090', Direction: 0 }]);
   };
   api.useSession({ ensureToken: async () => 'tok' });
   try {

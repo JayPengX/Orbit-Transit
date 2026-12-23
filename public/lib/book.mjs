@@ -1,7 +1,7 @@
 // ---- book.mjs ----
 // 高鐵訂票 and 台鐵訂票: a ride's booking on the railway's own site or app, the trip filled in
 // (stations, day, train): the proxy's /transit/book asks TDX's 訂票導訂 for a
-// link (Jay's key: 高鐵's approved 2026-11-10, 臺鐵's 11-26) at the tap, as each
+// link (the app's key: 高鐵's approved 2026-11-10, 臺鐵's 11-26) at the tap, as each
 // lasts a few minutes. Orbit sells nothing: the person books and pays there.
 import { bookLink, bookOpenNow } from './api.mjs';
 import { railStations } from './raildata.mjs';
@@ -87,7 +87,7 @@ export async function openBooking({ sys = 'hsr', from, to, dep, no }, say = () =
     'ot-book-sheet'
   );
   try {
-    // (台鐵's by its station's own name: the proxy takes 竹東 from 臺鐵竹東車站.)
+    // (台鐵's by its station's own name: the proxy takes 雲谷 from 臺鐵雲谷車站.)
     const [a, b] = sys === 'tra' ? [from?.name || from, to?.name || to].map(String) : await Promise.all([hsrName(from), hsrName(to)]);
     d.querySelector('[data-ride]').textContent = `${a} → ${b} · ${d.querySelector('[data-ride]').textContent}`;
     const { app: appUrl, web: webUrl } = await bookWays({ sys, from: a, to: b, date, time, no: String(no) });

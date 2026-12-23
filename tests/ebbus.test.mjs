@@ -27,7 +27,7 @@ function tySite(log) {
     if (body.variables?.t) return answer({ data: { stationEstimates: { edges: body.variables.t.map(t => ({ node: { xno: t.xno, id: String(t.stationId), goBack: t.goBack, ...eta(t.stationId === 611 ? 4 : 9) } })) } } });
     const data = {};
     for (const [, alias, x] of body.query.matchAll(/(r\d+): route\(xno: (\d+)/g)) {
-      if (x === '3550') data[alias] = { id: x, estimateTimes: { edges: [{ node: { id: 611, goBack: 2, ...eta(4) } }, { node: { id: 605, goBack: 1, ...eta(2) } }, { node: { id: 605, goBack: 2, ...eta(12) } }] }, buses: { edges: [{ goBack: 2, node: { id: 'KKA-123', lat: 23.35, lon: 120.68, azimuth: 90 } }] } };
+      if (x === '3550') data[alias] = { id: x, estimateTimes: { edges: [{ node: { id: 611, goBack: 2, ...eta(4) } }, { node: { id: 605, goBack: 1, ...eta(2) } }, { node: { id: 605, goBack: 2, ...eta(12) } }] }, buses: { edges: [{ goBack: 2, node: { id: 'TST-0002', lat: 23.35, lon: 120.68, azimuth: 90 } }] } };
       else if (x === '712') data[alias] = { id: x, estimateTimes: { edges: [{ node: { id: 9566, goBack: 1, ...eta(20) } }, { node: { id: 9566, goBack: 2, ...eta(3) } }] }, buses: { edges: [] } };
       else data[alias] = { id: '0', estimateTimes: { edges: [] }, buses: { edges: [] } };
     }
@@ -70,7 +70,7 @@ test("桃園's routes asked within a moment: one read of the site, each route it
   assert.deepEqual(b.rows.map(r => [r.StopUID, r.Direction, r.EstimateTime]), [['TAO9566', 0, 180]], "a loop's two halves: TDX's one way, the sooner");
   assert.deepEqual([a.missing, b.missing, c.missing, c.rows], [[], [], ['TAO9999'], []]);
   const g = await ebGps('Taoyuan', ['TAO3550', 'TAO9999'], deps);
-  assert.deepEqual(g.rows.map(x => [x.PlateNumb, x.Direction, x.BusPosition.PositionLat]), [['KKA-123', 1, 24.95]]);
+  assert.deepEqual(g.rows.map(x => [x.PlateNumb, x.Direction, x.BusPosition.PositionLat]), [['TST-0002', 1, 23.35]]);
   assert.deepEqual(g.missing, ['TAO9999']);
 });
 
@@ -102,7 +102,7 @@ test("busEta and busGps: 臺中's from the city's site, what it can't answer the
       if (!siteUp) throw new TypeError('Failed to fetch');
       const body = JSON.parse(init.body);
       if (body.variables?.t) return answer({ data: { stationEstimates: { edges: body.variables.t.map(t => ({ node: { xno: t.xno, id: t.stationId, goBack: t.goBack, ...eta(5) } })) } } });
-      if (/buses/.test(body.query)) return answer({ data: { r300: { id: '300', buses: { edges: [{ goBack: 1, node: { id: '123-U8', lat: 24.14, lon: 120.68, azimuth: 10, dataTime: String(Math.floor(Date.now() / 1000)) } }] } } } });
+      if (/buses/.test(body.query)) return answer({ data: { r300: { id: '300', buses: { edges: [{ goBack: 1, node: { id: 'TST-0003', lat: 24.14, lon: 120.68, azimuth: 10, dataTime: String(Math.floor(Date.now() / 1000)) } }] } } } });
       return answer({ data: { r300: { id: '300', stations: { edges: [{ sid: 7001, goBack: 1, node: { id: '51' } }] } } } });
     }
     const u = new URL(url);
@@ -124,7 +124,7 @@ test("busEta and busGps: 臺中's from the city's site, what it can't answer the
     );
     assert.deepEqual(worker.filter(x => x.startsWith('/transit/eta')), ['/transit/eta?city=Taichung&stops=TXG8888'], 'the Worker for the stop the site has not');
     const gps = await api.busGps('Taichung', ['TXG300']);
-    assert.deepEqual(gps.rows.map(r => r.PlateNumb), ['123-U8']);
+    assert.deepEqual(gps.rows.map(r => r.PlateNumb), ['TST-0003']);
     assert.equal(worker.filter(x => x.startsWith('/transit/gps')).length, 0);
     // The site gone: the Worker's, all of it.
     siteUp = false;
@@ -151,7 +151,7 @@ const TN_PACK = {
   stops: { TNN16077: ['安平古堡'] }
 };
 const TN_WAYS = {
-  '10019|0': { result: true, data: [{ id: '16077', seq: '0', infoId: '240', carNo: 'EAL-2367', subRouteId: '100190' }, { id: '16078', seq: '1', infoId: '300', carNo: '', subRouteId: '100190' }], busData: [{ carNo: 'EAL-2367', lat: '23.0', lon: '120.16', locId: '100190_1' }] },
+  '10019|0': { result: true, data: [{ id: '16077', seq: '0', infoId: '240', carNo: 'TST-0001', subRouteId: '100190' }, { id: '16078', seq: '1', infoId: '300', carNo: '', subRouteId: '100190' }], busData: [{ carNo: 'TST-0001', lat: '23.0', lon: '120.16', locId: '100190_1' }] },
   '10019|1': { result: true, data: [{ id: '16079', seq: '0', infoId: '-3', carNo: '', subRouteId: '100191' }], busData: [] }
 };
 function tnSite(log, up = () => true) {
@@ -173,7 +173,7 @@ test("臺南's from its own site: a stop the ways it's on, a route both ways, it
   const deps = { fetchFn: tnSite(log), now: T0, pack: async () => (await import('../.kit/ebus-read.mjs')).packIndex(TN_PACK) };
   assert.ok(ebPhone('Tainan', T0));
   const got = await ebEta('Tainan', { stops: ['TNN16077', 'TNN1'] }, deps);
-  assert.deepEqual(got.rows.map(r => [r.StopUID, r.RouteUID, r.Direction, r.EstimateTime, r.PlateNumb]), [['TNN16077', 'TNN10019', 0, 240, 'EAL-2367']]);
+  assert.deepEqual(got.rows.map(r => [r.StopUID, r.RouteUID, r.Direction, r.EstimateTime, r.PlateNumb]), [['TNN16077', 'TNN10019', 0, 240, 'TST-0001']]);
   assert.equal(got.rows[0].StopName.Zh_tw, '安平古堡');
   assert.deepEqual(got.missing, ['TNN1']);
   assert.deepEqual(log, ['10019|0'], 'only the way the stop is on');
@@ -182,7 +182,7 @@ test("臺南's from its own site: a stop the ways it's on, a route both ways, it
   assert.deepEqual([a.missing, b.missing, b.rows], [[], ['TNN99999'], []], "the route it doesn't know: the Worker's");
   assert.ok(ebPhone('Tainan', T0 + 60_000), "one route it doesn't know doesn't put the city down");
   const g = await ebGps('Tainan', ['TNN10019'], { ...deps, now: T0 + 30_000 });
-  assert.deepEqual(g.rows.map(x => [x.PlateNumb, x.Direction, x.SubRouteUID, x.BusPosition.PositionLon]), [['EAL-2367', 0, 'TNN100190', 120.16]]);
+  assert.deepEqual(g.rows.map(x => [x.PlateNumb, x.Direction, x.SubRouteUID, x.BusPosition.PositionLon]), [['TST-0001', 0, 'TNN100190', 120.16]]);
   assert.deepEqual(g.missing, []);
 });
 
@@ -216,7 +216,7 @@ test("臺南's site down: the Worker's, and the Worker's alone 5 minutes; throug
     assert.deepEqual(a.rows.map(r => [r.StopUID, r.RouteUID, r.EstimateTime]).sort(), [['TNN16077', 'TNN10019', 240], ['TNN8888', 'W', 60]]);
     assert.deepEqual(worker, ['/transit/eta?city=Tainan&stops=TNN8888'], 'the Worker for the stop the site has not');
     const g = await api.busGps('Tainan', ['TNN10019']);
-    assert.deepEqual(g.rows.map(r => r.PlateNumb), ['EAL-2367']);
+    assert.deepEqual(g.rows.map(r => r.PlateNumb), ['TST-0001']);
     up = false;
     resetEb();
     const b = await api.busEta('Tainan', { stops: ['TNN16078'] });

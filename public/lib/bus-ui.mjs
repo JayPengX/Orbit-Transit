@@ -86,7 +86,7 @@ export async function nearStops(h, { r = 350, n = 6 } = {}) {
 }
 
 // The stops around you as last read, kept on the phone: an opening shows them
-// at once (the owner: 附近 was grey bars every time, and then the
+// at once (feedback: 附近 was grey bars every time, and then the
 // stops of where the app was last opened), read again behind them, and again
 // once the phone's fix is somewhere else. 交通 and the map's sheet share them.
 const NEAR_KEY = 'orbit-transit.near';
@@ -129,7 +129,7 @@ export function keepNear(h, stops) {
 // already its full height (nothing moves when the answer comes).
 const skel = w => `<i class="ot-skel" style="width:${w}"></i>&#8203;`;
 // (Its time pops as it changes: the kit's data-q-live, keyed by the strip.)
-// A route's name in its badge: a long one (快捷8號支, 藍15區) on two lines,
+// A route's name in its badge: a long one (晨光7號支, 藍15區) on two lines,
 // its words over its number, each line fitted, never past the tile.
 export function noHtml(no) {
   const t = String(no ?? '');
@@ -164,7 +164,7 @@ export function fitStrips(box) {
 
 // What's said about a route today (service.mjs routeStatus): a small chip in
 // the route sheet's head (今日停駛 ›), the whole of it a tap away in its own
-// sheet. (The owner, 2026-10-23: two fat notice cards over the stops took the
+// sheet. (Feedback: two fat notice cards over the stops took the
 // room and made the list scroll strangely.) 可能停駛 says why there.
 const OFF = new Set(['off', 'likely', 'part']);
 export const saidChip = said => (said ? `<button class="ot-rt-flag${OFF.has(said.effect) ? ' off' : ''}" type="button" data-said>${e(said.label)}${icon('chevron')}</button>` : '');
@@ -231,9 +231,8 @@ const coming = v => v?.status === 0 && v.sec != null && !v.stale;
 // sooner than the nearest one before it with a live time. (The same bus
 // reaches k a minute or two after k-1: one bus pulling in at 地方法院 is 2 分
 // to 東門市場 and 3 分 to 火車站, not three buses.) A stop between without a
-// live time (TDX left it out, or it wasn't taken) is no bus: 快捷8號 東光 20
-// 分, 東海 and 東海國小 none, 高鐵新竹站 28 分 is the one bus, still before
-// 東光 (2026-11-03).
+// live time (TDX left it out, or it wasn't taken) is no bus: 晨光7號 蘆花 20
+// 分, 青瓷 and 青瓷國小 none, 高鐵月港站 28 分 is the one bus, still before 蘆花.
 const nextBus = (lives, k) => {
   let j = k - 1;
   while (j >= 0 && !coming(lives[j])) j--;
@@ -246,11 +245,12 @@ export const busAt = (lives, k) => coming(lives[k]) && etaText(lives[k]).tone ==
 
 // A way done for today: its first stop's next run another day, no stop with
 // a run still to come today, and no bus on its way (the last run left its
-// first stop but is still coming to the rest: 快捷8號支 at 18:32 said
-// 今天已收班 with its 18:33 at 下公館 to come; the owner).
-// A way the timetable has hardly any of (TDX's 988, 2026-11-15: 板橋 → 新市站
+// first stop but is still coming to the rest: 晨光7號支 at 18:32 said
+// 今天已收班 with its 18:33 at 下松坡 to come; feedback). A way the timetable
+// has hardly any of (TDX's 988, 2026-11-15: 板橋 → 新市站
 // only its five 23:40 runs, Monday to Friday, while 新市站 → 板橋 has 80 a week
-// and the bus runs both ways all day; Jay: 今天不行駛 beside a plan taking it at
+// and the bus runs both ways all day; feedback: 今天不行駛 beside a plan taking
+// it at
 // 22:11): the timetable is missing runs, never "not running". Under a fifth of
 // the other way's runs, the other way with 20 or more.
 export function thinWay(sched, w) {
@@ -305,7 +305,7 @@ export async function openRoute(c, route, { stopUID = '', stopName = '', dir = n
   // The route not running again today: which day the stops' times are of.
   // Only when no stop has a run still to come today and no bus is on its way:
   // the last run's left its first stop but is still coming to the rest
-  // (快捷8號支 at 18:32 said 今天已收班 with its 18:33 at 下公館 to come; the owner).
+  // (晨光7號支 at 18:32 said 今天已收班 with its 18:33 at 下松坡 to come; feedback).
   const offNote = (w, lives = []) => {
     if (!doneToday(sched, w, lives)) return '';
     const first = planned(w, 0);
@@ -439,7 +439,7 @@ export async function openRoute(c, route, { stopUID = '', stopName = '', dir = n
     // Each stop with no bus on its way: the timetable's next (not the bus
     // already seen further on: nextUnseen), today's last kept 15 minutes
     // past its time until a bus is seen beyond the stop (it runs late, and
-    // shows up live only once it's out: the owner).
+    // shows up live only once it's out: feedback).
     const thin = Boolean(w && sched?.length && thinWay(sched, w));
     const nexts = (w?.stops || []).map((s, k) => {
       const v = lives[k];

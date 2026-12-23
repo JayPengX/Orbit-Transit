@@ -1,8 +1,8 @@
 // A walk Google didn't answer is OpenStreetMap's for now, never for good.
-// Google's walk matrix refused on 2026-11-07; the phone kept OpenStreetMap's
+// Google's walk matrix refused once; the phone kept OpenStreetMap's
 // 460 m round the school to 示範國中 and, keeping walks for good, still had it
-// on 11-09 when Google's 267 m by the lane was back: 示範公園 was taken (Jay
-// 2026-11-09, "it previously worked"). Asked again after WALK_RETRY_MS.
+// later when Google's 267 m by the lane was back: 示範公園 was taken (feedback:
+// "it previously worked"). Asked again after WALK_RETRY_MS.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

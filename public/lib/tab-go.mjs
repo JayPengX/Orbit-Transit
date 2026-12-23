@@ -8,7 +8,7 @@
 //   地點          your places as tiles; one tapped: its buses, its bikes, and
 //                how to get there; 編輯 reorders and renames them
 //   行程          your other trips, each its own card; 全部 lists every one
-//   釘選          what you pinned: a stop's bus, a connection (六家 → 竹東),
+//   釘選          what you pinned: a stop's bus, a connection (楓林 → 雲谷),
 //                one train; 管理 groups and removes them
 //
 // What's recommended is never pinned by itself: ☆ pins it.
@@ -109,8 +109,8 @@ const NEAR_END_M = 800;
 // A saved trip's way now: forward, or back when you're at its far end (or
 // it's the time home). → { from (null: here), to, at, by, label } or null.
 // At an end: within 800 m of it, or in its part of the trip (the last 30% of
-// the way, nearer it than the other end: 竹東 on 示範公園 → 示範高中 is the
-// way back already; the owner).
+// the way, nearer it than the other end: 雲谷 on 示範公園 → 示範高中 is the way
+// back already; feedback).
 export function tripNow(t, here, now = Date.now()) {
   const day = tw(now);
   // A one-time trip: only on its day, nothing once that's over or its time
@@ -195,8 +195,9 @@ export async function pinnedTrainsNext(c) {
 }
 
 // A recurring trip whose time today has gone (over 20 minutes) while you're
-// still not there: its way now, beside the next time's (feedback, 08:21
-// at home, 上學 showing only tomorrow's 06:23: "show both, the on time one for
+// still not there: its way now, beside the next time's (feedback: past the
+// time, still at the start, 上學 showing only tomorrow's: "show both, the on
+// time one for
 // tomorrow and a right now one"). For three hours after today's time; never
 // at its far end (the way back is then the trip), never a one-time trip.
 const LATE_MS = 3 * 3_600_000;
@@ -694,7 +695,7 @@ const WAYS_MS = 3 * 3600_000;
 // The card's 其他班次: the next ways as the map's plans card lists them (pinned,
 // then the recommendations best first, then the rest), those leaving within
 // three hours of the way shown, not of now: a trip at 16:45 opened at 14:05
-// lost 快捷8號支 at 17:07, past 17:05, while the map listed it (feedback).
+// lost 晨光7號支 at 17:07, past 17:05, while the map listed it (feedback).
 // Every recommendation the map shows (up to 3 under the one on top), the rest
 // only to make two (a card with a 4th 推薦 way left it off: "different result").
 export function otherWays(first, rest, p, n = 2) {

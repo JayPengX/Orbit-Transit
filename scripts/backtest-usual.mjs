@@ -30,7 +30,7 @@ function rng(seed) {
 }
 const gauss = r => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r());
 
-// Places around Hsinchu.
+// Places on the tests' made-up map.
 const P = (name, lat, lon, icon) => ({ id: name, name, lat, lon, ...(icon ? { icon } : {}) });
 const HOME = P('家', 23.5, 120.93, 'home');
 const WORK = P('公司', 23.514, 120.883, 'work');
@@ -55,7 +55,7 @@ const PEOPLE = {
 
 function dayOf(who, seed) {
   const r = rng(seed);
-  const others = Array.from({ length: 25 }, (_, i) => P(`地點${i}`, 24.76 + r() * 0.09, 120.93 + r() * 0.12));
+  const others = Array.from({ length: 25 }, (_, i) => P(`地點${i}`, 23.45 + r() * 0.09, 120.85 + r() * 0.12));
   const days = [];
   for (let d = 0; d < DAYS; d++) {
     const date = addDays(START, d);

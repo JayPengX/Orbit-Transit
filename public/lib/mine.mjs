@@ -127,8 +127,8 @@ export function prefsSheet() {
 const ebikeRow = P =>
   P.modes.bike === false ? '' : `<div class="q-ritem">${tile('bolt', COLOR.bike)}<span class="q-ritem-text"><span class="q-ritem-title">${W('偏好電輔車', 'Prefer e-bikes')}</span><small>${W('站上有就騎電輔車', 'Ride one where a dock has it')}</small></span><button class="q-switch" type="button" role="switch" data-act="ebike" aria-checked="${P.ebike === true}" aria-label="${W('偏好電輔車', 'Prefer e-bikes')}"><i></i></button></div>`;
 
-// The ways of moving the planner may use, each a row with its switch, right in 偏好 (Jay
-// 2026-11-03: the sheet of chips sat four and two, and a tap in it lost the page's place).
+// The ways of moving the planner may use, each a row with its switch, right in 偏好
+// (feedback: the sheet of chips sat four and two, and a tap in it lost the page's place).
 // The last one on stays on: a plan can't be made of nothing.
 const MODE_TILE = { bus: () => tile('bus', COLOR.bus), tra: () => tile('tra', COLOR.tra), hsr: () => tile('hsr', COLOR.hsr), metro: () => tile('metro', COLOR.metro), bike: () => bikeTile() };
 const modeRows = P =>

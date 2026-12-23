@@ -67,15 +67,15 @@ export const TPASSES = [
 ];
 export const tpassOf = id => TPASSES.find(p => p.id === id) || null;
 // Long rides cut every 30 minutes (每 30 分鐘換車): when set, and always
-// when your TPASS takes YouBike's first half hour, each half hour free (the
-// owner, 2026-10-12: riding 示範公園 → 示範高中 is two bikes for TPASS users).
-// Changing bikes every 30 minutes: the person's own choice in 偏好 (`swap30` 'on' or 'off'; Jay
-// 2026-11-03: "not everyone want that"), else as before: on by 每 30 分換車, or with a pass whose
+// when your TPASS takes YouBike's first half hour, each half hour free (feedback: a long ride is
+// two bikes for TPASS users).
+// Changing bikes every 30 minutes: the person's own choice in 偏好 (`swap30` 'on' or 'off';
+// feedback: "not everyone want that"), else as before: on by 每 30 分換車, or with a pass whose
 // first half hour is free.
 export const bikeSwap = prefs => (prefs?.swap30 === 'on' ? true : prefs?.swap30 === 'off' ? false : prefs?.bike30 === true || !!tpassOf(prefs?.tpass)?.bike);
 
 // What a pass takes, said: its own `modes` (else bus, 台鐵 and metro), the metro only where a city has one
-// (竹竹 has none: the owner), YouBike where it counts.
+// (竹竹 has none), YouBike where it counts.
 const METRO_CITIES = new Set(['Taipei', 'NewTaipei', 'Taoyuan', 'Taichung', 'Kaohsiung']);
 const MODE_WORD = { bus: W('公車', 'Bus'), tra: W('台鐵', 'TRA'), metro: W('捷運', 'Metro') };
 export function passModes(p) {

@@ -1,4 +1,4 @@
-// A YouBike rental timed for you (the owner): 我借車了 on a
+// A YouBike rental timed for you: 我借車了 on a
 // station's card (or in 交通's bar) starts it, the map's chip shows how long
 // you've had the bike, 已還車 ends it, 換了一台 starts it again. With
 // TPASS's free half hour (or 每 30 分鐘換車): a notice 5 minutes before it

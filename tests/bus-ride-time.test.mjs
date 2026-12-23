@@ -1,7 +1,7 @@
-// How long our own bus ride takes, on the real 7302 toward 月港 of
-// 2026-11-03 (示範高中 → 示範公司, 21 stops). Its timetable has the 05:34 there
+// How long a bus ride takes, on route 7302 toward 月港 of the made-up test
+// map (示範高中 → 示範公司, 21 stops). Its timetable has the 05:34 there
 // in 7 minutes, and that first run stood for every hour: a 17:03 bus "made"
-// 區間 9956 at 青嵐 (17:21), which it can't. The timetable's own 15:23 says
+// a 區間 train at 青嵐 (17:21), which it can't. The timetable's own 15:23 says
 // 10 minutes; bus 101-ZX left 示範高中 at 15:23 and was at 示範公司 at about
 // 15:46, as TDX's live estimates had it all along: those first.
 import test from 'node:test';
@@ -34,7 +34,7 @@ test("buses on the road: TDX's live estimates, not the timetable's minutes", () 
   assert.ok(ride >= 20 * 60 && ride <= 26 * 60, `${ride} s`);
   // Over twice the timetable's own run then (15:43, 12 minutes).
   assert.ok(ride > 2 * rideTime(way, I, J, sched, t('15:43')));
-  // The 15:23 timed so, at 青嵐 too late for 區間 9948 (15:43): 5 minutes' walk from 示範公司.
+  // The 15:23 timed so, at 青嵐 too late for the 區間 train at 15:43: 5 minutes' walk from 示範公司.
   assert.ok(t('15:23') + ride * 1000 + 5 * 60_000 > t('15:43'));
   // Nothing on the road, or under half the way seen: no live answer (the timetable then).
   assert.equal(liveRide([], way, I, J), null);
