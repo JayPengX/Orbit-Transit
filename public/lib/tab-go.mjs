@@ -98,7 +98,6 @@ export function show() {
 }
 export function hide() {
   shown = false;
-  glowNow = undefined;
   clearInterval(timer);
   clearInterval(ticker);
 }
@@ -460,7 +459,8 @@ export function lastGuess(last, { w, here = null, prefs = '{}', now = Date.now()
   if (days < 0 || days > LAST_DAYS || Math.abs(t - last.t - days * DAY_MS) > LAST_SLACK_MS) return null;
   if (workday(tw(t).date) !== last.work) return null;
   const d = days * DAY_MS;
-  const moved = last.plans.map(p => ({ ...shiftPlan(p, d), legs: p.legs.map(l => ({ ...l, dep: l.dep + d, arr: l.arr + d, live: false })), live: false }));
+  // (Its arrive-by time moved with it: left on yesterday's, a way was 晚 1497 分到, Jay 12-24.)
+  const moved = last.plans.map(p => ({ ...shiftPlan(p, d), ...(p.deadline ? { deadline: p.deadline + d } : {}), legs: p.legs.map(l => ({ ...l, dep: l.dep + d, arr: l.arr + d, live: false })), live: false }));
   const plans = w.by === 'arrive' ? moved : rollPlans(moved, now);
   return plans.some(p => p.lead && p.top && !p.weak && (anytime(p) || p.dep >= now - 2 * 60_000)) ? plans : null;
 }
@@ -789,13 +789,6 @@ function placeTiles() {
   items.push({ icon: icon('plus'), color: 'var(--q-gray)', name: W('釘選地點', 'Pin a place'), line: items.length ? '' : W('家、學校、公司', 'Home, school, work'), tap: '', data: { 'add-place': '1' } });
   return kitUI.tileGridHtml?.(items, { cls: 'ob-places' }) || '';
 }
-// The glow at the page's top takes the hero's colour (none: the app's).
-let glowNow;
-function glow(c) {
-  if (c === glowNow) return;
-  glowNow = c;
-  kitUI.setGlow?.(c || null);
-}
 function renderBoard(ts) {
   const box = $('panel-go');
   const keep = box.scrollTop;
@@ -805,12 +798,9 @@ function renderBoard(ts) {
   const plan = `<div class="ob-plan-row"><button class="ob-plan q-press" type="button" data-plan-to="1">${icon('search')}<span>${W('要去哪裡？', 'Where to?')}</span></button>${kitUI.icons?.ai ? `<button class="ob-say q-press" type="button" data-say-trip="1" data-ai-tap aria-label="${W('用說的查路線', 'Say where to')}">${kitUI.icons.ai}</button>` : ''}</div>`;
   // The hero: your next trip, in its place's colour; none kept, a card asking for the first.
   const [first, ...rest] = ts;
-  const endOfFirst = first && ctx.data.places.find(q => first.w.to && meters(q.lat, q.lon, first.w.to.lat, first.w.to.lon) < 80);
-  const tint = first ? PLACE_COLOR[tripIconKey(first.w.rev ? '' : first.t.name || '', endOfFirst, !!first.t.date)] || COLOR.route : '';
   const hero = first
     ? tripCard(first, true)
     : kitUI.heroCardHtml({ eyebrow: W('常用行程', 'Your trips'), icon: icon('route'), title: W('每天的路線，打開就知道幾點出發', 'Your daily route: when to leave, at a glance'), actions: [{ label: W('新增行程', 'Add a trip'), tap: 'new-trip' }] });
-  glow(tint);
   // Your other trips, each its own card, then a row to add one; 全部 lists every trip kept.
   const addTrip = `<div class="q-rowcard"><button class="q-ritem q-add" type="button" data-new-trip="1"><span class="q-add-i" aria-hidden="true">${icon('plus')}</span><span class="q-ritem-text"><span class="q-ritem-title">${W('新增行程', 'Add a trip')}</span></span></button></div>`;
   const tripsHtml = ctx.data.saved.length ? section(W('行程', 'Trips'), `<div class="ob-trips">${rest.map(x => tripCard(x)).join('')}${addTrip}</div>`, keepLink('trips', W('全部', 'All'))) : '';

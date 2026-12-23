@@ -3090,6 +3090,11 @@ test('a saved trip’s last ways show at once the next morning, said 更新中�
   const lead = g.find(p => p.lead && p.legs[0].short === '晨光7');
   assert.equal(lead.dep, T('08:00') + n * D, 'its next departure, on today');
   assert.ok(g.every(p => !p.live && p.legs.every(l => !l.live)), 'never said live');
+  // (A trip by an arrival time: its deadline comes on to today with the ways, so none reads a day late.)
+  const { lateShown } = await import('../public/lib/nav.mjs');
+  const by = lastGuess({ ...last, plans: slim.map(p => ({ ...p, deadline: T('08:20') })) }, { w: { ...w, by: 'arrive' }, now: work + n * D });
+  assert.ok(by.every(p => p.deadline === T('08:20') + n * D), 'the deadline on today');
+  assert.ok(by.every(p => lateShown(p, p.arr) < 60), `late by minutes, never a day: ${by.map(p => lateShown(p, p.arr))}`);
   assert.equal(lastGuess(last, { w, now: work + n * D + 3 * 3_600_000 }), null, 'another hour of the day: other buses run');
   assert.equal(lastGuess(last, { w, now: work + 9 * D }), null, 'over a week old');
   assert.equal(lastGuess(last, { w, prefs: '{"modes":{"bus":false}}', now }), null, 'other settings');
