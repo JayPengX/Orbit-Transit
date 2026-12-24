@@ -624,17 +624,11 @@ html[data-app] .ot-hc-field input::placeholder {
   color: var(--q-label-2);
   font-variant-numeric: tabular-nums;
 }
-/* (A YouBike ride: a white chip wherever it is, as on the first way's block: its logo is drawn for white,
-   and on a tint of amber its number and logo read faintly, Jay 12-24 "hard to read".) */
+/* (A YouBike ride: a ride chip like the others, its amber deepened for white, the bike glyph; the word logo
+   shrunk to a chip was unreadable, and on a tint of amber it read faintly, Jay 12-24.) */
 .ot-leg.bike {
   gap: 3px;
   padding: 0 7px 0 6px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-  color: #a15c00;
-}
-.ot-leg.bike b {
-  color: #1c1c1e;
 }
 .ot-leg-sep {
   color: var(--q-label-3);
@@ -1484,12 +1478,6 @@ html[data-app][data-app] .ot-sgx .ot-count small {
 .ot-sgx .ot-leg:not(.walk) {
   background: #fff;
   color: color-mix(in oklab, var(--c, var(--sg)) 80%, #000);
-}
-.ot-sgx .ot-leg.bike {
-  color: var(--ot-ink-amber);
-}
-.ot-sgx .ot-leg.bike b {
-  color: #1c1c1e;
 }
 .ot-sgx .ot-leg.walk,
 .ot-sgx .ot-leg-sep {
@@ -6664,11 +6652,15 @@ button.ot-plan, .ot-plans > .ot-plan.on {
 .ot-compare-options { display: flex; flex-wrap: wrap; gap: 5px; }
 .ot-compare-options button { min-height: 35px; }
 .ot-compare-options button[aria-pressed="true"] { color: var(--q-label); background: var(--a-tint); box-shadow: inset 0 0 0 1px var(--q-accent); }
-.ot-compare-plans .ot-plan { padding: 15px; border-radius: 22px; }
-.ot-compare-plans .ot-plan-top { align-items: center; }
-.ot-compare-plans .ot-plan-dur { font-size: clamp(21px, 7vw, 31px); line-height: 1.1; }
-.ot-compare-plans .ot-plan-time { display: grid; justify-items: end; gap: 1px; }
-.ot-compare-plans .ot-plan-time strong { font-size: 24px; }
+/* (Tight, Jay 12-24 "quite some plain space": the minutes and when you leave → arrive on one line, the
+   chips under them, then the facts; no stacked times, no wide padding.) */
+.ot-compare-plans .ot-plan { padding: 11px 14px 12px; border-radius: 18px; }
+.ot-compare-plans .ot-plan-top { align-items: baseline; }
+.ot-compare-plans .ot-plan-dur { font-size: 24px; line-height: 28px; }
+.ot-compare-plans .ot-plan-time { display: inline-flex; align-items: baseline; gap: 4px; }
+.ot-compare-plans .ot-plan-time small { font-size: 13px; }
+.ot-compare-plans .ot-plan-time strong { font-size: 20px; }
+.ot-compare-plans .ot-plan .ot-legs { margin: 7px 0 5px; }
 
 /* Adaptive: a shortcut still to fill in (家, 公司) is a plain solid tile with its ＋, never a dashed ring. */
 /* Adaptive: a trip's way is its two places in words, where it goes bold (no dot, line and pin
@@ -6745,12 +6737,6 @@ html[data-app] :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .
 :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg:not(.walk) {
   background: #fff;
   color: color-mix(in oklab, var(--c, var(--pc)) 80%, #000);
-}
-:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg.bike {
-  color: var(--ot-ink-amber);
-}
-:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg.bike b {
-  color: #1c1c1e;
 }
 :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) :is(.ot-leg.walk, .ot-leg-sep) {
   color: rgba(255, 255, 255, 0.86);

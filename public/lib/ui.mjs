@@ -177,12 +177,11 @@ export function legChips(legs) {
     .filter((l, i) => !(l.mode === 'walk' && legs.length > 1 && (l.dur < 120 || (l.dur < 180 && i > 0 && i < legs.length - 1))))
     .map((l, _, all) => {
       const c = legColor(l);
-      // A walk or a ride of your own: its minutes; a bus or train: its line. A YouBike ride its
-      // logo when it's the only one in three legs or fewer, else the bike glyph (the row never runs
-      // past a 320 screen).
+      // A walk or a ride of your own: its minutes; a bus or train: its line. A YouBike ride the bike
+      // glyph on its amber (YouBike's word logo, shrunk to a chip, couldn't be read: Jay 12-24).
       const mins = `${Math.max(1, Math.round((l.dur || 0) / 60))}′`;
       if (l.mode === 'walk') return `<span class="ot-leg walk" aria-label="${W('步行', 'Walk')} ${mins}">${icon('walk')}${mins}</span>`;
-      if (l.mode === 'bike') return `<span class="ot-leg bike" style="--c:${e(c)}" aria-label="${l.ebike ? W('電輔車', 'E-bike') : 'YouBike'} ${mins}">${all.length < 4 && all.filter(x => x.mode === 'bike').length === 1 ? bikeMark() : icon('bike')}${l.ebike ? icon('bolt') : ''}<b>${mins}</b></span>`;
+      if (l.mode === 'bike') return `<span class="ot-leg bike" style="--c:${e(deepOf(c))};--ink:${inkOnDeep(c)}" aria-label="${l.ebike ? W('電輔車', 'E-bike') : 'YouBike'} ${mins}">${icon('bike')}${l.ebike ? icon('bolt') : ''}<b>${mins}</b></span>`;
       // A train: its kind and number apart (a narrow row keeps the number, the colour says the kind).
       const label = l.mode === 'hsr' && l.train?.no ? `${MODE_NAME.hsr} ${l.train.no}` : legLabel(l);
       const [, kind, no] = (l.mode === 'tra' || l.mode === 'hsr') && /^(.*\S)\s+(\d{1,4}[A-Z]?)$/.exec(label) || [];
