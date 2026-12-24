@@ -189,16 +189,11 @@ const TABS = [
 const started = new Set();
 let bar = null;
 // (The page opens framed for the map: body.tab-map from the start.)
-kitUI.setGlow?.(false);
 // The page's frame for a tab (body.tab-<id>: the map holds the page to one
 // screen). Also set by the kit's bar the moment a tab drawn before is shown,
 // so the place it was left at can be scrolled back to at once.
-// (The map fills the screen: no glow over it, the strip under the clock the
-// page's; every other tab the app's glow, 交通 too: in its next trip's colour, the top
-// changed at each tab, the phone's bar catching up behind it, Jay 12-24 "lag".)
 function frame(id) {
   if (document.body.classList.contains(`tab-${id}`)) return;
-  kitUI.setGlow?.(id === 'map' ? false : null);
   for (const c of [...document.body.classList]) if (c.startsWith('tab-')) document.body.classList.remove(c);
   document.body.classList.add(`tab-${id}`);
 }
