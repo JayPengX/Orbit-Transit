@@ -624,14 +624,17 @@ html[data-app] .ot-hc-field input::placeholder {
   color: var(--q-label-2);
   font-variant-numeric: tabular-nums;
 }
+/* (A YouBike ride: a white chip wherever it is, as on the first way's block: its logo is drawn for white,
+   and on a tint of amber its number and logo read faintly, Jay 12-24 "hard to read".) */
 .ot-leg.bike {
   gap: 3px;
   padding: 0 7px 0 6px;
-  background: color-mix(in srgb, var(--c) 22%, transparent);
-  color: var(--ot-ink-amber);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  color: #a15c00;
 }
 .ot-leg.bike b {
-  color: var(--q-label);
+  color: #1c1c1e;
 }
 .ot-leg-sep {
   color: var(--q-label-3);
@@ -6698,7 +6701,7 @@ button.ot-plan .ot-plan-sub:not(.warn) {
 }
 .ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child,
 .ot-plan.on > .ot-plan-summary {
-  background: color-mix(in oklab, var(--pc, var(--q-accent)) 62%, #000);
+  background: var(--pcb, color-mix(in oklab, var(--pc, var(--q-accent)) 62%, #000));
   box-shadow: none;
   color: #fff;
 }

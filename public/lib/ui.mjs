@@ -3,6 +3,7 @@
 import { e, minsText, hm, rides, shown } from './util.mjs';
 import { metroColor } from './metro.mjs';
 import * as kitUI from '#kit/ui.mjs';
+import * as kitBrand from '#kit/brand.mjs';
 import * as kit from '#kit/orbit.mjs';
 
 import { W, en } from '#kit/lang.mjs';
@@ -119,6 +120,11 @@ export function trainColor(t = {}) {
 }
 const MODE_COLOR = { walk: '#8a92a3', bike: '#f5b301', bus: '#22c55e', metro: '#3b82f6', lightrail: '#14b8a6', tra: '#0ea5e9', hsr: '#f97316', ferry: '#06b6d4', gondola: '#84cc16', car: '#eab308', plane: '#a78bfa', rail: '#0ea5e9' };
 // The text on a colour: white, or near-black on a light one (環狀線's yellow).
+// A line's colour deepened in its own hue just far enough for white words over it (the kit's heroColors):
+// 5900's bright green chip read at about 2:1 under its white number, and YouBike's amber went olive-brown
+// as a card (Jay 12-24, "hard to read"). An older kit without it: the colour as it is, its ink by inkOn.
+export const deepOf = c => kitBrand.heroColors?.(c)?.b || c;
+export const inkOnDeep = c => (kitBrand.heroColors ? '#fff' : inkOn(c));
 export function inkOn(hex) {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
   if (!m) return '#fff';
@@ -180,7 +186,7 @@ export function legChips(legs) {
       // A train: its kind and number apart (a narrow row keeps the number, the colour says the kind).
       const label = l.mode === 'hsr' && l.train?.no ? `${MODE_NAME.hsr} ${l.train.no}` : legLabel(l);
       const [, kind, no] = (l.mode === 'tra' || l.mode === 'hsr') && /^(.*\S)\s+(\d{1,4}[A-Z]?)$/.exec(label) || [];
-      return `<span class="ot-leg" style="--c:${e(c)};--ink:${inkOn(c)}">${icon(l.mode)}<b>${no ? `<span class="k">${e(kind)} </span>${e(no)}` : e(label)}</b></span>`;
+      return `<span class="ot-leg" style="--c:${e(deepOf(c))};--ink:${inkOnDeep(c)}">${icon(l.mode)}<b>${no ? `<span class="k">${e(kind)} </span>${e(no)}` : e(label)}</b></span>`;
     })
     .join('<span class="ot-leg-sep">›</span>');
 }

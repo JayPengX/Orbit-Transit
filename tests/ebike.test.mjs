@@ -53,3 +53,21 @@ test('偏好電輔車 on: a station card counts its 電輔車 before its regular
   assert.equal(order(bikeStats(s)), '3,7,5');
   useEbikeFirst(() => false);
 });
+
+// Jay 12-24: a station with bikes at the door, 電輔車 only at one 230 m off, a ride of about 3.5 km.
+// Without 偏好電輔車, the way is the door's YouBike; the walk for a 電輔車 only when it's 5 minutes sooner.
+test('not preferring 電輔車: never a walk past the bikes at the door for one a couple of minutes quicker', () => {
+  const door = { name: '示範公園', lat: 23.5, lon: 120.93 };
+  const goal = { name: '示範路口', lat: 23.5, lon: 120.9645 };
+  const here = [st('door', 23.50005, 120.93005, 2, 0), st('e-off', 23.498, 120.9295, 0, 6), st('goal', 23.5001, 120.9643, 5, 5)];
+  const ways = bikeOnly(door, goal, here, 0);
+  assert.equal(ways.length, 1);
+  assert.equal(ride(ways[0].legs).rent.uid, 'door');
+  assert.equal(ride(ways[0].legs).ebike, false);
+  // (A long ride, where the 電輔車 is well over 5 minutes sooner: both offered.)
+  const far = { name: '示範高中', lat: 23.5, lon: 121.03 };
+  const there = [...here.slice(0, 2), st('far', 23.5001, 121.0298, 5, 5)];
+  const long = bikeOnly(door, far, there, 0);
+  assert.equal(long.length, 2);
+  assert.ok(long.some(w => ride(w.legs).ebike && ride(w.legs).rent.uid === 'e-off'));
+});

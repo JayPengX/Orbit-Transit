@@ -24,6 +24,8 @@ export const DOCK_SEC = 60; // taking or returning a bike
 const BIKE_MAX_M = 12_000; // further than this, nobody wants to ride
 const NEAR_M = 500; // a station farther than this from where you are isn't "here"
 const TREK_M = 2000; // a walk to a bus or train longer than this is no way there
+// 電輔車 from a station further than the plain YouBike's, not asked for: worth it only this much sooner.
+const E_WORTH_MS = 5 * 60_000;
 const SWAP_SEC = 30 * 60; // YouBike's free (TPASS) or cheapest first half hour
 
 // Which of the person's allowed ways of moving a leg is (lightrail is the metro's).
@@ -288,7 +290,11 @@ export function bikeOnly(o, d, bikes, now, { swap = false, prefer = false } = {}
   if (plain) out.push(finish({ src: 'bike', legs: plain }));
   if (dist >= 2000 && !(prefer && plain?.some(l => l.ebike))) {
     const e = bikeTrip(o, d, bikes, now, { ebike: true, swap, first: true });
-    if (e) out.push(finish({ src: 'bike', legs: e }));
+    // (Not preferring 電輔車: one from another station than the plain ride's only when it's there
+    // E_WORTH_MS sooner. It walked 230 m past a station with bikes at the door for a ride 2 minutes
+    // quicker, and hid that station's ride, Jay 12-24: "a Ubike stop directly next to where I am".)
+    const rentOf = legs => legs?.find(l => l.mode === 'bike')?.rent?.uid;
+    if (e && (prefer || !plain || rentOf(e) === rentOf(plain) || plain.at(-1).arr - e.at(-1).arr >= E_WORTH_MS)) out.push(finish({ src: 'bike', legs: e }));
   }
   return out;
 }
