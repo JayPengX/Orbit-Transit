@@ -915,7 +915,7 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
   z-index: 30;
   display: grid;
   gap: 10px;
-  transition: opacity 0.2s;
+  transition: opacity var(--q-dur-quick, 0.18s);
 }
 .ot-fab {
   display: grid;
@@ -1964,7 +1964,7 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   mask: conic-gradient(from -36deg, transparent, #000 10deg 62deg, transparent 72deg);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s, transform 0.25s ease-out;
+  transition: opacity var(--q-dur-medium, 0.28s), transform var(--q-dur-medium, 0.28s) ease-out;
 }
 .ot-beam.on {
   opacity: 1;
@@ -5291,7 +5291,7 @@ html.mm-fulled body {
   font-size: 15px;
   text-align: center;
   cursor: pointer;
-  transition: background-color 0.25s;
+  transition: background-color var(--q-dur-medium, 0.28s);
   -webkit-tap-highlight-color: transparent;
 }
 html[lang='en'] .ot-sn-tap {
@@ -5318,7 +5318,7 @@ html[lang='en'] .ot-sn-tap {
   background: var(--lm);
   box-sizing: border-box;
   transform: translate(-50%, -50%);
-  transition: transform 0.2s var(--q-spring-snappy, ease-out);
+  transition: transform var(--q-dur-quick, 0.18s) var(--q-spring-snappy, ease-out);
 }
 .ot-sn-st.big .ot-lm-name {
   font-weight: 600;
@@ -6172,7 +6172,7 @@ html[lang='en'] .ot-sn-tap {
 
 /* A marker's name that would run into another's: hidden (map.mjs declutter), its icon stays. */
 .ot-mk > span {
-  transition: opacity 0.2s;
+  transition: opacity var(--q-dur-quick, 0.18s);
 }
 .ot-mk.ot-lb-hide > span {
   opacity: 0;
@@ -6626,7 +6626,7 @@ html[data-book-off~='tra'] [data-book-sys='tra'] {
 .ot-od .ot-od-x { border-radius: 50%; background-color: var(--a-tint); }
 .ot-nav-top { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion:no-preference) {
-  .ot-jny .ot-jny-more:not([hidden]) { animation: ot-unfold .2s ease-out; }
+  .ot-jny .ot-jny-more:not([hidden]) { animation: ot-unfold var(--q-dur-quick, 0.18s) ease-out; }
   @keyframes ot-unfold { from { opacity: .4; transform: translateY(-4px); } }
 }
 
