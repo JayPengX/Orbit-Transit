@@ -294,7 +294,7 @@ function navFromPass(x) {
   if (!go.min) return ctx.goTab('map');
   if (map) takePending();
 }
-underWay('nav', { now: () => savedNav(), take: navFromPass, until: x => (x.plan?.arr ? x.plan.arr + 90 * 60_000 : undefined) });
+underWay('nav', { now: () => savedNav(), take: navFromPass, until: x => (x.plan?.arr ? x.plan.arr + 45 * 60_000 : undefined) });
 // The ride here put down without ending it (another place has it now).
 function putDown() {
   try {
@@ -3029,7 +3029,8 @@ async function navigate(p, resume = null, { swap = false } = {}) {
         ctx.status(W(`已抵達 ${how.arrived}，正在找去 ${next[0].name || '下一站'} 的路…`, `Arrived at ${how.arrived}; finding the way to ${next[0].name || 'the next stop'}…`));
         return plan(null, next[0], { then: next.slice(1), keep: parked, since, go: said, quiet: true });
       }
-      if (how.arrived || !card) return closeCard();
+      if (how.over) ctx.status(W('這趟已經結束了', 'That trip is over'));
+      if (how.arrived || how.over || !card) return closeCard();
       // (Ended by hand: the trip's way off the map, whatever card is open; the plans it came from draw theirs again.
       // Reopened mid-trip, no card came with it: the line and its end had stayed.)
       map.lines('plan', []);

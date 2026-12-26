@@ -351,6 +351,34 @@ export function tripAt(plan, pos, i = 0, now = Date.now(), { anyTime = false, li
   }
   return null;
 }
+// The trip over while the phone was away (Jay 12-26: off the bus with the phone
+// locked, the trip stood there still at the next look; a web app hears nothing
+// locked, and it took you back onto the trip, its rides moved to later ones).
+// By when it was to end (`arr`) and where you are now:
+//   'there'  10 minutes past it, within 300 m of the end
+//   'away'   somewhere off all that's left of it: 10 minutes past it when it
+//            ends on the bus or train itself, else 30
+//   ''       still on it: a bus late, or waited for, for 45 minutes past it
+// (Never 'away' with places after it: the day goes on.)
+const OVER_MS = 10 * 60_000;
+const OVER_AWAY_MS = 30 * 60_000;
+const OVER_LATE_MS = 45 * 60_000;
+export function tripOver(plan, i, pos, now = Date.now(), arr = plan.arr) {
+  const late = now - arr;
+  const last = plan.legs.at(-1);
+  if (pos?.lat == null || !(late >= OVER_MS)) return '';
+  const end = plan.dest?.lat != null ? plan.dest : last.to;
+  if (end?.lat == null) return '';
+  const going = l => {
+    const pts = legPts(l);
+    const cum = pts && routeCum(pts);
+    const a = pts && alongRoute(pts, pos, cum);
+    return Boolean(a && a.off < (ON_WAY[l.mode] || 80) && cum.at(-1) - a.d > 250);
+  };
+  if (late < OVER_LATE_MS && plan.legs.slice(i).some(going)) return '';
+  if (meters(pos.lat, pos.lon, end.lat, end.lon) < 300) return 'there';
+  return !plan.then?.length && late >= (isRide(last) ? OVER_MS : OVER_AWAY_MS) ? 'away' : '';
+}
 // Off a bus or train (where its last stop is, more or less): a train's station is wide.
 const OFF_M = { tra: 250, hsr: 300, metro: 200 };
 
@@ -1506,6 +1534,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
   const arrive = () => {
     const l = plan.legs[state.i];
     const p = state.pos;
+    if (over(p)) return;
     if (state.done || !p || state.i !== plan.legs.length - 1 || l.to?.lat == null) return;
     if (isRide(l)) return rideEnds(l, p);
     // (Going by at a bus's or a train's pace isn't being there: a train past
@@ -1542,6 +1571,27 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     }
     const at = offEnd(p, state.i, d < (OFF_M[l.mode] || 120)) && d < 150 + (p.acc ?? 0);
     if (held('end', at, state.posAt, 60_000)) landed();
+  };
+  // Over already (tripOver): there, said as any arrival; or gone on elsewhere, ended. (`back`: on opening or coming back; with the app
+  // open all along, only once you've stood still: walking the last of it isn't there yet.)
+  const over = (p, back = false) => {
+    if (state.done || !p || nav !== state) return false;
+    const how = tripOver(plan, state.reached, p, Date.now(), Math.max(plan.arr, state.arrAt ?? 0));
+    if (how === 'there') {
+      if (!state.still || meters(state.still.lat, state.still.lon, p.lat, p.lon) > 40) state.still = { lat: p.lat, lon: p.lon, t: Date.now() };
+      if (!back && Date.now() - state.still.t < 3 * 60_000) return false;
+      state.i = state.reached = plan.legs.length - 1;
+      state.phase = state.reachedPhase = 'before';
+      state.look = null;
+      bikeTimer(state.i);
+      landed();
+      render();
+      return true;
+    }
+    if (how !== 'away' || !back) return false;
+    stopNav();
+    onEnd?.({ over: true });
+    return true;
   };
   const landed = () => {
     if (state.done) return;
@@ -1602,6 +1652,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     if (p.acc <= 100) state.fixes = [...(state.fixes || []).filter(x => x.t > state.posAt - 150_000), { lat: p.lat, lon: p.lon, acc: p.acc, t: state.posAt }];
     // (No fix when it started: where you are on the trip found with the first.)
     if (!state.settled) settle(p);
+    if (nav !== state || state.done) return;
     // Looked ahead while on a ride: it's still followed; your stop next, back
     // on it (and buzzed); nothing else moves the trip meanwhile.
     if (state.look && state.i > state.reached) {
@@ -2138,6 +2189,8 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
   const settle = async p => {
     if (state.settled || !p || p.lat == null) return;
     state.settled = true;
+    // (Asked first: finding you on it again moves its missed rides on to later ones.)
+    if (over(p, true)) return;
     return locate(p);
   };
   // `again`: on the way (not opened), a ride found on its way needs two fixes going along it.
