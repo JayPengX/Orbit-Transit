@@ -554,6 +554,29 @@ export function liveRide(list, w, i, j) {
   return Math.round((sec * (seenM + gapM)) / seenM);
 }
 
+// Where a direct bus is boarded and left: the pair of its stops (`on`, `off`:
+// the uids near each end) quickest door to door, a minute on foot counted as
+// a minute and a half. (Counted alike, a timetable's whole minutes put you off
+// a stop early to walk further: 11 seconds "saved", feedback.)
+// → { w, i, j, cost } | null.
+const ON_FOOT = 1.5;
+export function bestStops(ways, on, off, a, b, sched = null) {
+  let best = null;
+  for (const w of ways) {
+    const at = uids => w.stops.map((s, k) => (uids.has(s.uid) ? k : -1)).filter(k => k >= 0);
+    const js = at(off);
+    for (const i of at(on))
+      for (const j of js) {
+        if (j <= i) continue;
+        const [p, q] = [w.stops[i], w.stops[j]];
+        const foot = walkSec(meters(a.lat, a.lon, p.lat, p.lon)) + walkSec(meters(q.lat, q.lon, b.lat, b.lon));
+        const cost = rideTime(w, i, j, sched) + foot * ON_FOOT;
+        if (!best || cost < best.cost) best = { w, i, j, cost };
+      }
+  }
+  return best;
+}
+
 // The buses from within `fromM` of a to within `toM` of b with no change,
 // leaving after `at`: up to `n` plans [walk, bus, walk], soonest there first.
 // Live times when the bus is due within 90 minutes, else the timetable's.
@@ -588,19 +611,7 @@ export async function busLink(a, b, at = Date.now(), { fromM = 450, toM = 700, n
     if (!ways) return void trace?.why.push(`${c.route}: no stops`);
     const boardUIDs = new Set(boards.flatMap(s => s.stops.filter(x => x.routeUID === c.uid).map(x => x.stopUID)));
     const alightUIDs = new Set(there.get(c.uid).map(x => x.stopUID));
-    let best = null;
-    for (const w of ways) {
-      const is = w.stops.map((s, k) => (boardUIDs.has(s.uid) ? k : -1)).filter(k => k >= 0);
-      const js = w.stops.map((s, k) => (alightUIDs.has(s.uid) ? k : -1)).filter(k => k >= 0);
-      for (const i of is)
-        for (const j of js) {
-          if (j <= i) continue;
-          const bs = w.stops[i];
-          const as = w.stops[j];
-          const cost = walkSec(meters(a.lat, a.lon, bs.lat, bs.lon)) + rideTime(w, i, j, sched) + walkSec(meters(as.lat, as.lon, b.lat, b.lon));
-          if (!best || cost < best.cost) best = { w, i, j, cost };
-        }
-    }
+    const best = bestStops(ways, boardUIDs, alightUIDs, a, b, sched);
     if (!best) return void trace?.why.push(`${c.route}: not this way round`);
     const { w, i, j } = best;
     const bs = w.stops[i];
