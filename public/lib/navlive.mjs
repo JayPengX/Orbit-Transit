@@ -98,6 +98,29 @@ export function busAhead(stops, from, j, eta, now = Date.now()) {
   return out;
 }
 
+// How far the bus on the map (pickBus's) still is from stop i, metres along
+// its stops: null when its fix is over a minute old, off its way, or it's
+// past the stop (the one after it is yours).
+const GAP_FRESH = 60_000;
+export function busGap(bus, stops, i, now = Date.now()) {
+  if (bus?.lat == null || now - bus.at > GAP_FRESH || !stops?.[i]) return null;
+  const cum = routeCum(stops);
+  const a = alongRoute(stops, bus, cum, 0, [cum[Math.max(0, bus.idx - 1)], cum[Math.min(stops.length - 1, bus.idx + 1)]]);
+  if (!a || a.off > 250) return null;
+  const m = cum[i] - a.d;
+  return m < -60 ? null : Math.max(0, Math.round(m));
+}
+// The bus you wait for as it comes to your stop, by what's known, never a
+// clock: 'here' (its GPS at the stop, or the city says 進站中), 'due' (a minute
+// or less by its estimate), null (further off). `sec`: to your stop by the
+// estimate; `gap`: busGap's; `said`: the city's 進站中.
+const AT_STOP_M = 80;
+export function busComing(sec, gap = null, said = false) {
+  if (sec == null || sec > 180) return null;
+  if (said || (gap != null && gap <= AT_STOP_M)) return 'here';
+  return sec <= 60 && (sec > -60 || gap != null) ? 'due' : null;
+}
+
 // The stop of a list nearest a point (from index `after` on), within `max` metres.
 export function nearestStop(stops, pt, after = 0, max = 400) {
   let best = -1;

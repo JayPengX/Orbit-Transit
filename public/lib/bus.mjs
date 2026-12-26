@@ -284,13 +284,16 @@ export function stationEtaAsk(station) {
 // a city whose buses are all off it) with no bus coming: that, never the timetable's next.
 // `old`: how old TDX's estimate is (s); `stale`: past ETA_STALE, its feed
 // stopped (said so, never 進站中 or a bus drawn); past ETA_GHOST: no live time.
+// `here`: said to be at the stop (進站中, 0 s). `word`: just 60 s: a city's
+// 即將進站, which gives no time (the Worker writes it as 60; one bus had it at
+// eight stops in a row, 2026-12-26), or a whole minute: near, never counted down, never 進站中.
 export function etaOf(r, now = Date.now()) {
   const age = etaAge(r, now);
   const old = etaOld(r, now);
   const ghost = old != null && old > ETA_GHOST;
   const sec = r.EstimateTime == null || ghost ? null : Math.max(0, Math.round(Number(r.EstimateTime) - age));
   const more = ghost ? [] : (r.Estimates || []).map(x => Math.round(Number(x.EstimateTime) - age)).filter(x => Number.isFinite(x) && x !== sec).sort((a, b) => a - b);
-  const raw = { t: now, sec: Number.isFinite(sec) ? sec : null, status: Number(r.StopStatus) || 0, next: r.NextBusTime ? Date.parse(r.NextBusTime) : null, last: r.IsLastBus === true, plate: r.PlateNumb && r.PlateNumb !== '-1' ? r.PlateNumb : '', more, countdown: r.StopCountDown ?? null, old, stale: old != null && old > ETA_STALE && !ghost && Number.isFinite(sec), rt: { uid: r.RouteUID, name: zh(r.RouteName), stop: r.StopUID, stopName: zh(r.StopName) } };
+  const raw = { t: now, sec: Number.isFinite(sec) ? sec : null, status: Number(r.StopStatus) || 0, next: r.NextBusTime ? Date.parse(r.NextBusTime) : null, last: r.IsLastBus === true, here: Number.isFinite(sec) && Number(r.EstimateTime) === 0 && !(old > 90), word: Number(r.EstimateTime) === 60, plate: r.PlateNumb && r.PlateNumb !== '-1' ? r.PlateNumb : '', more, countdown: r.StopCountDown ?? null, old, stale: old != null && old > ETA_STALE && !ghost && Number.isFinite(sec), rt: { uid: r.RouteUID, name: zh(r.RouteName), stop: r.StopUID, stopName: zh(r.StopName) } };
   const test = globalThis.ORBIT_TEST?.flags?.busNow;
   if (test) testEta(raw, test);
   return said(raw, now);
@@ -347,6 +350,10 @@ export function etaMap(j, dir = null) {
   return out;
 }
 
+// The minutes to a bus as every screen says them (its estimates are whole
+// minutes: 即將進站's rounded up, further off never promised later than it may come).
+export const busMins = sec => (sec <= 180 ? Math.ceil(sec / 60) : Math.floor(sec / 60));
+
 // What a stop's row says: { main, sub, tone: 'now' | 'soon' | 'wait' | 'off' }.
 export function etaText(v, now = Date.now()) {
   if (!v) return { main: '—', sub: '', tone: 'off' };
@@ -364,8 +371,9 @@ function etaTextOf(v, now) {
     return { main: W(`${Math.floor(v.sec / 60)} 分`, `${Math.floor(v.sec / 60)} min`), sub: ago, tone: 'wait stale' };
   }
   if (v.status === 0 && v.sec != null) {
+    if (v.sec <= 60 && v.word && !v.here) return { main: W('即將進站', 'Due'), sub: v.last ? W('末班車', 'Last bus') : '', tone: 'now' };
     if (v.sec <= 60) return { main: W('進站中', 'Arriving'), sub: v.last ? W('末班車', 'Last bus') : '', tone: 'now' };
-    if (v.sec <= 180) return { main: W('即將進站', 'Due'), sub: v.last ? W('末班車', 'Last bus') : W(`${Math.ceil(v.sec / 60)} 分`, `${Math.ceil(v.sec / 60)} min`), tone: 'now' };
+    if (v.sec <= 180) return { main: W('即將進站', 'Due'), sub: v.last ? W('末班車', 'Last bus') : W(`${busMins(v.sec)} 分`, `${busMins(v.sec)} min`), tone: 'now' };
     const m = Math.floor(v.sec / 60);
     const then = v.more.find(x => x > v.sec + 60);
     return { main: W(`${m} 分`, `${m} min`), sub: v.last ? W('末班車', 'Last bus') : then != null ? W(`下一班 ${Math.floor(then / 60)} 分`, `then ${Math.floor(then / 60)} min`) : '', tone: m <= 6 ? 'soon' : 'wait' };
