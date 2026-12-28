@@ -642,6 +642,9 @@ function onClick(ev) {
 // sheet, the county pills
 // jumped; then 北中南東 too broad, back to counties.)
 
+// 附近: the stations nearest you, nearest first, [metres, station] each.
+export const nearStations = (list, here, n = 3) => (here?.lat != null ? list.map(s => [meters(here.lat, here.lon, s.lat, s.lon), s]).sort((a, b) => a[0] - b[0]).slice(0, n) : []);
+
 const CITY_KEY = 'orbit-transit.st-city';
 // 查車次 (feedback: "search for specific train using number"): a 台鐵
 // or 高鐵 number, the day's trains with it (the day's timetable the page
@@ -739,10 +742,7 @@ async function pickStation(which) {
       .filter(s => s && !isOther(s) && !seen.has(s.key) && seen.add(s.key))
       .slice(0, 6);
   };
-  const near = () => {
-    const h = ctx.here;
-    return h ? list.filter(s => !isOther(s)).map(s => [meters(h.lat, h.lon, s.lat, s.lon), s]).sort((a, b) => a[0] - b[0]).slice(0, 3) : [];
-  };
+  const near = () => nearStations(list.filter(s => !isOther(s)), ctx.here);
   const chip = (s, sub = '') => `<button class="q-chip" type="button" data-st="${e(s.key)}">${e(stationLabel(s))}${sub ? `<small>${e(sub)}</small>` : ''}</button>`;
   const quickRow = (label, chips) => (chips.length ? `<div class="q-chips ot-chip-rail ot-pick-quick"><span class="ot-pick-label">${label}</span>${chips.join('')}</div>` : '');
   let cols = 0;
@@ -783,8 +783,9 @@ async function pickStation(which) {
       return;
     }
     const mine = usual();
-    const seen = new Set(mine.map(s => s.key));
-    const close = near().filter(([, s]) => !seen.has(s.key));
+    // (附近 is always the nearest few, a station of 常用 among them too: one left out for being in 常用
+    // read as missing, the station by the school, Jay 12-28: "how is it not in the near list".)
+    const close = near();
     body.innerHTML = `${quickRow(W('常用', 'Yours'), mine.map(s => chip(s)))}${quickRow(W('附近', 'Nearby'), close.map(([m, s]) => chip(s, distText(m))))}
       ${hsrOnly ? '' : `<div class="q-chips ot-chip-rail ot-pick-cities" role="group" aria-label="${W('縣市', 'County')}">${mapCities(list)
         .map(k => `<button class="q-chip" type="button" data-city="${k}" aria-pressed="${k === city}">${e(areaName(k))}</button>`)
