@@ -4147,16 +4147,18 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   width: 15px;
   height: 15px;
 }
-/* The journeys: a card each. Leave → arrive in big figures on the left, how
-   long on the right; under it the trains as chips and whether they run late.
-   The next train lit, its countdown on top. */
-/* (One card of rows, a hairline between, every train the same two tight lines, so more fit a
-   screen: Jay 12-28, "too much plain space", "not some big and some small".) */
+/* The journeys: one row each. */
+/* (One card of rows, a hairline between, every train one row of three columns as a station's
+   board: leaves / arrives, its trains / how long, its state / how soon. Jay 12-28: "still too
+   much empty space … ignore any previous request if it's restricting you".) */
 .ot-jny {
   display: grid;
-  gap: 4px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
   width: 100%;
-  padding: 9px 16px 10px;
+  min-height: 56px;
+  padding: 8px 16px;
   border: 0;
   border-radius: 0;
   background: var(--q-surface);
@@ -4177,58 +4179,72 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   margin-top: 0;
   box-shadow: inset 0 var(--q-hairline, 0.5px) 0 var(--q-sep);
 }
-/* (下一班: the card in a wash of the accent, no ring; feedback.) */
+/* (下一班: the row in a wash of the accent, how soon it leaves on its right; feedback.) */
 .ot-jny.next {
   background: color-mix(in srgb, var(--q-accent) 16%, var(--q-surface));
 }
-.ot-jny-next {
-  color: var(--q-accent);
-  font: 500 13px/18px var(--q-font);
-  white-space: nowrap;
-}
 .ot-jny-day {
+  grid-column: 1 / -1;
+  padding-bottom: 4px;
   color: var(--q-label-2);
+  font: 600 13px/18px var(--q-font);
 }
-.ot-jny-next b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.ot-jny-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+.ot-jny-when,
+.ot-jny-mid,
+.ot-jny-side {
+  display: grid;
+  gap: 2px;
   min-width: 0;
 }
-/* (Both times together on the left, read as one: 07:15 → 08:05; how long on the right. feedback.) */
-.ot-jny-times {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
+.ot-jny-when {
+  /* (One width for every row, so the trains start in one column.) */
+  min-width: 3.1em;
+  font-size: 21px;
   font-variant-numeric: tabular-nums;
 }
-.ot-jny-times > b {
-  font: 700 22px/26px var(--q-font-rounded);
+.ot-jny-when > b {
+  font: 700 21px/24px var(--q-font-rounded);
   letter-spacing: -0.03em;
 }
-.ot-jny-times > i {
+.ot-jny-when > small {
+  color: var(--q-label-2);
+  font: 500 13px/16px var(--q-font);
+  white-space: nowrap;
+}
+.ot-jny-when > small > i {
   color: var(--q-label-3);
-  font: 600 20px/1 var(--q-font);
   font-style: normal;
 }
 .ot-jny-dur {
-  flex: none;
   color: var(--q-label-2);
-  font: 600 15px/20px var(--q-font);
+  font: 500 13px/16px var(--q-font);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.ot-jny-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+.ot-jny-side {
+  justify-items: end;
+  text-align: right;
+}
+.ot-jny-next {
+  color: var(--q-accent);
+  font: 600 13px/16px var(--q-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ot-jny-hide {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* (The next train's 未發車 says what its countdown already says.) */
+.ot-jny.next .ot-jny-st.wait {
+  display: none;
+}
+.ot-jny-more {
+  grid-column: 1 / -1;
 }
 .ot-jny-legs {
   display: flex;
@@ -4246,7 +4262,7 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 }
 /* Where a journey changes stays to the end (feedback: a row with 準點 had
    lost them): first 準點 is its tick alone, then the chips shrink, the names last. */
-.ot-jny-foot:has(.ot-jny-legs.f3) .ot-jny-st.ok > span {
+.ot-jny:has(.ot-jny-legs.f3) .ot-jny-st.ok > span {
   display: none;
 }
 .ot-jny-legs.f4 .ot-jny-at {

@@ -431,15 +431,18 @@ function journeyHtml(j, i, next, day = '') {
       return at + trainChip(l.trip);
     })
     .join('');
-  const eyebrow = next ? `<span class="ot-jny-next">${day ? `${e(day)} · ` : ''}${W('下一班', 'Next train')} · <b data-leave="${leaveAt(j)}">${e(leaveText(leaveAt(j)))}</b></span>` : day ? `<span class="ot-jny-next ot-jny-day">${e(day)}</span>` : '';
+  // A new day: its name over the row, the width of the card (rare: a search past midnight).
+  const dayRow = day ? `<span class="ot-jny-day">${e(day)}</span>` : '';
   const dur = `<small class="ot-jny-dur">${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small>`;
-  const times = `<span class="ot-jny-times"><b>${e(hm(j.dep))}</b><i aria-hidden="true">→</i><b>${e(hm(j.arr))}</b></span>`;
-  // Every train the same two lines (Jay 12-28: not some big and some small): the times and how
-  // long, then its trains and its state; one card of rows, tight, so more fit a screen.
-  const body = `<span class="ot-jny-top">${times}${dur}</span>
-    <span class="ot-jny-foot"><span class="ot-jny-legs">${legs}</span>${state_}</span>`;
+  // Every train one row of three columns, as a station's board (Jay 12-28: "still too much
+  // empty space … ignore any previous request if it's restricting you"): when it leaves in
+  // big figures with when it gets there under it; its trains with how long under them; its
+  // state on the right, and for the next train how soon it leaves (no line of its own).
+  const when = `<span class="ot-jny-when"><b>${e(hm(j.dep))}</b><small><i aria-hidden="true">→</i> ${e(hm(j.arr))}</small></span>`;
+  const soon = next ? `<small class="ot-jny-next"><span class="ot-jny-hide">${W('下一班', 'Next train')} </span><b data-leave="${leaveAt(j)}">${e(leaveText(leaveAt(j)))}</b></small>` : '';
+  const body = `${when}<span class="ot-jny-mid"><span class="ot-jny-legs">${legs}</span>${dur}</span><span class="ot-jny-side">${state_}${soon}</span>`;
   return `<button class="ot-jny${i === state.open ? ' on' : ''}${next ? ' next' : ''}" type="button" data-j="${i}" aria-expanded="${i === state.open}">
-    ${eyebrow}
+    ${dayRow}
     ${body}
     ${i === state.open ? `<span class="ot-jny-more">${detailHtml(j)}</span>` : ''}
   </button>`;
