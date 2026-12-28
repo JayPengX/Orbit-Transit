@@ -22,6 +22,7 @@ import { motion, trainRide, trainLegTo, getOffAt, joinRide, rideThenWalk } from 
 import { recentFixes } from './api.mjs';
 import { dayTrips, railStations, traTrain, planFare, faresIn } from './raildata.mjs';
 import { chases } from './chase.mjs';
+import { otherStops } from './alight.mjs';
 import { coverage, fareOf, tpassOf, inPass, passOk, passTrainTrip, bikeSwap } from './tpass.mjs';
 import { cityAt } from './city.mjs';
 import { traNotices, traNoticesSoon, traLegOff } from './service.mjs';
@@ -543,6 +544,17 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
           }
           // 追公車: a bus you'd miss walking to it, caught further along its way by YouBike.
           if (chase && modes.bike && by !== 'arrive' && t0 - now < 60 * 60_000) list.push(...(await chases(list, from, now, Math.max(now, t0), { prefer: ebike }).catch(() => [])).filter(p => allowed(p, modes)));
+          // A bus off (or on) at another stop of its way, when the way on from it makes that one the better
+          // stop (alight.mjs: off at the loop's far stop and a bike back, when off before the loop and a bike was the plan).
+          const moved = (await otherStops(list, from, to, { bike: modes.bike }).catch(() => [])).filter(p => allowed(p, { ...modes, bike: true }));
+          if (moved.length) {
+            list.push(...moved);
+            if (modes.bike) {
+              const more = (await bikesAt(bikePoints(moved, from, to))).flat();
+              const all = await bikesNow;
+              bikesNow = Promise.resolve([...new Map([...all, ...more].map(s => [s.uid, s])).values()]);
+            }
+          }
           lap('later', t3);
           const two = await finishOff(list, 2);
           return { plans: two, sources: res.sources || {}, error: two.length ? null : stopErr() };
