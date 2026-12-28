@@ -4150,13 +4150,13 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 /* The journeys: a card each. Leave → arrive in big figures on the left, how
    long on the right; under it the trains as chips and whether they run late.
    The next train lit, its countdown on top. */
-/* (One card of rows, a hairline between, so more trains fit a screen: feedback 12-28, "too
-   much plain space"; a train straight through is one line, .one.) */
+/* (One card of rows, a hairline between, every train the same two tight lines, so more fit a
+   screen: Jay 12-28, "too much plain space", "not some big and some small".) */
 .ot-jny {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
-  padding: 10px 16px 11px;
+  padding: 9px 16px 10px;
   border: 0;
   border-radius: 0;
   background: var(--q-surface);
@@ -4176,44 +4176,6 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 .ot-jny + .ot-jny {
   margin-top: 0;
   box-shadow: inset 0 var(--q-hairline, 0.5px) 0 var(--q-sep);
-}
-.ot-jny.one {
-  min-height: 48px;
-  align-content: center;
-}
-/* A train straight through: its times, its train, then how long and its state at the end. */
-.ot-jny-one {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-}
-.ot-jny-one .ot-jny-times > b {
-  font-size: 21px;
-  line-height: 26px;
-}
-.ot-jny-one .ot-jny-times > i {
-  font-size: 16px;
-}
-.ot-jny-end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-.ot-jny-end .ot-jny-dur {
-  font: 600 14px/18px var(--q-font);
-}
-.ot-jny-end .ot-jny-st {
-  height: 18px;
-  font-size: 12px;
-}
-.ot-jny-end .ot-jny-st.late {
-  padding: 0 7px;
-}
-.ot-jny-end .ot-jny-st .ot-i {
-  width: 12px;
-  height: 12px;
 }
 /* (下一班: the card in a wash of the accent, no ring; feedback.) */
 .ot-jny.next {
@@ -4247,7 +4209,7 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   font-variant-numeric: tabular-nums;
 }
 .ot-jny-times > b {
-  font: 700 26px/30px var(--q-font-rounded);
+  font: 700 22px/26px var(--q-font-rounded);
   letter-spacing: -0.03em;
 }
 .ot-jny-times > i {
@@ -6895,25 +6857,4 @@ html[data-app] :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .
 }
 .ot-plan.on .ot-steps li.walk.lit {
   background: var(--q-fill-2);
-}
-/* (A narrow phone: a one-train row's times a size down, how long over its state, so its train keeps room.) */
-@media (max-width: 374px) {
-  .ot-jny-one {
-    gap: 8px;
-  }
-  .ot-jny-one .ot-jny-times {
-    gap: 5px;
-  }
-  .ot-jny-one .ot-jny-times > b {
-    font-size: 18px;
-    line-height: 22px;
-  }
-  .ot-jny-one .ot-jny-times > i {
-    font-size: 14px;
-  }
-  .ot-jny-end {
-    display: grid;
-    justify-items: end;
-    gap: 1px;
-  }
 }

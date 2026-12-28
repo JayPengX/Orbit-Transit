@@ -434,14 +434,11 @@ function journeyHtml(j, i, next, day = '') {
   const eyebrow = next ? `<span class="ot-jny-next">${day ? `${e(day)} · ` : ''}${W('下一班', 'Next train')} · <b data-leave="${leaveAt(j)}">${e(leaveText(leaveAt(j)))}</b></span>` : day ? `<span class="ot-jny-next ot-jny-day">${e(day)}</span>` : '';
   const dur = `<small class="ot-jny-dur">${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small>`;
   const times = `<span class="ot-jny-times"><b>${e(hm(j.dep))}</b><i aria-hidden="true">→</i><b>${e(hm(j.arr))}</b></span>`;
-  // One train straight through: one line, its times, its train, how long and its state at the
-  // end (feedback 12-28: too much empty space, too few trains on a screen); a change: two.
-  const body =
-    rides.length === 1
-      ? `<span class="ot-jny-top ot-jny-one">${times}<span class="ot-jny-legs">${legs}</span><span class="ot-jny-end">${dur}${state_}</span></span>`
-      : `<span class="ot-jny-top">${times}${dur}</span>
+  // Every train the same two lines (Jay 12-28: not some big and some small): the times and how
+  // long, then its trains and its state; one card of rows, tight, so more fit a screen.
+  const body = `<span class="ot-jny-top">${times}${dur}</span>
     <span class="ot-jny-foot"><span class="ot-jny-legs">${legs}</span>${state_}</span>`;
-  return `<button class="ot-jny${rides.length === 1 ? ' one' : ''}${i === state.open ? ' on' : ''}${next ? ' next' : ''}" type="button" data-j="${i}" aria-expanded="${i === state.open}">
+  return `<button class="ot-jny${i === state.open ? ' on' : ''}${next ? ' next' : ''}" type="button" data-j="${i}" aria-expanded="${i === state.open}">
     ${eyebrow}
     ${body}
     ${i === state.open ? `<span class="ot-jny-more">${detailHtml(j)}</span>` : ''}
