@@ -149,20 +149,52 @@ const loadTrainNotices = () =>
       if (box) box.innerHTML = noticesHtml(notices);
     })
     .catch(() => {});
+// The page drawn again without ever taking 全部 / 台鐵 / 高鐵 out of it (feedback 12-28: it
+// sometimes jumped instead of sliding). A tap redraws twice (the search's loading, then its
+// trains); a control taken out of the page and put back has no place to slide from, and one
+// taken out mid-slide lands at its end. So once the question card is up, everything around
+// the control is swapped and the control itself stays, only its choice changed.
+function paintPanel(panel, fresh) {
+  const seg = panel.querySelector('.ot-tq-sys');
+  if (!seg?.isConnected) return void panel.replaceChildren(fresh);
+  const side = seg.closest('.ot-tq-side');
+  const card = seg.closest('.ot-tq');
+  const when = seg.closest('.ot-tq-when');
+  const nSide = fresh.querySelector('.ot-tq-side');
+  const nCard = nSide.querySelector('.ot-tq');
+  const nWhen = nCard.querySelector('.ot-tq-when');
+  // Each level: what's around the kept node swapped for the fresh one's, in order.
+  const keepAround = (box, kept, nBox, nKept) => {
+    const before = [];
+    const after = [];
+    let past = false;
+    for (const n of [...nBox.childNodes]) {
+      if (n === nKept) past = true;
+      else (past ? after : before).push(n);
+    }
+    for (const n of [...box.childNodes]) if (n !== kept) n.remove();
+    kept.before(...before);
+    kept.after(...after);
+  };
+  keepAround(when, seg, nWhen, nWhen.querySelector('.ot-tq-sys'));
+  keepAround(card, when, nCard, nWhen);
+  keepAround(side, card, nSide, nCard);
+  keepAround(panel, side, fresh, nSide);
+  for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode));
+}
 function render() {
   loadTrainNotices();
   const today = tw().date;
   const date = state.date || today;
   const recent = ctx.data.trains.filter(x => trainKey(x) !== (state.from && state.to ? trainKey({ from: state.from, to: state.to }) : '')).slice(0, 4);
-  // 全部 / 台鐵 / 高鐵 kept across a redraw (feedback: it switched with no slide): a tap
-  // redraws the page twice (the search's loading, then its trains), and a control drawn anew lands.
-  const seg = $('panel-train').querySelector('.ot-tq-sys');
   // 最近: after the trains on a phone; on a wide screen under the question in its
   // column beside them, never a half screen empty under it (feedback, on an iPad).
   const recentHtml = recent.length ? section(W('最近', 'Recent'), rowCard(recent.map((x, i) => `<button class="q-ritem chevron" type="button" data-recent="${i}">${tile(x.from.sys === 'hsr' ? 'hsr' : 'tra', x.from.sys === 'hsr' ? COLOR.hsr : COLOR.tra, 'sm')}<span class="q-ritem-text"><span class="q-ritem-title">${e(stationLabel(x.from))} → ${e(stationLabel(x.to))}</span></span></button>`).join(''))) : '';
   // 查車次 at the top, a search bar (feedback: "Move 查車次 to the top like a
   // search bar"; it was a row under the trains): a tap opens its sheet, the keys up.
-  $('panel-train').innerHTML = `
+  const panel = $('panel-train');
+  const tpl = document.createElement('template');
+  tpl.innerHTML = `
     <button class="ob-plan ot-tn-bar q-press" type="button" data-act="train-no">${icon('search')}<span>${W('查車次，例如 107', 'Train number, e.g. 107')}</span></button>
     <div class="ot-tq-days"></div>
     <div class="ot-tq-side">
@@ -175,11 +207,8 @@ function render() {
     </div>
     <div id="t-results">${resultsHtml()}</div>
     ${recentHtml}`;
-  $('panel-train').querySelector('.ot-tq-days').replaceWith(kitUI.dayBar(dayRec, { days: trainDays(), current: date, today, follow: true, onPick: pickDay }));
-  if (seg) {
-    $('panel-train').querySelector('.ot-tq-sys').replaceWith(seg);
-    for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode));
-  }
+  paintPanel(panel, tpl.content);
+  panel.querySelector('.ot-tq-days').replaceWith(kitUI.dayBar(dayRec, { days: trainDays(), current: date, today, follow: true, onPick: pickDay }));
   drawn();
 }
 // After the trains are drawn: their chips on one line, the next train's countdown kept true.
@@ -403,10 +432,18 @@ function journeyHtml(j, i, next, day = '') {
     })
     .join('');
   const eyebrow = next ? `<span class="ot-jny-next">${day ? `${e(day)} · ` : ''}${W('下一班', 'Next train')} · <b data-leave="${leaveAt(j)}">${e(leaveText(leaveAt(j)))}</b></span>` : day ? `<span class="ot-jny-next ot-jny-day">${e(day)}</span>` : '';
-  return `<button class="ot-jny${i === state.open ? ' on' : ''}${next ? ' next' : ''}" type="button" data-j="${i}" aria-expanded="${i === state.open}">
+  const dur = `<small class="ot-jny-dur">${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small>`;
+  const times = `<span class="ot-jny-times"><b>${e(hm(j.dep))}</b><i aria-hidden="true">→</i><b>${e(hm(j.arr))}</b></span>`;
+  // One train straight through: one line, its times, its train, how long and its state at the
+  // end (feedback 12-28: too much empty space, too few trains on a screen); a change: two.
+  const body =
+    rides.length === 1
+      ? `<span class="ot-jny-top ot-jny-one">${times}<span class="ot-jny-legs">${legs}</span><span class="ot-jny-end">${dur}${state_}</span></span>`
+      : `<span class="ot-jny-top">${times}${dur}</span>
+    <span class="ot-jny-foot"><span class="ot-jny-legs">${legs}</span>${state_}</span>`;
+  return `<button class="ot-jny${rides.length === 1 ? ' one' : ''}${i === state.open ? ' on' : ''}${next ? ' next' : ''}" type="button" data-j="${i}" aria-expanded="${i === state.open}">
     ${eyebrow}
-    <span class="ot-jny-top"><span class="ot-jny-times"><b>${e(hm(j.dep))}</b><i aria-hidden="true">→</i><b>${e(hm(j.arr))}</b></span><small class="ot-jny-dur">${e(minsText((j.arr - j.dep) / 1000))}${state.allTrains && rides.every(onPass) ? ' · TPASS' : ''}</small></span>
-    <span class="ot-jny-foot"><span class="ot-jny-legs">${legs}</span>${state_}</span>
+    ${body}
     ${i === state.open ? `<span class="ot-jny-more">${detailHtml(j)}</span>` : ''}
   </button>`;
 }
@@ -552,6 +589,8 @@ function onClick(ev) {
   const mode = ev.target.closest('[data-mode]');
   if (mode) {
     state.mode = mode.dataset.mode;
+    // (Its thumb slides at the tap, not once the stations are fitted and the page drawn.)
+    for (const b of mode.parentElement.children) b.setAttribute('aria-pressed', String(b === mode));
     const was = [state.from, state.to];
     return fitMode().then(() => {
       if (state.from !== was[0] || state.to !== was[1]) state.results = null;

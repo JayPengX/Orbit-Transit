@@ -446,62 +446,99 @@ html[data-app] .ob-hero :is(.ot-strip-note, .ot-strip-note small) {
   color: var(--q-hc-quiet);
 }
 html[data-app] .ob-hero .ob-trip-way {
+  gap: 12px;
   width: 100%;
   margin: 0;
-  padding: 2px 18px 14px;
+  padding: 4px 18px 16px;
   background: none;
   color: var(--q-hc-on);
 }
+/* When to leave as the hero's figure (DESIGN §2: 44, semibold, tabular), white whether live or
+   not (Jay 12-28: the live green on an orange card was hard to read and clashed): live is a
+   small white dot after it. */
 html[data-app] .ob-hero .ob-trip-way .ob-when,
-html[data-app] .ob-hero .ob-trip-way .ob-when.live {
+html[data-app] .ob-hero .ob-trip-way .ob-when.live,
+html[data-app] .ob-hero .ob-trip-way .ob-when > b,
+html[data-app] .ob-hero .ob-trip-way .ob-when.live > b {
   color: var(--q-hc-on);
 }
 html[data-app] .ob-hero .ob-trip-way .ob-when > b {
-  font-size: 40px;
-  line-height: 44px;
+  font: 700 44px/46px var(--q-font-rounded, var(--q-font));
+  letter-spacing: -0.035em;
 }
-/* (A live time: a dot after it, as the live colour can't sit on the hero's.) */
-html[data-app] .ob-hero .ob-trip-way .ob-when.live > b::after {
+html[data-app] .ob-hero .ob-trip-way .ob-when .ob-n small {
+  margin-left: 2px;
+  color: var(--q-hc-quiet);
+  font: 700 18px/1 var(--q-font);
+  letter-spacing: 0;
+}
+html[data-app] .ob-hero .ob-trip-way .ob-when > small {
+  color: var(--q-hc-quiet);
+  font: 600 17px/22px var(--q-font);
+}
+html[data-app] .ob-hero .ob-trip-way .ob-when.live > small::before {
   content: '';
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin: 0 0 6px 6px;
+  width: 7px;
+  height: 7px;
+  margin: 0 7px 3px 2px;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--q-hc-on);
+  box-shadow: 0 0 0 3px var(--q-hc-well);
   vertical-align: middle;
+}
+html[data-app] .ob-hero .ob-trip-arr > b {
+  font: 700 22px/26px var(--q-font-rounded, var(--q-font));
+  font-variant-numeric: tabular-nums;
 }
 html[data-app] .ob-hero :is(.ob-trip-arr > b small, .ob-trip-arr > small, .ob-ways-h, .ob-way-arr small) {
   color: var(--q-hc-quiet);
 }
 html[data-app] .ob-hero .ob-ways {
   margin: 0 18px;
-  padding: 6px 0 4px;
-  border-top: 1px solid color-mix(in srgb, var(--q-hc-on) 22%, var(--q-hc-b));
+  padding: 10px 0 4px;
+  border-top: 0.5px solid color-mix(in srgb, var(--q-hc-on) 26%, transparent);
+}
+html[data-app] .ob-hero .ob-ways-h {
+  padding: 0 0 2px;
 }
 html[data-app] .ob-hero :is(.ob-way, .ob-way-when, .ob-way-when.live) {
   color: var(--q-hc-on);
 }
 html[data-app] .ob-hero .ob-way {
-  padding-right: 0;
+  min-height: 38px;
+  padding: 3px 0;
 }
 html[data-app] .ob-hero .ob-way + .ob-way {
-  border-top-color: color-mix(in srgb, var(--q-hc-on) 16%, var(--q-hc-b));
+  border-top: 0;
+}
+html[data-app] .ob-hero .ob-way-when {
+  font: 700 17px/1 var(--q-font-rounded, var(--q-font));
+}
+html[data-app] .ob-hero .ob-way-arr b {
+  font-weight: 700;
 }
 html[data-app] .ob-hero .ot-warn {
   color: var(--q-hc-on);
 }
-/* (Its rides keep their own colours; a walk and the › between in the quiet words, a
-   YouBike ride in the well, its minutes in the words: they read on any place's colour.) */
+/* Its rides as white chips, each line's own colour kept on it as the words and the glyph
+   (DESIGN §3: a line's colour stays exact on its mark), so a bus's green or YouBike's amber
+   never sits as a fill on the place's colour (Jay 12-28: the chips clashed with the card);
+   a walk and the › between in the quiet words. */
+html[data-app] .ob-hero .ot-leg:not(.walk) {
+  background: var(--q-hc-on);
+  color: var(--c, var(--q-hc-b));
+  box-shadow: none;
+}
+html[data-app] .ob-hero .ot-leg:not(.walk) b {
+  color: var(--c, var(--q-hc-b));
+}
 html[data-app] .ob-hero :is(.ot-leg.walk, .ot-leg-sep) {
   color: var(--q-hc-quiet);
 }
-html[data-app] .ob-hero .ot-leg.bike {
-  background: var(--q-hc-well);
-  color: var(--q-hc-on);
-}
-html[data-app] .ob-hero .ot-leg.bike b {
-  color: var(--q-hc-on);
+html[data-app] .ob-hero .ob-ways .ot-leg:not(.walk) {
+  height: 22px;
+  font-size: 12px;
 }
 /* Under the hero, your places as tiles (the kit's tileGrid): a little shorter than a tool's. */
 html[data-app] .ob-places .q-tcard {
