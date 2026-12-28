@@ -453,9 +453,9 @@ html[data-app] .ob-hero .ob-trip-way {
   background: none;
   color: var(--q-hc-on);
 }
-/* When to leave as the hero's figure (DESIGN §2: 44, semibold, tabular), white whether live or
-   not (Jay 12-28: the live green on an orange card was hard to read and clashed): live is a
-   small white dot after it. */
+/* When to leave as the hero's figure (DESIGN §2: 44, semibold, tabular), in the card's words
+   whether live or not (Jay 12-28: the live green figure was hard to read): live is a small dot
+   in the live colour before 出發. */
 html[data-app] .ob-hero .ob-trip-way .ob-when,
 html[data-app] .ob-hero .ob-trip-way .ob-when.live,
 html[data-app] .ob-hero .ob-trip-way .ob-when > b,
@@ -483,8 +483,8 @@ html[data-app] .ob-hero .ob-trip-way .ob-when.live > small::before {
   height: 7px;
   margin: 0 7px 3px 2px;
   border-radius: 50%;
-  background: var(--q-hc-on);
-  box-shadow: 0 0 0 3px var(--q-hc-well);
+  background: var(--q-good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--q-good) 25%, transparent);
   vertical-align: middle;
 }
 html[data-app] .ob-hero .ob-trip-arr > b {
@@ -521,21 +521,6 @@ html[data-app] .ob-hero .ob-way-arr b {
 html[data-app] .ob-hero .ot-warn {
   color: var(--q-hc-on);
 }
-/* Its rides as white chips, each line's own colour kept on it as the words and the glyph
-   (DESIGN §3: a line's colour stays exact on its mark), so a bus's green or YouBike's amber
-   never sits as a fill on the place's colour (Jay 12-28: the chips clashed with the card);
-   a walk and the › between in the quiet words. */
-html[data-app] .ob-hero .ot-leg:not(.walk) {
-  background: var(--q-hc-on);
-  color: var(--c, var(--q-hc-b));
-  box-shadow: none;
-}
-html[data-app] .ob-hero .ot-leg:not(.walk) b {
-  color: var(--c, var(--q-hc-b));
-}
-html[data-app] .ob-hero :is(.ot-leg.walk, .ot-leg-sep) {
-  color: var(--q-hc-quiet);
-}
 html[data-app] .ob-hero .ob-ways .ot-leg:not(.walk) {
   height: 22px;
   font-size: 12px;
@@ -546,4 +531,27 @@ html[data-app] .ob-places .q-tcard {
 }
 html[data-app] .ob-cols > div > .q-hero-card {
   margin-top: 12px;
+}
+
+/* ---- 交通's hero is the family's card, not a slab of colour (Jay 12-28: "不好看是因為大大的
+   色塊"): the trip's place's colour from the top-left corner fading into the card, as Sports' team
+   heads (12-20 漸層); the words the page's own; the place's colour on its tile, the rides' chips
+   in their lines' own colours as everywhere else. (heroStyle writes the colours on the card
+   itself, so its words are set again on what's inside it.) ---- */
+html[data-app][data-app] .ob-trip.ob-hero {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--q-hc-b) 38%, var(--q-surface)) 0%, color-mix(in srgb, var(--q-hc-b) 10%, var(--q-surface)) 55%, var(--q-surface) 100%);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--q-hc-b) 45%, transparent);
+  color: var(--q-label);
+}
+html[data-app] .ob-trip.ob-hero > * {
+  --q-hc-on: var(--q-label);
+  --q-hc-quiet: var(--q-label-2);
+  --q-hc-well: var(--q-fill-3);
+}
+html[data-app] .ob-hero .ot-strip .q-tile {
+  background: var(--q-hc-b);
+  color: #fff;
+}
+html[data-app] .ob-hero .ob-ways {
+  border-top-color: var(--q-sep);
 }
