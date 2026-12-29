@@ -794,8 +794,7 @@ function renderBoard(ts) {
   const keep = box.scrollTop;
   // (A notice opened stays open as the board is drawn again: it shut under the finger; 2026-11-12.)
   const opened = new Set([...box.querySelectorAll('details[open] > summary')].map(x => x.textContent));
-  // (✦ beside it: 用說的查路線, lib/say-trip.mjs.)
-  const plan = `<div class="ob-plan-row"><button class="ob-plan q-press" type="button" data-plan-to="1">${icon('search')}<span>${W('要去哪裡？', 'Where to?')}</span></button>${kitUI.icons?.ai ? `<button class="ob-say q-press" type="button" data-say-trip="1" data-ai-tap aria-label="${W('用說的查路線', 'Say where to')}">${kitUI.icons.ai}</button>` : ''}</div>`;
+  const plan = `<button class="ob-plan q-press" type="button" data-plan-to="1">${icon('search')}<span>${W('要去哪裡？', 'Where to?')}</span></button>`;
   // The hero: your next trip, in its place's colour; none kept, a card asking for the first.
   const [first, ...rest] = ts;
   const hero = first
@@ -938,7 +937,6 @@ function onClick(ev) {
   if (kp) return { trips: tripsSheet, places: placesSheet, pins: pinsSheet }[kp]?.();
   if (ev.target.closest('[data-add-place]')) return ctx.addPlace?.();
   if (ev.target.closest('[data-plan-to]')) return ctx.planTo?.();
-  if (ev.target.closest('[data-say-trip]')) return void import('./say-trip.mjs').then(m => m.openSayTrip(ctx)).catch(() => {});
   if (ev.target.closest('[data-new-trip], [data-tap="new-trip"]')) return ctx.newTrip?.();
 }
 
