@@ -1674,6 +1674,15 @@ test('rideOn: the stop you come to by where you are along the ride, near where i
   assert.equal(rideOn(woke, at(100, 700), t + 5 * 60_000), 5);
 });
 
+test('rideOn: opened again far further on, round a bend: the next stop moves on, never stuck where it was', () => {
+  const t = 1_000_000;
+  const A = { lat: 23.5, lon: 120.93 };
+  const at = (n, e) => ({ lat: A.lat + n / 110_540, lon: A.lon + e / (111_320 * Math.cos((A.lat * Math.PI) / 180)) });
+  // East 2 km, then north: known at Z1, on again at 1,500 m up the second road.
+  const stops = [[0, 0], [0, 1000], [0, 2000], [1000, 2000], [2000, 2000], [3000, 2000]].map(([n, e], k) => ({ name: 'Z' + k, ...at(n, e) }));
+  assert.equal(rideOn({ stops, i: 0, j: 5 }, at(1500, 2000), t, 2), 4);
+});
+
 test('countText: m:ss under ten minutes, minutes after', () => {
   assert.equal(countText(245_000), '4:05');
   assert.equal(countText(-5_000), '0:00');

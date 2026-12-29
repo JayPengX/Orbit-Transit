@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clock, pos, tick, off, T, rental, start, busTrip, show } from './navsim.mjs';
-const { shiftDays, trainNow } = await import('../public/lib/nav.mjs');
+const { shiftDays, trainNow, resumeOf } = await import('../public/lib/nav.mjs');
 
 const DAY = 86_400_000;
 const settle = async () => {
@@ -414,4 +414,37 @@ test('on an earlier train, the change after it a train you hold a ticket for: th
   const s = await earlierTrain({ ticket: true });
   assert.equal(String(s.plan.legs[1].train.no), '9925');
   assert.equal(String(s.plan.legs[2].train.no), '9958', 'your ticket’s train');
+});
+
+// On a bus running late, the app closed and opened again (12-29): the clock had put the ride
+// behind you, so the trip opened on the YouBike after it, its 30 minutes running.
+test('opened again on a late bus: still on the bus, no YouBike taken, no 下車了 asked off a line only through its stops', async () => {
+  const { rental } = await import('./navsim.mjs');
+  const L = (name, p) => ({ name, ...p });
+  const home = L('示範站', { lat: 23.5, lon: 120.93 });
+  const stop = L('示範路口', off(home, 0, 8000));
+  const [dockA, dockB, end] = [L('示範公園', off(home, 100, 8000)), L('示範高中', off(home, 100, 9500)), L('示範國中', off(home, 100, 9700))];
+  const t0 = T(8);
+  const leg = (mode, from, to, a, b, x = {}) => ({ mode, from, to, dep: t0 + a * 60e3, arr: t0 + b * 60e3, dur: (b - a) * 60, ...x });
+  const legs = [
+    leg('bus', home, stop, 0, 24, { name: '7302', short: '7302', thru: true, path: [[home.lat, home.lon], [stop.lat, stop.lon]] }),
+    leg('walk', stop, dockA, 24, 27),
+    leg('bike', dockA, dockB, 27, 33),
+    leg('walk', dockB, end, 33, 36)
+  ];
+  clock.set(t0 + 32 * 60e3);
+  const kept = { i: 0, reached: 0, phase: 'on', at: t0 + 31 * 60e3 };
+  const { st: s } = start({ legs, dep: t0, arr: legs[3].arr, dest: end }, { resume: resumeOf(kept) });
+  assert.deepEqual({ i: s.i, phase: s.phase }, { i: 0, phase: 'on' }, 'before any fix');
+  s.ride.set(0, { stops: [home, stop], i: 0, j: 1 });
+  // Its own road, 450 m off the line between two stops far apart.
+  for (let k = 0; k < 30; k++) {
+    clock.add(5000);
+    pos(off(home, 450, 4000 + k * 50));
+    tick(1000);
+    await new Promise(r => setImmediate(r));
+  }
+  assert.deepEqual({ i: s.i, phase: s.phase }, { i: 0, phase: 'on' });
+  assert.equal(s.shownTrouble, null);
+  assert.equal(rental.rental(), null);
 });

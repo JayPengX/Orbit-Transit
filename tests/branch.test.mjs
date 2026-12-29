@@ -66,6 +66,8 @@ test('a YouBike to the stop, walked instead, is offered while it still catches t
   assert.equal(list.length, 1);
   assert.equal(list[0].at, '示範公園');
   assert.equal(branchWay(list[0]), '走路 → 7302');
+  // (With you on that bus, kilometres off yet: the walk is from its stop, not from the bus.)
+  assert.equal(branchesOf({ ...byBike(22), branches: [] }, 0, m(5), { pos: { lat: 25.1, lon: 121.6 }, phase: 'on' }).length, 1);
   // The ways said short: the same train twice in a row once, with its change.
   const tra = to => ({ mode: 'tra', name: '區間', from: P.hc, to, dep: m(30), arr: m(40) });
   assert.equal(branchWay({ kind: 'after', n: 0, legs: [{ mode: 'bike', from: park, to: dockB }, tra(P.zz), tra(P.lj), { mode: 'bike', from: P.lj, to: P.end }] }), 'YouBike → 台鐵（換車） → YouBike');

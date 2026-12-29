@@ -64,20 +64,28 @@ export function rideAlong(rs, pos, now = Date.now()) {
   rs.cum ||= routeCum(rs.stops);
   const from = Math.max(0, rs.i - 1);
   if (rs.d == null) return alongRoute(rs.stops, pos, rs.cum, from);
-  const gap = Math.max(0, now - (rs.seen ?? now)) / 1000;
+  // (Not found on it since then, the phone asleep or its ride's stops read again: as far on as a
+  // bus gets in all that time, or anywhere ahead. Jay 12-29: opened again half way, the search went
+  // 400 m on from where it had been, the line bent back there, and the next stop stood still all ride.)
+  if (rs.seen == null) return alongRoute(rs.stops, pos, rs.cum, from, [rs.d - 150, Infinity], rs.d);
+  const gap = Math.max(0, now - rs.seen) / 1000;
   return alongRoute(rs.stops, pos, rs.cum, from, [rs.d - 150, rs.d + Math.max(400, 35 * gap)], rs.d + 5 * gap);
 }
 // The stop you're coming to on a ride, kept on it as you go: where along
 // it you are (rideAlong; never back), then the first stop still ahead (40 m
 // and more on: stopped at one, it's the next). `had`: the one the trip said
 // when the ride's stops were read again.
+const ON_LINE_M = 300;
 export function rideOn(rs, pos, now = Date.now(), had = null) {
   rs.cum ||= routeCum(rs.stops);
   if (rs.d == null && had != null) rs.d = rs.cum[Math.max(rs.i, had - 1)];
   if (pos) {
     const a = rideAlong(rs, pos, now);
-    if (a) rs.d = Math.max(rs.d ?? -Infinity, a.d);
-    rs.seen = now;
+    // (Only a fix by the line counts as seen there: a stretch it's far from is the wrong one.)
+    if (a && (rs.d == null || a.off < ON_LINE_M)) {
+      rs.d = Math.max(rs.d ?? -Infinity, a.d);
+      rs.seen = now;
+    }
   }
   if (rs.d == null) return nextStop(rs.stops, rs.i, rs.j, null);
   for (let k = rs.i + 1; k <= rs.j; k++) if (rs.cum[k] > rs.d + 40) return k;

@@ -26,7 +26,7 @@ import { stationEta, bikesAround, etaAround } from './near.mjs';
 import { nearBikes as nearBikeCards } from './near-ui.mjs';
 import { underWay } from './underway.mjs';
 import { keepBranches, branchWay } from './branch.mjs';
-import { ownWayNow, busView, redrawNav, startNav, pickedPlan, navigating, canNav, NAV_LEAD, savedNav, keepNav, stopNav, forgetNav, mapsLink, mapsName, GOOGLE_ID, busPath, trainStops, navNow, setNavMin, navStopAt, navChangeOff, wayText, stageView, navRetarget, navRest, navStops, navPickTimes, navCatchUp, navCanPick, navBranches, navBranch, navBest, navLater, lateShown, nextStretch, navDot } from './nav.mjs';
+import { resumeOf, ownWayNow, busView, redrawNav, startNav, pickedPlan, navigating, canNav, NAV_LEAD, savedNav, keepNav, stopNav, forgetNav, mapsLink, mapsName, GOOGLE_ID, busPath, trainStops, navNow, setNavMin, navStopAt, navChangeOff, wayText, stageView, navRetarget, navRest, navStops, navPickTimes, navCatchUp, navCanPick, navBranches, navBranch, navBest, navLater, lateShown, nextStretch, navDot } from './nav.mjs';
 import { fastest } from './trouble.mjs';
 import { setNavPush, setBikePush, notifyLocal } from './alerts.mjs';
 import { rental, onRental, startRental, endRental, markWarned, rentalPush, swapDocks, FREE_MS, WARN_MS } from './rental.mjs';
@@ -200,7 +200,7 @@ export async function init(c) {
   const was = savedNav();
   // (Opened from Orbit's 進行中 tab: the ride in full, not its bar. feedback.)
   if (was && suite.takeFull?.('transit')) was.min = false;
-  if (was) pendingTrip = { nav: was.plan, from: was.plan.legs[0].from, to: was.plan.legs.at(-1).to, resume: { i: was.i, reached: was.reached, phase: was.phase, min: Boolean(was.min) } };
+  if (was) pendingTrip = { nav: was.plan, from: was.plan.legs[0].from, to: was.plan.legs.at(-1).to, resume: resumeOf(was) };
   // Orbit's 進行中 tab tapped while this app is held there: the ride in full.
   globalThis.addEventListener?.('orbit-full', () => {
     if (!suite.takeFull?.('transit')) return;
@@ -275,7 +275,7 @@ function navFromPass(x) {
     if (was) ctx.status(W('這趟已在別處結束', 'This trip was ended elsewhere'));
     return;
   }
-  pendingTrip = { nav: go.plan, from: go.plan.legs[0].from, to: go.plan.legs.at(-1).to, resume: { i: go.i, reached: go.reached, phase: go.phase, min: Boolean(go.min) } };
+  pendingTrip = { nav: go.plan, from: go.plan.legs[0].from, to: go.plan.legs.at(-1).to, resume: resumeOf(go) };
   // (Shrunk to its bar it goes on behind the tab you're on; else on the map, as at an opening.)
   if (!go.min) return ctx.goTab('map');
   if (map) takePending();

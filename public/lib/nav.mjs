@@ -70,6 +70,8 @@ export function savedNav(now = Date.now()) {
   if (x) writeJson(NAV_KEY, null);
   return null;
 }
+// Where a kept trip goes on (startNav's `resume`).
+export const resumeOf = x => ({ i: x.i, reached: x.reached, phase: x.phase, min: Boolean(x.min) });
 const dropNav = () => {
   writeJson(NAV_KEY, null);
   changed('nav', null);
@@ -295,6 +297,10 @@ const SILENT_MAX = 60_000;
 const AWAY_MS = 30_000;
 // …this far from its line and its road (a train's station is wide).
 const AWAY_M = { bus: 150, lightrail: 150 };
+// (Its road not known, only its stops joined (`thru`): a bus on its own road is far off that line
+// between two stops well apart, and was asked if you'd got off; Jay 12-29. Then a kilometre.)
+const THRU_M = 1000;
+const awayM = (l, m = AWAY_M[l.mode] || 250) => (l.mode === 'bus' && !wayPts(l) && (l.thru || !l.path) ? THRU_M : m);
 // A walk's or a ride's own way on the map (its road from the router), as
 // points along it; none when it's only the straight line.
 const shapes = new WeakMap();
@@ -1374,7 +1380,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     if (!rs?.stops?.length) return guess;
     rs.cum ||= routeCum(rs.stops);
     const from = Math.max(0, rs.i - 1);
-    if (away && offRide(rs.stops, p, rs.cum, from, legPts(plan.legs[k])) > 250) return true;
+    if (away && offRide(rs.stops, p, rs.cum, from, legPts(plan.legs[k])) > awayM(plan.legs[k], 250)) return true;
     // (Near where the ride last had you: a loop's way back past your stop is never you there.)
     const a = rideAlong(rs, p);
     const got = Math.max(a?.d ?? 0, ...state.track.map(x => x.d));
@@ -1860,7 +1866,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
           const a = rideAlong(rs, p, Date.now());
           const t = Date.now();
           // Off it (its stops' line and its road both far), for 45 s or more: asked if you got off.
-          const away = a && offRide(rs.stops, p, rs.cum, Math.max(0, rs.i - 1), legPts(l)) > (AWAY_M[l.mode] || 250);
+          const away = a && offRide(rs.stops, p, rs.cum, Math.max(0, rs.i - 1), legPts(l)) > awayM(l);
           state.away = away ? state.away + 1 : 0;
           state.awayAt = away ? state.awayAt || t : 0;
           // (Asked with a buzz, once a ride: the phone is in a pocket by then.)
@@ -2235,7 +2241,8 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     let phase = at?.phase ?? state.phase;
     if (at?.phase === 'on' && !(await boardFix(k, p))) phase = at.i === state.i ? state.phase : null;
     if (nav !== state) return;
-    if (phase && (k > state.reached || (k === state.reached && phase !== state.reachedPhase))) {
+    // (Only by where you are: nothing found, the step stays.)
+    if (at && phase && (k > state.reached || (k === state.reached && phase !== state.reachedPhase))) {
       // (On a bike the trip takes, found half way: its timer too.)
       reach(k, phase);
     } else if (days) go(state.i, state.phase);
@@ -2549,12 +2556,10 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
   // the first step not yet behind you by the clock.
   const now = Date.now();
   const first = plan.legs.findIndex(l => l.arr > now - 60_000);
-  // (On a bus or train when last kept, half an hour ago at most: still so
-  // till a fix says otherwise, whatever its times say: on the next bus after
-  // missing one, opened again, the trip had jumped to the train after it,
-  // still on the bus; feedback.)
-  const still = resume?.phase === 'on' && isRide(plan.legs[resume.i]) && resume.at && now - resume.at < 30 * 60_000;
-  const from = resume && (still || resume.i >= (first > 0 ? first : 0) - 1) ? { i: resume.i, phase: resume.phase === 'on' ? 'on' : 'before' } : { i: first > 0 ? first : 0, phase: 'before' };
+  // (Opened again: on the step it was at, whatever the clock says, till a fix says otherwise. By
+  // the clock a late bus still ridden was left for the YouBike after it: opened again on
+  // board, the trip was on the bike, its timer running, 3 km from any station; Jay 12-29.)
+  const from = resume && plan.legs[resume.i] ? { i: resume.i, phase: resume.phase === 'on' ? 'on' : 'before' } : { i: first > 0 ? first : 0, phase: 'before' };
   // (Where the device was a few minutes ago at most: an old fix is no "here".)
   const fresh = here && here.lat != null && !(here.at && now - here.at > 3 * 60_000) ? here : null;
   const here0 = fresh ? tripAt(plan, fresh, 0, now) : null;

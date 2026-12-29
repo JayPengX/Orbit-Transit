@@ -81,8 +81,11 @@ export function branchesOf(plan, i, now = Date.now(), { pos = null, phase = '' }
   const seen = new Set();
   const l = plan?.legs?.[i];
   const from = l && (l.mode === 'walk' || (l.mode === 'bike' && phase !== 'on')) ? i : i + 1;
+  // (On a bus or train the walk starts at its stop, never from you on board: measured from there it
+  // was hours long, and walking was never offered on a ride. Jay 12-29.)
+  const at = from === i ? pos : null;
   return [...(plan?.branches || []), plan]
-    .flatMap(o => [o, onFoot(o, from, { pos, now })])
+    .flatMap(o => [o, onFoot(o, from, { pos: at, now })])
     .filter(Boolean)
     .map(o => branchOf(plan, i, o, now))
     .filter(Boolean)
