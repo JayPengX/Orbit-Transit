@@ -77,17 +77,18 @@ export function onFoot(p, from = 0, { pos = null, now = Date.now() } = {}) {
 // Every branch still open at step i, soonest there first, one per way: the ways it was picked
 // from, and each of them (the plan under way too) walked instead of a YouBike ahead, from you
 // when the step you're on is the walk to it, or the bike not yet ridden (`phase` 'on': riding).
-export function branchesOf(plan, i, now = Date.now(), { pos = null, phase = '' } = {}) {
+// `late`: how far behind its plan the step you're on is (a late bus): what follows it is that much later too.
+export function branchesOf(plan, i, now = Date.now(), { pos = null, phase = '', late = 0 } = {}) {
   const seen = new Set();
   const l = plan?.legs?.[i];
   const from = l && (l.mode === 'walk' || (l.mode === 'bike' && phase !== 'on')) ? i : i + 1;
   // (On a bus or train the walk starts at its stop, never from you on board: measured from there it
-  // was hours long, and walking was never offered on a ride. Jay 12-29.)
+  // was hours long, and walking was never offered on a ride. 12-29.)
   const at = from === i ? pos : null;
   return [...(plan?.branches || []), plan]
     .flatMap(o => [o, onFoot(o, from, { pos: at, now })])
     .filter(Boolean)
-    .map(o => branchOf(plan, i, o, now))
+    .map(o => branchOf(plan, i, o, now - late))
     .filter(Boolean)
     .sort((x, y) => x.arr - y.arr)
     .filter(x => {

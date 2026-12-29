@@ -8,7 +8,7 @@
 // round when yours is next; off it, what's next. Each step moves on by itself
 // when you get there.
 
-import { emptyNote } from './look.mjs';
+import { emptyNote, pickRow, bikeTile } from './look.mjs';
 import * as kit from '#kit/orbit.mjs';
 import { watchPosition, getPosition, roadPath, liveMs } from './api.mjs';
 import { buzz, primeBuzz } from './buzz.mjs';
@@ -23,7 +23,7 @@ import { rental, startRental, endRental, rentalStep, swapDocks, FREE_MS, WARN_MS
 import { traLive, traTrain, dayTrips, railStations, railSpan, netDates } from './raildata.mjs';
 import { metroStops } from './metro.mjs';
 import { busWhere, trainWhere, trainByTime, rideOn, rideAlong, busAhead, nearestStop, countText, trainFor, routeCum, alongRoute, offRide, ridePace, aheadByPace, pointAlong, pickBus, busGap, busComing } from './navlive.mjs';
-import { icon, MODE_NAME, legColor, legLabel, sheet, sheetHead, trainKind } from './ui.mjs';
+import { icon, MODE_NAME, legColor, wayStyle, legLabel, sheet, sheetHead, trainKind } from './ui.mjs';
 import { e, hm, minsText, meters, walkSec, decodeLine, isRide, rides, readSaved, UNREAD, writeJson, shown, distText } from './util.mjs';
 import { changed } from './underway.mjs';
 import { branchesOf } from './branch.mjs';
@@ -87,7 +87,19 @@ export const forgetNav = dropNav;
 // (`miss`: when a read of it failed, TDX busy or a blip: read again MISS_MS
 // on, never kept as the bus's for the whole trip; one blip had left a ride
 // with no live times, no stops and no buzz at the stop before yours.)
+// (One read whole is kept half an hour: a stretch after a stop is read before you're there, and a
+// step gone back to isn't read over.)
+const infoKept = new Map();
+const INFO_MS = 30 * 60_000;
 async function busInfo(l) {
+  const key = [l.route?.uid || l.short || l.name, l.route?.dir ?? '', l.from?.lat, l.from?.lon, l.to?.lat, l.to?.lon].join('|');
+  const was = infoKept.get(key);
+  if (was && Date.now() - was.at < INFO_MS) return was.x;
+  const x = await readBus(l);
+  if (!x.miss && x.way && x.sched?.length) infoKept.set(key, { at: Date.now(), x });
+  return x;
+}
+async function readBus(l) {
   let miss = 0;
   const missed = v => () => ((miss = Date.now()), v);
   const stops = (r, near) => routeStops(r, near).catch(err => ((miss = Date.now()), Promise.reject(err)));
@@ -295,10 +307,11 @@ const RAIL = new Set(['tra', 'hsr']);
 const SILENT_MAX = 60_000;
 // Off a ride this long before it asks if you got off (a fix or two off it is the phone, not you).
 const AWAY_MS = 30_000;
+const ABOARD_MS = 10 * 60_000;
 // …this far from its line and its road (a train's station is wide).
 const AWAY_M = { bus: 150, lightrail: 150 };
 // (Its road not known, only its stops joined (`thru`): a bus on its own road is far off that line
-// between two stops well apart, and was asked if you'd got off; Jay 12-29. Then a kilometre.)
+// between two stops well apart, and was asked if you'd got off; 12-29. Then a kilometre.)
 const THRU_M = 1000;
 const awayM = (l, m = AWAY_M[l.mode] || 250) => (l.mode === 'bus' && !wayPts(l) && (l.thru || !l.path) ? THRU_M : m);
 // A walk's or a ride's own way on the map (its road from the router), as
@@ -494,6 +507,23 @@ const rideOf = (plan, i) => plan.legs.slice(i).findIndex(isRide) + i;
 // pace; a bus by when it really comes, `liveAt`; a train by its time), when
 // you'll be at each bus or train's stop (`ready`), and when you'll be there.
 // Before setting out, from when you're to leave.
+// How late a ride is with nothing live of it: where you are along it against its timetable (a stop
+// ahead never says a time already past). → ms, never early.
+const lateOn = (s, now = Date.now(), k = s.i) => {
+  const l = s.plan.legs[k];
+  const rs = s.ride.get(k);
+  if (rs?.d == null || !(l.arr > l.dep)) return 0;
+  rs.cum ||= routeCum(rs.stops);
+  const span = rs.cum[rs.j] - rs.cum[rs.i];
+  const share = span > 0 ? Math.min(1, Math.max(0, (rs.d - rs.cum[rs.i]) / span)) : 0;
+  return Math.max(0, now - (l.dep + share * (l.arr - l.dep)));
+};
+// When the ride you're on is at your stop: live, else by your pace, else its timetable as late as you are.
+const arrNow = (s, now = Date.now(), k = s.i) => {
+  const rs = s.ride.get(k);
+  const l = s.plan.legs[k];
+  return s.arrAt ?? (rs ? s.paced?.get(rs.j) : null) ?? (l.mode === 'bus' && rs?.d != null ? l.arr + lateOn(s, now, k) : null);
+};
 export function navTimes(plan, i, phase, pos = null, liveAt = new Map(), now = Date.now(), arrAt = null) {
   let t = i === 0 && phase !== 'on' ? Math.max(now, plan.dep - 60_000) : now;
   const end = [];
@@ -1113,7 +1143,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     const atPhase = ahead ? state.reachedPhase || 'before' : state.phase;
     const atOn = isRide(plan.legs[at]) && atPhase === 'on';
     const atRs = atOn ? state.ride.get(at) : null;
-    const times = navTimes(plan, at, atPhase, state.pos, state.liveAt, now, atOn ? (state.arrAt ?? (atRs ? state.paced?.get(atRs.j) : null) ?? null) : null);
+    const times = navTimes(plan, at, atPhase, state.pos, state.liveAt, now, atOn ? arrNow(state, now, at) : null);
     const pace = state.done ? { text: W(`${hm(now)} 抵達`, `Arrived ${hm(now)}`), tone: 'good' } : paceOf(plan, state.i, state.phase, times, state.liveAt, now, state.live);
     // What's left: along its road when it has one (where you are on it), else as the crow flies.
     // (A step looked ahead to: its own length, from its own start.)
@@ -1207,7 +1237,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     // Whatever went wrong, one card (trouble.mjs): on board and off its way
     // (another bus at speed, got off at a walk), heading away from it all, or
     // what was set (missed, late, no bikes, the wrong ride).
-    const strayed = on && !state.done && ((state.away >= 2 && now - state.awayAt >= AWAY_MS) || state.walkOff);
+    const strayed = on && !state.done && ((state.away >= 2 && now - state.awayAt >= AWAY_MS) || state.walkOff) && now > (state.aboardTill || 0);
     // (Which of the two, held too: at a walk, a jump read as a ride's pace had
     // flipped 下車了 and 搭錯車 back and forth; feedback.)
     if (!strayed) state.offK = null;
@@ -1276,7 +1306,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     const etaHtml = `<div class="ot-nav-eta">
           <span><b>${e(hm(state.done && !plan.later?.length ? now : whole))}</b><small>${state.done && !plan.later?.length ? W('已抵達', 'Arrived') : plan.later?.length ? `${driftText ? `${driftText}・` : ''}${W(`到 ${e(stopName)} 還要 `, `${e(stopName)} in `)}${leftText(minsLeft)}` : driftText ? `${driftText}・${W('剩 ', '')}${leftText(minsLeft)}` : `${W('抵達・還要 ', 'arrive・')}${leftText(minsLeft)}`}</small></span>
           ${inOrbit() ? `<button class="q-icon-btn ot-nav-apps" type="button" data-nav="apps" aria-label="${W('切換 App', 'Switch apps')}">${icon('apps')}</button>` : ''}
-          <button class="q-icon-btn" type="button" data-nav="more" aria-label="${W('更多：縮小、改搭別班、換一條路、編輯行程', 'More: minimize, another departure, another way, edit trip')}">${icon('more')}</button>
+          <button class="q-btn ot-nav-adj" type="button" data-nav="more">${W('調整', 'Change')}</button>
           <button class="q-btn ot-nav-end" type="button" data-nav="end">${W('結束', 'End')}</button>
         </div>`;
     // Drawn in place: the card's parts each time, the steps only when they change.
@@ -1308,7 +1338,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     // (On foot, the colour of what you walk to: a walk's own grey read plain; feedback.)
     const toward = l.mode === 'walk' ? plan.legs.slice(state.i + 1).find(x => x.mode !== 'walk') : null;
     if (mini)
-      mini.innerHTML = `<button class="ot-nav-mini-b${offNext ? ' alert' : ''}${coming ? ' coming' : ''}" type="button" data-nav="open" style="--c:${e(legColor(toward || l))}" aria-label="${W('回到導航', 'Back to navigation')}">
+      mini.innerHTML = `<button class="ot-nav-mini-b${offNext ? ' alert' : ''}${coming ? ' coming' : ''}" type="button" data-nav="open" style="${e(wayStyle(legColor(toward || l)))}" aria-label="${W('回到導航', 'Back to navigation')}">
           <span class="ot-nav-i">${icon(state.done ? 'pin' : offNext ? 'bell' : l.mode)}</span>
           <span class="ot-nav-mini-t"><b>${e(title)}</b><small>${liveNow ? '<i class="ot-nav-dot"></i>' : ''}${e(paceText || sub || '')}</small></span>
           ${big ? `<span class="ot-nav-mini-big"${cd}>${big}</span>` : ''}
@@ -1610,6 +1640,8 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     onEnd?.({ over: true });
     return true;
   };
+  // (With places after it: straight on to the next, nothing waited for; 12-29.)
+  const endMs = () => (plan.then?.length ? 0 : END_MS);
   const landed = () => {
     if (state.done) return;
     const l = plan.legs[state.i];
@@ -1620,7 +1652,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     push?.([]);
     dropNav();
     state.doneAt = Date.now();
-    state.endTimer = setTimeout(finish, END_MS);
+    state.endTimer = setTimeout(finish, endMs());
   };
   state.landed = landed;
   state.redraw = render;
@@ -1631,7 +1663,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     if (nav !== state || !state.done) return;
     stopNav();
     const l = plan.legs.at(-1);
-    onEnd?.({ arrived: plan.dest?.name || l.to?.name || W('目的地', 'destination'), plan });
+    onEnd?.({ arrived: plan.dest?.name || l.to?.name || W('目的地', 'destination'), plan, min: state.min });
   };
   // Said or acted on only once it holds (feedback: real GPS jumps, and
   // one bad fix never flips the trip): true at a fix and still true at one
@@ -2064,8 +2096,8 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     const list = await bikesAround(pos.lat, pos.lon).catch(() => []);
     if (nav !== state || state.i !== k) return;
     const docks = swapDocks(pos, list, { toward: l.to, max: 800, n: 3 });
-    const rows = docks.map(({ s, d }, n) => `<button class="ot-row-btn" type="button" data-n="${n}">${icon('dock')}<span><b>${e(shown(s.name))}</b><small>${e(distText(d))}・${W('空位', 'docks')} ${s.ret}・${W('可借', 'bikes')} ${s.bikes + (s.ebike || 0)}</small></span></button>`);
-    const d = sheet(`${sheetHead(W('還車再借一台', 'Return and re-rent'), W('又有 30 分鐘免費', '30 more free minutes'))}<div class="ot-nav-menu">${rows.join('') || emptyNote(W('附近 800 公尺內沒有可還又可借的站', 'No dock with bikes and space within 800 m'))}</div>`);
+    const rows = docks.map(({ s, d }, n) => pickRow({ attrs: `data-n="${n}"`, mark: bikeTile('sm'), title: shown(s.name), small: `${distText(d)}・${W('空位', 'docks')} ${s.ret}・${W('可借', 'bikes')} ${s.bikes + (s.ebike || 0)}` }));
+    const d = sheet(`${sheetHead(W('還車再借一台', 'Return and re-rent'), W('又有 30 分鐘免費', '30 more free minutes'))}${rows.length ? `<div class="q-rowcard">${rows.join('')}</div>` : emptyNote(W('附近 800 公尺內沒有可還又可借的站', 'No dock with bikes and space within 800 m'))}`);
     d.addEventListener('click', ev => {
       const n = ev.target.closest('[data-n]')?.dataset.n;
       if (n == null) return;
@@ -2087,14 +2119,23 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     const opts = await rideOptions(l, state.info.get(k)).catch(() => []);
     if (nav !== state) return;
     const cur = state.liveAt.get(k) ?? l.dep;
-    const rows = opts.map((o, n) => `<button class="ot-row-btn ot-pick-dep${Math.abs(o.dep - cur) < 90_000 ? ' on' : ''}" type="button" data-n="${n}"><span><b>${e(optText(o, l))}</b><small>${o.live ? (o.delay ? W(`即時・晚 ${o.delay} 分`, `live・${o.delay} min late`) : W('即時', 'live')) : W('時刻表', 'timetable')}${Math.abs(o.dep - cur) < 90_000 ? W('・現在這班', '・this one') : ''}</small></span><time>${W('', 'in ')}${e(minsText(Math.max(0, Math.round((o.dep + (o.delay || 0) * 60_000 - Date.now()) / 1000))))}${W('後', '')}</time></button>`);
-    const d = sheet(`${sheetHead(W('改搭別班', 'Another departure'), e(`${rideName(l)}・${l.from?.name || ''}`))}<div class="ot-nav-menu">${rows.join('') || emptyNote(W('接下來沒有班次', 'Nothing later'))}</div>`);
+    const rows = opts.map((o, n) => {
+      const on = Math.abs(o.dep - cur) < 90_000;
+      const how = o.live ? (o.delay ? W(`即時・晚 ${o.delay} 分`, `live・${o.delay} min late`) : W('即時', 'live')) : W('時刻表', 'timetable');
+      const wait = minsText(Math.max(0, Math.round((o.dep + (o.delay || 0) * 60_000 - Date.now()) / 1000)));
+      return pickRow({ attrs: `data-n="${n}"`, title: optText(o, l), small: `${how}${on ? W('・現在這班', '・this one') : ''}`, value: W(`${wait}後`, `in ${wait}`), on });
+    });
+    const d = sheet(`${sheetHead(W('改搭別班', 'Another departure'), e(`${rideName(l)}・${l.from?.name || ''}`))}${rows.length ? `<div class="q-rowcard">${rows.join('')}</div>` : emptyNote(W('接下來沒有班次', 'Nothing later'))}`);
     d.addEventListener('click', ev => {
       const n = ev.target.closest('[data-n]')?.dataset.n;
       if (n == null) return;
       d.shut();
       const o = opts[Number(n)];
-      if (nav === state && Math.abs(o.dep - cur) >= 90_000) takeOther(k, o, W(`改搭 ${optText(o, l)}`, `Switched: ${optText(o, l)}`), true);
+      if (nav !== state || Math.abs(o.dep - cur) < 90_000) return;
+      const snap = navSnap();
+      const text = W(`改搭 ${optText(o, l)}`, `Switched: ${optText(o, l)}`);
+      takeOther(k, o, text, true);
+      onAction?.('changed', { snap, text });
     });
   };
   // Missed it, for sure: past its time (a train's with its live delay, a
@@ -2393,7 +2434,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
   state.timer = setInterval(refreshLive, liveMs());
   // The countdown to the second; everything else said (to set out, till you're there) every 10 s.
   state.tick = setInterval(() => {
-    if (state.done && Date.now() - state.doneAt >= END_MS) return finish();
+    if (state.done && Date.now() - state.doneAt >= endMs()) return finish();
     // (Over 90 minutes past the planned arrival, the screen kept on: ended, as on coming back.)
     if (!state.done && plan.arr < Date.now() - NAV_KEEP) {
       stopNav();
@@ -2418,6 +2459,11 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
       return go(state.reached, state.reachedPhase || 'before');
     }
     if (Date.now() - state.drawn >= 10_000) {
+      // (The stretch after the stop ahead ready before you're there: tab-map laterFill; its bus read too.)
+      if (plan.then?.length) {
+        onAction?.('later');
+        if (state.i === plan.legs.length - 1) for (const l of plan.later?.[0]?.legs || []) if (l.mode === 'bus' && l.from?.lat) busInfo(l).catch(() => {});
+      }
       arrive();
       return render();
     }
@@ -2463,6 +2509,8 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
       if (l?.mode !== 'bike') return;
       Object.assign(l, { park: a === 'park', asked: true });
       saveNav(state);
+      // (The way on from there is another now: found while you ride, not once you're there.)
+      onAction?.('later');
       return render();
     }
     if (a === 'end') {
@@ -2479,6 +2527,14 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
       state.troubleNo = state.trouble?.key ?? null;
       state.trouble = null;
       if (!state.troubleNo) state.away = 0;
+      render();
+    } else if (a === 'tr-aboard') {
+      // 還在車上: believed, asked again only if it's still so a while on.
+      state.aboardTill = Date.now() + ABOARD_MS;
+      state.away = 0;
+      state.walkOff = false;
+      state.troubleNo = state.trouble?.key ?? state.troubleNo;
+      state.trouble = null;
       render();
     } else if (a === 'tr-next') {
       // 下一班: kept (taken already) or taken now.
@@ -2530,7 +2586,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     // "not quick enough to switch the time of my trip to my current one, it still require me to close the app").
     if (state.hiddenAt && Date.now() - state.hiddenAt >= AWAY_SETTLE_MS) state.settled = false;
     state.hiddenAt = 0;
-    if (state.done && Date.now() - state.doneAt >= END_MS) return finish();
+    if (state.done && Date.now() - state.doneAt >= endMs()) return finish();
     watch();
     state.shownAt = Date.now();
     if (plan.arr < Date.now() - NAV_KEEP) {
@@ -2558,7 +2614,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
   const first = plan.legs.findIndex(l => l.arr > now - 60_000);
   // (Opened again: on the step it was at, whatever the clock says, till a fix says otherwise. By
   // the clock a late bus still ridden was left for the YouBike after it: opened again on
-  // board, the trip was on the bike, its timer running, 3 km from any station; Jay 12-29.)
+  // board, the trip was on the bike, its timer running, 3 km from any station; 12-29.)
   const from = resume && plan.legs[resume.i] ? { i: resume.i, phase: resume.phase === 'on' ? 'on' : 'before' } : { i: first > 0 ? first : 0, phase: 'before' };
   // (Where the device was a few minutes ago at most: an old fix is no "here".)
   const fresh = here && here.lat != null && !(here.at && now - here.at > 3 * 60_000) ? here : null;
@@ -2767,7 +2823,7 @@ export function setNavMin(on) {
 // When the ride you're on is at stop k of its way: TDX's, a train's live
 // timetable, your own pace, the timetable, else in proportion along the
 // ride's planned time (a stop past where it was to end, too).
-// 改搭別班 from the ⋯ menu: the ride ahead's departures (none on board).
+// 改搭別班 from 調整行程: the ride ahead's departures (none on board).
 export const navPickTimes = () => nav?.pickTimes?.();
 // A stretch begun late: its first ride the first still made (state.catchUp). → true when one was.
 export const navCatchUp = () => nav?.catchUp?.() ?? Promise.resolve(false);
@@ -2780,10 +2836,11 @@ export function navStopAt(k) {
   const s = rs.stops[k];
   const tt = s?.at != null ? s.at + nav.delay * 60_000 : null;
   const known = nav.ahead?.get(k) ?? (nav.delayLive ? tt : null) ?? nav.paced?.get(k) ?? tt;
-  if (known != null) return known;
+  const late = nav.i === nav.reached && nav.phase === 'on' && l.mode === 'bus' && !nav.ahead?.has(k) && !nav.paced?.has(k) && !nav.delayLive ? lateOn(nav) : 0;
+  if (known != null) return known + late;
   rs.cum ||= routeCum(rs.stops);
   const span = rs.cum[rs.j] - rs.cum[rs.i];
-  return span > 0 ? l.dep + ((rs.cum[k] - rs.cum[rs.i]) / span) * (l.arr - l.dep) : null;
+  return span > 0 ? l.dep + ((rs.cum[k] - rs.cum[rs.i]) / span) * (l.arr - l.dep) + late : null;
 }
 // Off the ride you're on at another of its stops (earlier, or further on),
 // and from there `rest` (the legs a new plan from that stop gives) instead of
@@ -2799,6 +2856,10 @@ export function navRetarget(dest, then = []) {
   saveNav(nav);
   nav.render?.();
 }
+// The trip as it is, to go back to after a change (tab-map undoable).
+export const navSnap = () => (nav ? { plan: JSON.parse(JSON.stringify(nav.plan, noPromises)), i: nav.reached, phase: nav.reachedPhase, reached: nav.reached } : null);
+// Back on the step you're at, one ahead looked at before: a change is to where you are.
+export const navHere = () => nav && nav.i !== nav.reached && ((nav.look = null), (nav.lookAt = 0), nav.go(nav.reached, nav.reachedPhase || 'before'));
 // The stretches after each stop, once they're planned (a trip with stops started before they were).
 // (`replace`: those planned by an older app, planned again after an update: the trip under way gets the new planning.)
 export function navLater(later, { replace = false } = {}) {
@@ -2848,7 +2909,25 @@ export function navRest(rest = [], after = null) {
 
 // 換條分支: the trip's ways that part from this one at a step you're not yet
 // past (branch.mjs). → the branches open now.
-export const navBranches = (now = Date.now()) => (nav ? branchesOf(nav.plan, nav.i, now, { pos: nav.pos, phase: nav.phase }) : []);
+export function navBranches(now = Date.now()) {
+  if (!nav) return [];
+  const { plan, i, phase, pos } = nav;
+  const on = phase === 'on' && isRide(plan.legs[i]);
+  const arrAt = on ? arrNow(nav, now) : null;
+  const late = Math.max(0, (navTimes(plan, i, phase, pos, nav.liveAt, now, arrAt).end[i] ?? 0) - plan.legs[i].arr);
+  // Each with when it has you there from now, as the bar's own time is; one whose next ride
+  // you'd miss isn't a way.
+  return branchesOf(plan, i, now, { pos, phase, late })
+    .map(b => {
+      const off = b.kind === 'off' && b.n === i ? b.legs[i].arr - plan.legs[i].arr : 0;
+      const t = navTimes({ legs: b.legs, dep: plan.dep }, i, phase, pos, new Map([...nav.liveAt].filter(([k]) => k < b.n)), now, arrAt == null ? null : arrAt + off);
+      const missed = b.legs.some((l, k) => k > i && k >= b.n && isRide(l) && t.ready.get(k) > l.dep + 60_000);
+      return missed ? null : { ...b, arr: t.eta };
+    })
+    .filter(Boolean)
+    .sort((x, y) => x.arr - y.arr);
+}
+export const navEta = (now = Date.now()) => (nav ? navTimes(nav.plan, nav.i, nav.phase, nav.pos, nav.liveAt, now, nav.phase === 'on' ? arrNow(nav, now) : null).eta : null);
 // One taken: the steps from where it parts are its own (a ride you're on
 // keeps going, off at its stop instead); the way left is a branch in turn.
 export function navBranch(b) {

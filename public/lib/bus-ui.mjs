@@ -4,7 +4,7 @@
 // (常用, 上班, 回家…), managing the groups, and the stops around a point with
 // every bus due.
 
-import { emptyNote, saidRows, focus } from './look.mjs';
+import { pickRow, emptyNote, saidRows, focus } from './look.mjs';
 import { routeFares, fareBetween, fareRows, fareGroups } from './fare.mjs';
 import { packRoute } from './packs.mjs';
 import { cityRoutes, routeStops, routeEta, routeEtaMended, routeEtaAt, etaKey, etaText, etaOf, said as saidNow, routeSchedule, stationsNear, etaRank, routeCity, INTERCITY } from './bus.mjs';
@@ -690,10 +690,10 @@ export function chooseGroup(raw, done) {
   const item = cleanItem({ ...raw, id: 'i' + uid() });
   fillHeadsign(item);
   const d = sheet(`${sheetHead(W('加入群組', 'Add to group'), `${e(shown(item.route))} · ${e(shown(item.stop))}`)}
-    <div class="ot-list">${ctx.data.groups
+    <div class="q-rowcard">${ctx.data.groups
       .map((g, i) => {
         const has = g.items.some(x => x.stopUID === item.stopUID);
-        return `<button class="ot-row-btn" type="button" data-to="${i}" ${has ? 'disabled' : ''}><span><b>${e(shown(g.name))}</b><small>${W(`${g.items.length} 個站牌`, `${g.items.length} stops`)}${has ? W(' · 已在這裡', ' · already here') : ''}</small></span>${icon('plus')}</button>`;
+        return pickRow({ attrs: `data-to="${i}"${has ? ' disabled' : ''}`, title: shown(g.name), small: `${W(`${g.items.length} 個站牌`, `${g.items.length} stops`)}${has ? W('・已在這裡', '・already here') : ''}`, on: has });
       })
       .join('')}</div>
     ${ctx.data.groups.length < MAX_GROUPS ? `<label class="ot-field"><span>${W('或新的群組', 'Or a new group')}</span><div class="ot-row"><input id="g-new" maxlength="16" placeholder="${W('上班、回家', 'Work, Home')}"><button class="q-btn" type="button" data-new="1">${W('建立並加入', 'Create')}</button></div></label>` : ''}`);

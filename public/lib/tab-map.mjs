@@ -26,7 +26,8 @@ import { stationEta, bikesAround, etaAround } from './near.mjs';
 import { nearBikes as nearBikeCards } from './near-ui.mjs';
 import { underWay } from './underway.mjs';
 import { keepBranches, branchWay } from './branch.mjs';
-import { resumeOf, ownWayNow, busView, redrawNav, startNav, pickedPlan, navigating, canNav, NAV_LEAD, savedNav, keepNav, stopNav, forgetNav, mapsLink, mapsName, GOOGLE_ID, busPath, trainStops, navNow, setNavMin, navStopAt, navChangeOff, wayText, stageView, navRetarget, navRest, navStops, navPickTimes, navCatchUp, navCanPick, navBranches, navBranch, navBest, navLater, lateShown, nextStretch, navDot } from './nav.mjs';
+import { resumeOf, navEta, navSnap, navHere, laterEnd, ownWayNow, busView, redrawNav, startNav, pickedPlan, navigating, canNav, NAV_LEAD, savedNav, keepNav, stopNav, forgetNav, mapsLink, mapsName, GOOGLE_ID, busPath, trainStops, navNow, setNavMin, navStopAt, navChangeOff, wayText, stageView, navRetarget, navRest, navStops, navPickTimes, navCatchUp, navCanPick, navBranches, navBranch, navBest, navLater, lateShown, nextStretch, navDot } from './nav.mjs';
+import { hop, laterOf, walkPlan, parkedAt, findEdit, findOff } from './nav-edit.mjs';
 import { fastest } from './trouble.mjs';
 import { setNavPush, setBikePush, notifyLocal } from './alerts.mjs';
 import { rental, onRental, startRental, endRental, markWarned, rentalPush, swapDocks, FREE_MS, WARN_MS } from './rental.mjs';
@@ -38,8 +39,8 @@ import { steadyPlans, samePlanAt, settled, lastRound, SETTLE_MS } from './steady
 import { addAlert, removeAlert, alertFor, onAlerts } from './alerts.mjs';
 import { cleanPlace, withPlace, cleanSaved, rememberTrip, tripKey, PLACE_ICONS, iconName, LAYERS, MAX_PLACES, MAX_SAVED } from './store.mjs';
 import { wentTo } from './learn.mjs';
-import { sheet, sheetHead, icon, legChips, fitLegs, depChips, legColor, deepOf, inkOn, MODE_NAME, ago, tagText, trainKind } from './ui.mjs';
-import { COLOR, tile, bikeTile, bikeStats, emptyNote } from './look.mjs';
+import { sheet, sheetHead, icon, legChips, fitLegs, depChips, legColor, wayStyle, inkOn, MODE_NAME, ago, tagText, trainKind } from './ui.mjs';
+import { COLOR, tile, pickRow, hero, bikeTile, bikeStats, emptyNote } from './look.mjs';
 import { e, hm, minsText, distText, meters, decodeLine, uid, tw, twAt, addDays, walkSec, walkGuess, inTaiwan, stationKey, isRide, readJson, writeJson, shown, joinedPath } from './util.mjs';
 import { openRoute, strip, fitStrips, busWhen, plannedAt } from './bus-ui.mjs';
 import { persistentSheet } from './sheet.mjs';
@@ -1780,13 +1781,22 @@ async function rentalSheet() {
   let near = [];
   const paint = (loading = false) => {
     const ms = Date.now() - r.at;
-    const free = swap ? (FREE_MS - ms > 0 ? W(`免費到 ${hm(r.at + FREE_MS)}`, `Free until ${hm(r.at + FREE_MS)}`) : W('已超過免費的 30 分鐘', 'Past the free 30 minutes')) : '';
+    const left = FREE_MS - ms;
+    // The free half hour as the card: how long you've had it, till when it's free, and how much of it is gone.
+    const now = hero({
+      eyebrow: W('已騎', 'Riding for'),
+      glyph: 'bike',
+      big: `<strong class="q-hc-big">${e(rentClock(ms))}</strong>`,
+      sub: !swap ? '' : left > 0 ? W(`免費到 ${hm(r.at + FREE_MS)}・剩 ${rentClock(left + 59_999)}`, `Free until ${hm(r.at + FREE_MS)}・${rentClock(left + 59_999)} left`) : W('已超過免費的 30 分鐘', 'Past the free 30 minutes'),
+      body: swap ? `<i class="ot-rent-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.max(2, (ms / FREE_MS) * 100)).toFixed(1)}%"></i></i>` : '',
+      color: swap && left <= 0 ? '#ff383c' : swap && ms >= WARN_MS ? '#f97316' : ''
+    });
     const docks = !swap
       ? ''
-      : `<h4 class="ot-res-h">${W('還車再借一台，又有 30 分鐘免費', 'Re-rent for 30 more free minutes')}</h4>${
-          loading ? `<p class="ot-note">${W('找附近的站…', 'Finding nearby docks…')}</p>` : near.length ? near.map(({ s, d: m }) => `<button class="ot-row-btn" type="button" data-rent-st="${e(s.uid)}">${icon('dock')}<span><b>${e(shown(s.name))}</b><small>${e(distText(m))}・${W('空位', 'docks')} ${s.ret}・${W('可借', 'bikes')} ${s.bikes + (s.ebike || 0)}</small></span></button>`).join('') : `<p class="ot-note">${ctx.here ? W('附近 800 公尺內沒有可還又可借的站', 'No dock with bikes and space within 800 m') : W('需要你的位置，才找得到附近的站', 'Needs your location to find docks')}</p>`
+      : `${kitUI.sectionHeadHtml(W('還車再借一台，又有 30 分鐘免費', 'Re-rent for 30 more free minutes'))}${
+          loading ? `<p class="ot-note">${W('找附近的站…', 'Finding nearby docks…')}</p>` : near.length ? `<div class="q-rowcard">${near.map(({ s, d: m }) => pickRow({ attrs: `data-rent-st="${e(s.uid)}"`, mark: bikeTile('sm'), title: shown(s.name), small: `${distText(m)}・${W('可借', 'bikes')} ${s.bikes + (s.ebike || 0)}`, value: W(`空位 ${s.ret}`, `${s.ret} docks`) })).join('')}</div>` : `<p class="ot-note">${W('附近沒有可還又可借的站', 'No dock with bikes and space nearby')}</p>`
         }`;
-    body.innerHTML = `<p class="ot-rent-now"><b>${e(rentClock(ms))}</b>${free ? `<span>${e(free)}</span>` : ''}</p>${docks}<div class="ot-rent-acts"><button class="q-btn" type="button" data-rent="swap">${W('換了一台', 'Swapped')}</button><button class="q-btn primary" type="button" data-rent="end">${W('已還車', 'Returned')}</button></div>`;
+    body.innerHTML = `${now}${docks}<div class="ot-rent-acts"><button class="q-btn tint" type="button" data-rent="swap">${W('換了一台', 'Swapped')}</button><button class="q-btn primary" type="button" data-rent="end">${W('已還車', 'Returned')}</button></div>`;
   };
   paint(swap);
   d.addEventListener('click', ev => {
@@ -2069,11 +2079,7 @@ async function planRest(c, { draw = true } = {}) {
     // (A short stretch the planners give no walk for, as the first one gets
     // one from here: the walk, the way when it's that short or nothing else came.)
     const d = meters(prev.lat, prev.lon, x.lat, x.lon);
-    if (d <= 1500 && !plans.some(q => q.legs.every(l => l.mode === 'walk'))) {
-      const { dist, sec: dur } = walkGuess(d);
-      const w = { mode: 'walk', from: { name: prev.name || '', lat: prev.lat, lon: prev.lon }, to: { name: x.name || '', lat: x.lat, lon: x.lon }, dist, dur, dep: at, arr: at + dur * 1000, straight: true };
-      plans = [{ ...finish({ src: 'walk', legs: [w] }), top: d <= 500 || !plans.length, lead: true, weak: false, times: [], tags: [] }, ...plans];
-    }
+    if (d <= 1500 && !plans.some(q => q.legs.every(l => l.mode === 'walk'))) plans = [{ ...walkPlan(prev, x, at), top: d <= 500 || !plans.length, lead: true, weak: false, times: [], tags: [] }, ...plans];
     c.rest.push(plans);
     prev = x;
   }
@@ -2082,8 +2088,7 @@ async function planRest(c, { draw = true } = {}) {
   // the recommended (or you're on it already: first).
   try {
     const pts = [c.from, c.to, ...c.then];
-    const cities = [...new Set(await Promise.all(pts.map(x => ctx.cityOf(x.lat, x.lon))))].filter(Boolean);
-    const bikes = (await Promise.all(cities.map(x => cityBikes(x).catch(() => [])))).flat();
+    const bikes = await bikesOf(pts);
     const first = c.plans.find(p => p.tags?.includes('推薦')) || c.plans[0];
     const k = card === c && keepBike(c.from, [c.to, ...c.then], bikes, c.have ? Date.now() : first.dep, { have: c.have, swap: bikeSwap(ctx.data.prefs), since: c.since ?? Date.now(), prefer: ebikeNow() });
     if (k) {
@@ -2122,23 +2127,38 @@ function laterIn(later, opts) {
   const n = navNow();
   if (n && navFull() && !n.min) navDraw(n.plan, n.i);
 }
-// The stretches after a navigated trip's stops, planned with no card (its
-// places changed on the way): each from when the one before gets in, its
-// recommended way. → [plan…], or null when one finds nothing.
-async function laterFor(p) {
-  const out = [];
-  let prev = p.dest || p.legs.at(-1).to;
-  let at = p.arr;
-  for (const x of p.then || []) {
-    const o = await planTrip(ctx.data, prev, x, { at: Math.max(at, Date.now()), by: 'depart', modes: tripModes, ebike: ebikeNow() }).catch(() => null);
-    const list = (await lastRound(o))?.plans || o?.plans || [];
-    const q = ownPick(list, ebikeNow());
-    if (!q) return null;
-    out.push(q);
-    prev = x;
-    at = q.arr;
-  }
-  return out;
+// What a trip under way is planned on with (nav-edit.mjs).
+const bikesOf = async pts => {
+  const cities = [...new Set(await Promise.all(pts.map(x => ctx.cityOf(x.lat, x.lon))))].filter(Boolean);
+  return (await Promise.all(cities.map(x => cityBikes(x).catch(() => [])))).flat();
+};
+const navDeps = () => ({
+  ask: (from, to, at) => planTrip(ctx.data, from, to, { at: Math.max(at, Date.now()), by: 'depart', modes: tripModes, ebike: ebikeNow(), chase: false }),
+  keep: async (from, places, at) => keepBike(from, places, await bikesOf([from, ...places]), at, { have: true, swap: bikeSwap(ctx.data.prefs), since: rental()?.at ?? at, prefer: ebikeNow() }),
+  ebike: ebikeNow(),
+  hereName: HERE
+});
+// The stretch after the stop ahead, ready before you're there: planned where it's missing (a read that
+// failed, its places just changed, an older app's plan) or isn't for how you'll leave (停著 or 還車
+// answered the other way than planned), a minute apart till it's there (12-29: found only on
+// arriving, the trip stopped to plan what it could have had long before).
+let fillBusy = false;
+let fillAt = 0;
+let fillFor = '';
+async function laterFill() {
+  const p = navNow()?.plan;
+  if (!p?.then?.length || fillBusy) return;
+  const parked = parkedAt(p);
+  if (nextStretch(p, parked, Date.now(), PLAN_V)) return;
+  const sig = () => JSON.stringify([parkedAt(p), p.dest, p.then]);
+  const key = sig();
+  if (key === fillFor && Date.now() - fillAt < 60_000) return;
+  [fillBusy, fillFor, fillAt] = [true, key, Date.now()];
+  const later = await laterOf(p, { ...navDeps(), parked }).catch(() => null);
+  fillBusy = false;
+  if (navNow()?.plan !== p) return;
+  if (sig() !== key) return laterFill();
+  if (later?.length) laterIn(later, { replace: true });
 }
 
 // 出發時間 / 抵達時間: a day (today, tomorrow…) and a time, for this trip
@@ -2325,7 +2345,8 @@ function plansHtml(c) {
     const arr = all.at(-1).arr;
     const sum = k => all.reduce((a, q) => a + (q[k] || 0), 0);
     // (The price before the walk, which matters less. The line wraps between facts, never inside one: at 320 px it ended in … and the walk was lost; feedback.)
-    const departure = sharedNow ? '' : leaveText(p);
+    // (An hour off and more, the line above says when to leave.)
+    const departure = sharedNow || p.dep - Date.now() >= 3_600_000 ? '' : leaveText(p);
     const facts = !c.then?.length
       ? [departure, p.ticket ? '' : p.transfers ? W(`轉乘 ${p.transfers} 次`, `${p.transfers} change${p.transfers > 1 ? 's' : ''}`) : W('不必轉乘', 'No changes'), p.fareText || (p.fare ? `NT$${p.fare}` : ''), p.walk > 50 ? W(`步行 ${distText(p.walk)}`, `walk ${distText(p.walk)}`) : '']
       : !later
@@ -2341,7 +2362,7 @@ function plansHtml(c) {
     // (Its colour: the longest ride's, else the YouBike's, else walking's; the first card and an open one are a block of it, feedback "too plain".)
     const main = [...p.legs].sort((a, b) => (isRide(b) - isRide(a)) || (b.mode === 'bike') - (a.mode === 'bike') || (b.dur || 0) - (a.dur || 0))[0];
     const pc = main ? legColor(main) : '';
-    return `${on ? '<div class="ot-plan on">' : ''}<button class="${summaryClass}" type="button" data-plan="${i}"${pc ? ` style="--pc:${e(pc)};--pcb:${e(deepOf(pc))}"` : ''}>
+    return `${on ? '<div class="ot-plan on">' : ''}<button class="${summaryClass}" type="button" data-plan="${i}"${wayStyle(pc) ? ` style="${e(wayStyle(pc))}"` : ''}>
         <div class="ot-plan-top">${picked(c, p) ? `<span class="ot-pinned" title="${W('釘選的方案', 'Pinned route')}">${icon('star')}</span>` : ''}<b class="ot-plan-dur">${e(minsText((arr - p.dep) / 1000))}</b><span class="ot-plan-time"><small>${sharedNow ? W('抵達','Arrive') : e(hm(p.dep)) + ' →'}</small><strong>${e(hm(arr))}</strong></span></div>
         <div class="ot-legs">${all.map((q, k) => `${k ? `<span class="ot-leg-stop" aria-label="${W(`第 ${k} 站`, `Stop ${k}`)}">${k}</span>` : ''}${chips(q)}`).join('')}</div>
         ${mini ? '' : `<div class="ot-plan-sub facts">${[...p.tags.filter(t => t !== 'YouBike' && t !== '電輔車').slice(0, 1).map(t => `<span class="ot-tag${t === '推薦' ? ' best' : t === '即時' ? ' live' : ''}">${t === '推薦' && kitUI.icons?.ai ? `<span class="ot-tag-ai" aria-hidden="true">${kitUI.icons.ai}</span>` : ''}${e(tagText(t))}</span>`), ...facts.filter(Boolean).map(e)].map((h, k, all) => `<span class="ot-plan-fact">${h}${k < all.length - 1 ? ' ·' : ''}</span>`).join(' ')}</div>`}${!mini && short ? `<div class="ot-plan-sub warn">${e(short)}</div>` : ''}${!mini && p.keep ? `<div class="ot-plan-sub">${!c.then?.length ? W('騎著的這台，到這裡還', 'Return the bike you’re on here') : bikeSwap(ctx.data.prefs) ? W('同一台騎到底，快滿 30 分鐘時在站旁換一台', 'Keep riding; swap at a dock near 30 minutes') : W('同一台騎到最後才還，停留時也在計費', 'Keep one bike to the end; stops are charged too')}</div>` : !mini && later ? returnsAt(all) : ''}
@@ -2484,22 +2505,26 @@ function stepsHtml(p, c = card) {
   const stopAt = (q, k) => `<li class="stop"><span class="ot-step-time">${e(hm(q.arr))}</span><span class="ot-step-i">${k + 1}</span><span class="ot-step-what"><b>${W('抵達', 'Arrive')} ${e(shown([c.to, ...c.then][k]?.name || ''))}</b></span></li>`;
   // (Each step its place in the whole way, as drawPlan draws it: a tap frames it.)
   const at = [p, ...later].map((q, k, all) => all.slice(0, k).reduce((a, x) => a + x.legs.length, 0));
-  return `<ol class="ot-steps">${[p, ...later].map((q, k) => `${k ? stopAt([p, ...later][k - 1], k - 1) : ''}${stepItems(q.legs, at[k])}`).join('')}<li class="end" data-leg="end"><span class="ot-step-time">${e(hm((later.at(-1) || p).arr))}</span><span class="ot-step-i">${icon('pin')}</span><span class="ot-step-what"><b>${W('抵達', 'Arrive')}${c.then?.length ? ` ${e(shown([c.to, ...c.then][later.length].name || ''))}` : ''}</b></span></li></ol>
-    <span class="ot-plan-acts">${canNav(p) ? `<button type="button" class="q-btn primary" data-card="nav">${icon('route')} ${W('開始導航', 'Start')}</button>` : `<span class="ot-nav-later">${W(`${e(hm(p.dep - NAV_LEAD))} 起可以開始導航`, `Directions from ${e(hm(p.dep - NAV_LEAD))}`)}</span>`}${p.aboard ? '' : `<button type="button" class="q-btn${picked(c, p) ? ' on' : ''}" data-card="pick">${icon('star')} ${picked(c, p) ? W('已釘選', 'Pinned') : W('釘選這個方案', 'Pin route')}</button>`}</span>`;
+  const acts = `<span class="ot-plan-acts">${canNav(p) ? `<button type="button" class="q-btn primary" data-card="nav">${icon('route')} ${W('開始導航', 'Start')}</button>` : `<span class="ot-nav-later">${W(`${e(hm(p.dep - NAV_LEAD))} 起可以開始導航`, `Directions from ${e(hm(p.dep - NAV_LEAD))}`)}</span>`}${p.aboard ? '' : `<button type="button" class="q-btn tint${picked(c, p) ? ' on' : ''}" data-card="pick">${icon('star')} ${picked(c, p) ? W('已釘選', 'Pinned') : W('釘選方案', 'Pin route')}</button>`}</span>`;
+  return `${acts}<ol class="ot-steps">${[p, ...later].map((q, k) => `${k ? stopAt([p, ...later][k - 1], k - 1) : ''}${stepItems(q.legs, at[k])}`).join('')}<li class="end" data-leg="end"><span class="ot-step-time">${e(hm((later.at(-1) || p).arr))}</span><span class="ot-step-i">${icon('pin')}</span><span class="ot-step-what"><b>${W('抵達', 'Arrive')}${c.then?.length ? ` ${e(shown([c.to, ...c.then][later.length].name || ''))}` : ''}</b></span></li></ol>`;
 }
 function stepItems(legs, from = 0) {
   return legs
     .map((l, k) => {
       const c = legColor(l);
-      const what =
-        l.mode === 'walk'
-          ? W(`步行 ${distText(l.dist)}${l.to?.name ? `到 ${e(shown(l.to.name))}` : ''}`, `Walk ${distText(l.dist)}${l.to?.name ? ` to ${e(shown(l.to.name))}` : ''}`)
-          : l.mode === 'bike'
-            ? `<b>${l.swap ? W('換一台，騎', 'Swap, ride') : W('騎', 'Ride')} ${l.ebike ? W('YouBike 電輔車', 'YouBike e-bike') : 'YouBike'} ${e(distText(l.dist))}</b>${l.to?.lat != null ? `<span class="ot-step-gm" role="link" data-maps="${e(mapsLink(l.to, 'bicycling', l.from))}">${icon('route')}${mapsName()}</span>` : ''}${bikeEnd(l.kept ? W('騎', 'On') : W('借', 'Rent'), l.from.name, l.rent ? (l.ebike ? [[`${icon('bolt')}${W('電輔', 'e')}`, l.rent.ebike]] : [[`${icon('bike')}${W('一般', 'bikes')}`, l.rent.bikes], [`${icon('bolt')}${W('電輔', 'e')}`, l.rent.ebike || 0]]) : [])}${bikeEnd(l.park ? W('停', 'Park') : W('還', 'Return'), l.to.name, l.ret ? [[W('空位', 'docks'), l.ret.ret]] : [])}`
-            : `<b>${e(MODE_NAME[l.mode])} ${e(l.mode === 'tra' ? trainKind(l.short || l.name) : l.short || l.name)}</b>${wayText(l) ? ` ${e(wayText(l))}` : ''}<small class="ot-step-line q-fit-wrap" title="${e(l.agency || '')}">${l.aboard ? W('在車上', 'On board') : e(shown(l.from.name))} → ${e(shown(l.to.name))}${l.stops ? `\u00a0· ${W(`${l.stops} 站`, `${l.stops} stops`)}` : ''}</small><span class="ot-live" data-live="${e(`${l.mode}|${l.short || l.name}|${l.from.lat}|${l.from.lon}`)}"></span>${rideBookHtml(l)}`;
       // (The ride you're on: from now, not from the station it left.)
       const t0 = l.aboard ? l.aboard.at : l.dep;
-      return `<li class="${l.mode === 'walk' ? 'walk' : 'ride'}" style="--c:${e(c)}" data-leg="${from + k}"><span class="ot-step-time">${e(hm(t0))}${l.live ? `<i class="ot-livedot" title="${W('即時', 'Live')}"></i>` : ''}</span>${l.mode === 'bike' ? '<span class="ot-step-i ot-logo"><img src="./img/youbike.png" alt="" width="28" height="28" decoding="async"></span>' : `<span class="ot-step-i">${icon(l.mode)}</span>`}<span class="ot-step-what">${what}<small class="ot-step-dur">${e(minsText(l.aboard ? (l.arr - t0) / 1000 : l.dur))}</small></span></li>`;
+      const long = e(minsText(l.aboard ? (l.arr - t0) / 1000 : l.dur));
+      const small = (...xs) => `<small>${xs.filter(Boolean).join('・')}</small>`;
+      const maps = `<span class="ot-step-gm" role="link" data-maps="${e(mapsLink(l.to, 'bicycling', l.from))}">${icon('route')}${mapsName()}</span>`;
+      // Each: what to do, then how far and how long, then its places.
+      const what =
+        l.mode === 'walk'
+          ? `<b>${W('步行', 'Walk')} ${e(distText(l.dist))}</b>${small(l.to?.name ? W(`到 ${e(shown(l.to.name))}`, `To ${e(shown(l.to.name))}`) : '', long)}`
+          : l.mode === 'bike'
+            ? `<b>${l.swap ? W('換一台，騎', 'Swap, ride') : W('騎', 'Ride')} ${l.ebike ? W('YouBike 電輔車', 'YouBike e-bike') : 'YouBike'}</b>${small(e(distText(l.dist)), long)}${bikeEnd(l.kept ? W('騎', 'On') : W('借', 'Rent'), l.from.name, l.rent ? (l.ebike ? [[`${icon('bolt')}${W('電輔', 'e')}`, l.rent.ebike]] : [[`${icon('bike')}${W('一般', 'bikes')}`, l.rent.bikes], [`${icon('bolt')}${W('電輔', 'e')}`, l.rent.ebike || 0]]) : [])}${bikeEnd(l.park ? W('停', 'Park') : W('還', 'Return'), l.to.name, l.ret ? [[W('空位', 'docks'), l.ret.ret]] : [])}${l.to?.lat != null ? maps : ''}`
+            : `<b>${e(MODE_NAME[l.mode])} ${e(l.mode === 'tra' ? trainKind(l.short || l.name) : l.short || l.name)}</b>${small(e(wayText(l) || ''), l.stops ? W(`${l.stops} 站`, `${l.stops} stops`) : '', long)}<small class="ot-step-line q-fit-wrap" title="${e(l.agency || '')}">${l.aboard ? W('在車上', 'On board') : e(shown(l.from.name))} → ${e(shown(l.to.name))}</small><span class="ot-live" data-live="${e(`${l.mode}|${l.short || l.name}|${l.from.lat}|${l.from.lon}`)}"></span>${rideBookHtml(l)}`;
+      return `<li class="${l.mode === 'walk' ? 'walk' : 'ride'}" style="--c:${e(c)}" data-leg="${from + k}"><span class="ot-step-time">${e(hm(t0))}${l.live ? `<i class="ot-livedot" title="${W('即時', 'Live')}"></i>` : ''}</span>${l.mode === 'bike' ? '<span class="ot-step-i ot-logo"><img src="./img/youbike.png" alt="" width="28" height="28" decoding="async"></span>' : `<span class="ot-step-i">${icon(l.mode)}</span>`}<span class="ot-step-what">${what}</span></li>`;
     })
     .join('');
 }
@@ -2619,7 +2644,7 @@ const stretchesAfter = p => (p.later?.length ? p.later : card?.plans?.includes(p
 const tripLegs = p => [p, ...stretchesAfter(p)].flatMap(q => q.legs);
 // A ride with no line of its own yet: none at all, or only its stops joined
 // (`thru`: navigation's own first look at it, nav.mjs; kept as if it were its
-// road, the bus was drawn straight over the houses the whole trip, Jay 12-29).
+// road, the bus was drawn straight over the houses the whole trip, 12-29).
 const noLine = l => !l.poly && (!l.path || l.thru);
 // A leg drawn as a straight line that has a road or a line to follow (roadLegs would find it).
 // (Asked once a minute while navigating, and at once for a new end: a walk no
@@ -2913,7 +2938,7 @@ async function dropGone(c, { draw = true } = {}) {
 
 // ---- Navigation ---------------------------------------------------------------------------------------
 
-async function navigate(p, resume = null, { swap = false } = {}) {
+async function navigate(p, resume = null, { swap = false, said = '' } = {}) {
   if (!p) return;
   // A ride already being navigated isn't thrown away by a tap elsewhere (走過去,
   // 開始導航 on another plan): asked first, unless it's the new plan you asked
@@ -2924,6 +2949,8 @@ async function navigate(p, resume = null, { swap = false } = {}) {
     if (!ok) return;
   }
   replanTo = null;
+  // (The trip it takes the place of, to go back to.)
+  const snap = !resume && navigating() ? navSnap() : null;
   // (Swapped for the way that's on time: the trip goes on, whatever card is open.)
   const c = swap ? null : card;
   // A way picked over the one first shown (another plan, or a later
@@ -2947,25 +2974,6 @@ async function navigate(p, resume = null, { swap = false } = {}) {
   // The ways it was picked from that share its start: switched to under way (換條分支, branch.mjs).
   if (!resume && c?.plans?.length > 1) p = { ...p, branches: keepBranches(p, c.plans) };
   if (c?.then?.length) p = { ...p, then: c.then.map(x => ({ name: x.name || '', lat: x.lat, lon: x.lon, ...(x.gid ? { gid: x.gid } : {}) })), later: laterNow(restOf(c, p)) };
-  if (p.then?.length && !p.later?.length) {
-    const base = p;
-    (c?.restP || Promise.resolve())
-      .then(() => restOf(c, base) || laterFor(base))
-      .then(later => navNow()?.plan?.legs === base.legs && laterIn(later))
-      .catch(() => {});
-  }
-  // A trip under way whose stretches after a stop were planned by an older app
-  // (feedback, on a 自強 after the fix: "I want my current trip to get
-  // the update"): planned again now, as a new trip's would be; never a kept
-  // YouBike's (its stretches are one ride).
-  const stale = resume && !p.keep && p.then?.length && p.later?.length && p.later.some(q => q.planV !== PLAN_V);
-  if (stale) {
-    const base = p;
-    laterFor(base)
-      // (Still this trip: its stop the same, though a ride may have been re-timed meanwhile.)
-      .then(later => later?.length && navNow()?.plan?.dest?.lat === base.dest?.lat && navNow()?.plan?.dest?.lon === base.dest?.lon && laterIn(later, { replace: true }))
-      .catch(() => {});
-  }
   startNav(p, {
     box: $('nav'),
     mini: $('nav-mini'),
@@ -2995,6 +3003,19 @@ async function navigate(p, resume = null, { swap = false } = {}) {
       const next = how.arrived && how.plan?.then?.length ? how.plan.then : null;
       // Arrived: one more toward the 十趟旅程 milestone.
       if (how.arrived) kit.milestone(ctx.q, 'transit');
+      // Straight on, in one go (feedback): the next stretch as planned, the cards and the map never
+      // taken down between them, the bar still a bar if it was one.
+      const parked = Boolean(next) && parkedAt(how.plan);
+      const q = next ? nextStretch(how.plan, parked, Date.now(), PLAN_V) : null;
+      if (q) {
+        closeCard();
+        when = { by: 'now', at: null };
+        clearTimeout(followBack);
+        // (Begun late, stayed longer than planned: its first ride the first still made, the route kept.)
+        navigate(q, null, { swap: true }).then(() => q.late && navCatchUp());
+        if (how.min) shrinkNav(true);
+        return ctx.status(W(`已抵達 ${how.arrived}，接著去 ${next[0].name || '下一站'}`, `Arrived at ${how.arrived}; next, ${next[0].name || 'the next stop'}`));
+      }
       if (how.arrived) ctx.status(next ? W(`已抵達 ${how.arrived}，接著去 ${next[0].name || '下一站'}`, `Arrived at ${how.arrived}; next, ${next[0].name || 'the next stop'}`) : W(`已抵達 ${how.arrived}，導航結束`, `Arrived at ${how.arrived}`));
       // (Navigation over: the map no longer follows you, until 我的位置 is tapped.)
       follows(false);
@@ -3011,17 +3032,11 @@ async function navigate(p, resume = null, { swap = false } = {}) {
         when = { by: 'now', at: null };
         // (On one YouBike kept, parked here: it rides on from here; its rental from when it really began, a stay included.)
         const kp = how.plan;
-        // (Kept: as planned, or as said at the parkAsk.)
-        const parked = Boolean(kp?.legs.some(l => l.mode === 'bike' && l.park));
         // (The rental's real start when it's timed; else from the plan.)
         const since = parked ? (rental()?.at ?? (kp.rentAt != null ? (kp.rentAt >= kp.dep ? Date.now() - (kp.arr - kp.rentAt) : kp.rentAt) : null)) : null;
         const said = W(`接著去 ${next[0].name || '下一站'}`, `Next: ${next[0].name || 'the next stop'}`);
-        // Straight on, in one go (feedback): the next stretch as planned,
-        // when it still holds; else planned from here with no card shown, and
-        // navigated as soon as it's found (the card only when nothing is).
-        const q = nextStretch(kp, parked, Date.now(), PLAN_V);
-        // (Begun late, stayed longer than planned: its first ride the first still made, the route kept.)
-        if (q) return navigate(q, null, { swap: true }).then(() => (q.late ? navCatchUp() : null)).then(() => ctx.status(said));
+        // (No way on planned yet, its reads failing all along: planned from here with no card shown,
+        // and navigated as soon as it's found; the card only when nothing is.)
         ctx.status(W(`已抵達 ${how.arrived}，正在找去 ${next[0].name || '下一站'} 的路…`, `Arrived at ${how.arrived}; finding the way to ${next[0].name || 'the next stop'}…`));
         return plan(null, next[0], { then: next.slice(1), keep: parked, since, go: said, quiet: true });
       }
@@ -3037,6 +3052,20 @@ async function navigate(p, resume = null, { swap = false } = {}) {
       if (card.plans?.length) drawPlan(card.plans[card.sel >= 0 ? card.sel : 0], { fit: false });
     }
   });
+  // (Its stretches after each stop: the card's once it has them, else planned now; laterFill.)
+  if (p.then?.length) {
+    const mine = navNow()?.plan;
+    if (c?.restP && !mine.later?.length)
+      Promise.race([c.restP, wait(30_000)])
+        .catch(() => {})
+        .then(() => {
+          const later = navNow()?.plan === mine && !mine.later?.length ? restOf(c, p) : null;
+          if (later?.length) laterIn(later);
+          laterFill();
+        });
+    else laterFill();
+  }
+  if (snap) undoable(said || W('已換成新的走法', 'Switched to the new way'), snap);
   // (Only the way on the map now; fitted again once the page has its new
   // size: 換一條路 from the bar had left the old framing.)
   restoreNav();
@@ -3172,7 +3201,7 @@ function refitNav() {
   navView(m.plan, m.i);
 }
 
-// What the navigation card asks for: back to it (the bar), its ⋯, a new plan from here.
+// What the navigation card asks for: back to it (the bar), 調整行程, a new plan from here.
 let cardsTimer = 0;
 // The bus you're waiting for, where its GPS says (nav.mjs onBus, navlive.mjs
 // pickBus; feedback): a mark in the route's colour with its plate, moved at
@@ -3182,7 +3211,7 @@ let liveStop = null;
 let busRoute = null; // its leg's { uid, dir, city }: the road it comes by
 // 看車: the map kept on the bus and your stop as it comes, while you wait at
 // the stop. By itself once the bus is this near (metres); before that, or
-// not wanted, as its button says (Jay 12-29: one look and the map went back
+// not wanted, as its button says (12-29: one look and the map went back
 // to the stop, the bus off its edge 400 m away).
 const SEE_M = 1200;
 let seePick = null; // the button's, for this bus: true, false; null: by itself
@@ -3247,7 +3276,7 @@ function navAction(a, info) {
   }
   if (a === 'apps') return suite.openSwitcher?.();
   if (a === 'more') return navMore();
-  if (a === 'replan') return replanFromHere(null, null, '', { now: Boolean(info?.aboard) });
+  if (a === 'replan') return replanFromHere({ now: Boolean(info?.aboard) });
   if (a === 'fastest') return navFastest(info);
   // 最快 tapped on the trouble card: that way, navigated on as this trip.
   if (a === 'take' && info) {
@@ -3256,9 +3285,13 @@ function navAction(a, info) {
   }
   if (a === 'stayed') return stayedOn(info);
   if (a === 'rest') return restAfter(info);
+  if (a === 'later') return laterFill();
+  if (a === 'changed' && info) return undoable(info.text, info.snap);
   // Its cards grew, shrank or folded (the stops on board coming in, a fold):
   // the stage fitted again in the room left, so you're never under a card.
   if (a === 'cards') {
+    // (What the app says stands over the bottom card, never on its steps.)
+    document.body.style.setProperty('--ot-nav-h', `${$('nav').querySelector('.ot-nav-bottom')?.offsetHeight || 0}px`);
     clearTimeout(cardsTimer);
     cardsTimer = setTimeout(() => {
       const n = navNow();
@@ -3295,34 +3328,58 @@ const MAX_STOPS = 3;
 let replanTo = null;
 // `now`: leaving now whatever the trip was timed by (on a ride that isn't the
 // plan's: planned from that ride, aboard.mjs, which only a now search does).
-function replanFromHere(to = null, then = null, go = '', { now = false } = {}) {
+function replanFromHere({ now = false } = {}) {
   const n = navNow();
   if (!n) return;
-  replanTo = to || navDest(n);
+  replanTo = navDest(n);
   shrinkNav(true);
   ctx.goTab('map');
   // (To be there by a time: still by it, from here.)
   when = n.plan.deadline > Date.now() && !now ? { by: 'arrive', at: n.plan.deadline } : { by: 'now', at: null };
   // (From a trip under way: the usual ways, never a YouBike further on to chase a bus: feedback.)
-  plan(null, replanTo, { then: then ?? n.plan.then ?? [], go, noChase: true });
+  plan(null, replanTo, { then: n.plan.then ?? [], noChase: true });
 }
-// A row of a navigation sheet: a colour tile and what it does.
-const menuRow = (m, g, c, text) => `<button class="q-ritem chevron" type="button" data-m="${m}">${tile(g, c, 'sm')}<span class="q-ritem-text"><span class="q-ritem-title">${text}</span></span></button>`;
+// 調整行程, one sheet for everything that changes the trip under way (12-29: a ⋯ of rows, each opening
+// another sheet, was hard to use, and walking instead of the YouBike two taps down it). First the other
+// ways that part from this one ahead of you, each with when it has you there from now, one tap to go
+// that way (branch.mjs; a YouBike walked instead said so); then the tools as tiles.
+const branchGlyph = b => {
+  const l = b.legs.slice(b.kind === 'off' ? b.n + 1 : b.n).find(x => isRide(x) || x.mode === 'bike' || x.foot) || { mode: 'walk' };
+  const mode = isRide(l) ? (COLOR[l.mode] ? l.mode : 'bus') : l.mode;
+  return mode === 'bike' ? bikeTile('sm') : tile(COLOR[mode] ? mode : 'rail', COLOR[mode] || COLOR.tra, 'sm');
+};
+const onlyWalk = b => !b.legs.slice(b.n).some(l => isRide(l) || l.mode === 'bike');
 function navMore() {
   const n = navNow();
   if (!n) return;
-  const l = n.plan.legs[n.i];
-  const ride = isRide(l);
-  const d = sheet(`${sheetHead(W('導航', 'Directions'), e(W(`到 ${navDest(n).name || '目的地'}`, `To ${navDest(n).name || 'destination'}`)))}
-    <div class="q-rowcard ot-nav-menu">
-      ${menuRow('min', 'down', COLOR.walk, W('縮小', 'Minimize'))}
-      ${navCanPick() ? menuRow('times', 'clock', COLOR.tra, W('改搭別班', 'Another departure')) : ''}
-      ${ride && n.ride ? menuRow('off', 'bell', COLOR.bus, W('改下車站', 'Change stop')) : ''}
-      ${navBranches().length ? menuRow('branch', 'route', COLOR.tra, W(`換條分支（${navBranches().length}）`, `Switch branch (${navBranches().length})`)) : ''}
-      ${menuRow('replan', 'route', COLOR.route, W('換一條路', 'Another way'))}
-      ${menuRow('edit', 'pin', COLOR.place, W('編輯行程', 'Edit trip'))}
-    </div>`);
-  d.addEventListener('click', async ev => {
+  const ways = navBranches();
+  const eta = navEta();
+  const row = (b, k) => {
+    const diff = Math.round((b.arr - eta) / 60_000);
+    const vs = diff === 0 ? W('一樣快', 'Same time') : diff < 0 ? W(`早 ${-diff} 分`, `${-diff} min sooner`) : W(`晚 ${diff} 分`, `${diff} min later`);
+    const where = b.kind === 'here' ? W('從這裡', 'From here') : b.kind === 'off' ? W(`改在 ${b.at} 下車`, `Off at ${b.at}`) : W(`到 ${b.at} 後`, `From ${b.at}`);
+    return pickRow({ attrs: `data-b="${k}"`, mark: branchGlyph(b), title: onlyWalk(b) ? W('走路，不騎 YouBike', 'Walk, no YouBike') : branchWay(b), small: `${where}・${W(`${hm(b.arr)} 到`, `there ${hm(b.arr)}`)}`, value: vs });
+  };
+  const tools = [
+    navCanPick() && { icon: icon('clock'), color: '#0d9488', name: W('改搭別班', 'Another departure'), data: { m: 'times' } },
+    isRide(n.plan.legs[n.i]) && n.ride && { icon: icon('bell'), color: COLOR.metro, name: W('改下車站', 'Change stop'), data: { m: 'off' } },
+    { icon: icon('route'), color: COLOR.route, name: W('重新規劃', 'New route'), data: { m: 'replan' } },
+    { icon: icon('pin'), color: COLOR.place, name: W('編輯行程', 'Edit trip'), data: { m: 'edit' } },
+    { icon: icon('down'), color: COLOR.walk, name: W('縮小', 'Minimize'), data: { m: 'min' } }
+  ];
+  const d = sheet(`${sheetHead(W('調整行程', 'Change trip'), e(W(`到 ${navDest(n).name || '目的地'}・${hm(eta)} 抵達`, `To ${navDest(n).name || 'destination'}・${hm(eta)}`)))}
+    ${ways.length ? `${kitUI.sectionHeadHtml(W('換走法', 'Other ways'))}<div class="q-rowcard ot-ways">${ways.map(row).join('')}</div>` : ''}
+    ${kitUI.tileGridHtml(tools, { cls: 'ot-nav-tools' })}`);
+  d.addEventListener('click', ev => {
+    const k = ev.target.closest('[data-b]')?.dataset.b;
+    if (k != null) {
+      d.shut();
+      const b = ways[Number(k)];
+      const way = onlyWalk(b) ? W('走路', 'walking') : branchWay(b);
+      const snap = navSnap();
+      if (navBranch(b)) undoable(b.kind === 'off' ? W(`改在 ${b.at} 下車`, `Getting off at ${b.at} instead`) : W(`改成${way}`, `Now: ${way}`), snap);
+      return;
+    }
     const m = ev.target.closest('[data-m]')?.dataset.m;
     if (!m) return;
     d.shut();
@@ -3330,190 +3387,196 @@ function navMore() {
     if (m === 'replan') return replanFromHere();
     if (m === 'off') return changeOffSheet();
     if (m === 'times') return navPickTimes();
-    if (m === 'branch') return branchSheet();
     if (m === 'edit') return editTripSheet();
   });
 }
 
-// 換條分支 (feedback): the trip's other ways that part from this one ahead
-// of you, with when each gets you there against now; one tapped, navigation
-// goes on along it. Grouped under where they part (feedback: every row said
-// 到 示範公園 後改走 and the ways wrapped to two lines, hard to read): each row
-// is the way itself, short (台鐵 twice in a row is one 台鐵 with a change),
-// a walk in place of a YouBike said as 走路 (branch.mjs branchWay, onFoot).
-const branchGlyph = b => {
-  const l = b.legs.slice(b.kind === 'off' ? b.n + 1 : b.n).find(x => isRide(x) || x.mode === 'bike' || x.foot) || { mode: 'walk' };
-  const mode = isRide(l) ? (COLOR[l.mode] ? l.mode : 'bus') : l.mode;
-  return tile(mode === 'tra' || mode === 'hsr' || mode === 'metro' || mode === 'bus' || mode === 'bike' || mode === 'walk' ? mode : 'rail', COLOR[mode] || COLOR.tra, 'sm');
-};
-function branchSheet() {
-  const n = navNow();
-  const list = navBranches();
-  if (!n || !list.length) return;
-  const arr = n.plan.arr;
-  const row = (b, k) => {
-    const diff = Math.round((b.arr - arr) / 60_000);
-    const vs = diff === 0 ? W('一樣時間', 'Same time') : diff < 0 ? W(`早 ${-diff} 分`, `${-diff} min sooner`) : W(`晚 ${diff} 分`, `${diff} min later`);
-    return `<button class="q-ritem chevron" type="button" data-b="${k}">${branchGlyph(b)}<span class="q-ritem-text"><span class="q-ritem-title ot-branch-way">${e(branchWay(b))}</span><small>${e(W(`${hm(b.arr)} 到`, `Arrive ${hm(b.arr)}`))}</small></span><span class="q-ritem-value${diff < 0 ? ' ot-sooner' : ''}">${e(vs)}</span></button>`;
-  };
-  // (Where they part, in the order the soonest of each gets there.)
-  const groups = new Map();
-  list.forEach((b, k) => {
-    const key = `${b.kind}|${b.at}`;
-    if (!groups.has(key)) groups.set(key, { head: b.kind === 'here' ? W('從這裡', 'From here') : b.kind === 'off' ? W(`改在 ${b.at} 下車`, `Off at ${b.at} instead`) : W(`到 ${b.at} 後`, `From ${b.at}`), rows: [] });
-    groups.get(key).rows.push(row(b, k));
-  });
-  const body = [...groups.values()].map(g => `<section class="q-section ot-branch"><div class="q-section-head q-list-head"><h2>${e(g.head)}</h2></div><div class="q-rowcard ot-nav-menu">${g.rows.join('')}</div></section>`).join('');
-  const d = sheet(`${sheetHead(W('換條分支', 'Switch branch'), W(`現在這條 ${hm(arr)} 到，走過的部分一樣`, `This way gets there ${hm(arr)}; the part behind you is the same`))}${body}`);
-  d.addEventListener('click', ev => {
-    const k = ev.target.closest('[data-b]')?.dataset.b;
-    if (k == null) return;
-    d.shut();
-    const b = list[Number(k)];
-    if (navBranch(b)) ctx.status(b.kind === 'here' ? W(`改成${branchWay(b)}`, `Now: ${branchWay(b)}`) : b.kind === 'off' ? W(`改在 ${b.at} 下車`, `Getting off at ${b.at} instead`) : W(`到 ${b.at} 後改走這條`, `From ${b.at}, this way instead`));
+// A change made to the trip under way, said with 復原: back to the trip as it was, on the step you're at.
+function undoable(text, snap) {
+  if (!snap) return ctx.status(text);
+  kitUI.toast(text, {
+    ms: 10_000,
+    action: {
+      label: W('復原', 'Undo'),
+      onTap: () => {
+        if (!navigating()) return;
+        navigate(snap.plan, { i: snap.i, phase: snap.phase, reached: snap.reached });
+        ctx.status(W('已改回原本的行程', 'Back to the trip as it was'));
+      }
+    }
   });
 }
+// The trip under way as nav-edit.mjs reads it.
+const editNow = () => {
+  const n = navNow();
+  return n && { ...n, here: n.pos || ctx.here, from: n.ride ? Math.max(n.ride.i + 1, n.phase === 'on' ? nextOf(n) : 0) : 0, stopAt: navStopAt, bike: Boolean(rental()) || n.plan.legs.slice(0, n.i + 1).some(l => l.mode === 'bike' && l.park) || n.plan.legs[n.i]?.kept };
+};
+function putIn(r, said) {
+  if (r.how === 'new') {
+    const p = navNow()?.plan;
+    return navigate({ ...r.plan, later: laterNow(r.plan.later), ...(p?.deadline > Date.now() ? { deadline: p.deadline } : {}) }, null, { swap: true, said });
+  }
+  const snap = navSnap();
+  if (r.dest) navRetarget(r.dest, r.then);
+  if (r.how === 'off') r.k == null ? navRest(r.rest) : navChangeOff(r.k, r.rest);
+  if (r.later?.length) laterIn(r.later, { replace: true });
+  undoable(said, snap);
+}
+// A change to the trip under way, shown in its sheet (`.ot-edit-out`) before it's made: when you'd be
+// there, against now, and the way; 改成這樣 puts it in, 不改 leaves the trip as it was, and so does
+// nothing found (12-29: each tap had changed the trip at once, no telling to what).
+function changeOut(d) {
+  const box = d.querySelector('.ot-edit-out');
+  let ask = 0;
+  let last = null;
+  const at = n => `${n.i}|${n.phase}`;
+  const show = async (find, said) => {
+    const k = ++ask;
+    last = { find, said };
+    box.innerHTML = `<p class="ot-edit-wait" role="status"><i class="spinner" aria-hidden="true"></i>${W('正在找新的走法，原本的導航照常', 'Finding the new way; your directions go on')}</p>`;
+    box.scrollIntoView?.({ block: 'nearest' });
+    const n = editNow();
+    const r = n ? await find(n).catch(() => null) : null;
+    if (k !== ask || !d.open) return;
+    if (!n || navNow()?.plan !== n.plan) return d.shut();
+    if (!r) {
+      box.innerHTML = `<p class="ot-edit-none"><b>${W('找不到走法', 'No way found')}</b>${W('原本的行程沒有變', 'Your trip is unchanged')}</p><div class="ot-sheet-acts"><button class="q-btn tint" type="button" data-out="no">${W('不改', 'Keep')}</button><button class="q-btn primary" type="button" data-out="again">${W('再找一次', 'Try again')}</button></div>`;
+      return;
+    }
+    Object.assign(last, { r, at: at(n), t: Date.now() });
+    const drift = r.how === 'after' ? Math.max(0, navEta() - n.plan.arr) : 0;
+    const arr = r.arr + drift;
+    const diff = Math.round((arr - laterEnd(n.plan, navEta())) / 60_000);
+    const vs = diff === 0 ? W('和原本一樣', 'same as now') : diff < 0 ? W(`比原本早 ${-diff} 分`, `${-diff} min sooner`) : W(`比原本晚 ${diff} 分`, `${diff} min later`);
+    box.innerHTML = `<div class="ot-edit-res"><p><b>${hm(arr)}</b><span>${W('抵達', 'arrival')}・${vs}</span></p><span class="ot-legs">${legChips(r.legs)}</span></div><div class="ot-sheet-acts"><button class="q-btn tint" type="button" data-out="no">${W('不改', 'Keep as is')}</button><button class="q-btn primary" type="button" data-out="yes">${W('改成這樣', 'Change to this')}</button></div>`;
+    fitLegs(box);
+    box.scrollIntoView?.({ block: 'nearest' });
+  };
+  d.addEventListener('click', ev => {
+    const what = ev.target.closest('[data-out]')?.dataset.out;
+    if (!what || !last) return;
+    if (what === 'no') return d.shut();
+    if (what === 'again') return show(last.find, last.said);
+    const n = editNow();
+    if (!n) return d.shut();
+    // (You've moved on since it was found, or it's been a while: found again from here, shown again.)
+    if (at(n) !== last.at || Date.now() - last.t > 120_000 || (last.r.how === 'off' && last.r.k != null && last.r.k < n.from)) return show(last.find, last.said);
+    d.shut();
+    putIn(last.r, last.said);
+  });
+  return { show, clear: () => (ask++, (last = null), (box.innerHTML = '')) };
+}
 
-// 編輯行程, navigating: the places still to go (where you're heading first,
-// then the rest) as one card of numbered rows, each changed with a tap or
-// taken off with its ×, and a stop added first or last under it (feedback: one
-// place to add a stop and take it off again). A change to
-// where you're heading first is navigated at once (on a bus or train,
-// staying on it: onBoardTo); one to the places after it changes the list,
-// and each is planned once you're at the one before (feedback: ugly, and a stop
-// added changed nothing).
+// 編輯行程, navigating: the places still to go (where you're heading first, then the rest) as one card of
+// numbered rows, each changed with a tap, taken off with its ×, put in order by its grip, a stop added
+// first or last under it. The list is a draft: what it comes to is found and shown under it (changeOut).
 function editTripSheet() {
+  navHere();
   const n = navNow();
   if (!n) return;
-  const places = [navDest(n), ...(n.plan.then || [])];
+  const was = [navDest(n), ...(n.plan.then || [])];
+  let list = was.slice();
+  const d = sheet(`${sheetHead(W('編輯行程', 'Edit trip'), W('改好會先告訴你幾點到，再決定要不要改', 'You see when you’d arrive before anything changes'))}
+    <div class="q-rowcard ot-edit"></div>
+    <div class="ot-stop-adds"><button class="q-chip" type="button" data-ed-add="first">${icon('plus')}${W('先去別處', 'Somewhere first')}</button><button class="q-chip" type="button" data-ed-add="last">${icon('plus')}${W('最後再去', 'One more last')}</button></div>
+    <div class="ot-edit-out"></div>`);
+  const rows = d.querySelector('.ot-edit');
+  const out = changeOut(d);
   const name = p => e(p.name || W('地點', 'Place'));
-  const rows = places
-    .map((p, k) => `<div class="q-ritem ot-stop"><button class="ot-stop-pick" type="button" data-ed="${k}" aria-label="${W('換掉', 'Change')} ${name(p)}"><b class="ot-stop-n${k ? '' : ' now'}">${k + 1}</b><span class="q-ritem-text"><span class="q-ritem-title">${name(p)}</span><small>${k === 0 ? W('現在要去', 'Heading now') : k === places.length - 1 ? W('終點', 'Last stop') : W('接著去', 'Then')}</small></span></button>${places.length > 1 ? `<button class="ot-stop-x" type="button" data-ed-x="${k}" aria-label="${W('拿掉', 'Remove')} ${name(p)}">${icon('x')}</button>` : ''}</div>`)
-    .join('');
-  const more = places.length <= MAX_STOPS;
-  const d = sheet(`${sheetHead(W('編輯行程', 'Edit trip'), W('點一站可以換地點', 'Tap a stop to change it'))}
-    <div class="q-rowcard ot-stops">${rows}</div>
-    ${more ? `<div class="ot-stop-adds"><button class="q-chip" type="button" data-ed-add="first">${icon('plus')}${W('先去別處', 'Somewhere first')}</button><button class="q-chip" type="button" data-ed-add="last">${icon('plus')}${W('最後再去', 'One more last')}</button></div>` : ''}`);
+  const draw = () => {
+    const many = list.length > 1;
+    rows.innerHTML = list
+      .map((p, k) => `<div class="q-ritem ot-stop" data-q-key="${k}"><button class="ot-stop-pick" type="button" data-ed="${k}" aria-label="${W('換掉', 'Change')} ${name(p)}"><b class="ot-stop-n${k ? '' : ' now'}">${k + 1}</b><span class="q-ritem-text"><span class="q-ritem-title">${name(p)}</span><small>${k === 0 ? W('先去', 'First') : k === list.length - 1 ? W('終點', 'Last stop') : W('接著去', 'Then')}</small></span></button>${many ? `<button class="ot-stop-x" type="button" data-ed-x="${k}" aria-label="${W('拿掉', 'Remove')} ${name(p)}">${icon('x')}</button>${kitUI.gripHtml(W(`拖曳排序：${p.name || ''}`, `Reorder ${p.name || ''}`))}` : ''}</div>`)
+      .join('');
+    d.querySelector('.ot-stop-adds').hidden = list.length > MAX_STOPS;
+    if (many)
+      kitUI.reorder(rows, {
+        label: W('順序', 'Order'),
+        onChange: keys => {
+          list = keys.map(k => list[Number(k)]);
+          changed();
+        }
+      });
+  };
+  const changed = () => {
+    draw();
+    const same = list.length === was.length && list.every((p, k) => p.lat === was[k].lat && p.lon === was[k].lon);
+    if (same) return out.clear();
+    const to = list.slice();
+    const word = to.map(p => p.name || W('地點', 'Place')).join(' → ');
+    out.show(x => findEdit(x, to, navDeps()), W(`行程改成 ${word}`, `Trip changed: ${word}`));
+  };
   d.addEventListener('click', async ev => {
     const x = ev.target.closest('[data-ed-x]')?.dataset.edX;
     const k = ev.target.closest('[data-ed]')?.dataset.ed;
     const add = ev.target.closest('[data-ed-add]')?.dataset.edAdd;
-    if (x == null && k == null && !add) return;
-    d.shut();
-    let list = places.slice();
-    let said;
     if (x != null) {
-      const [gone] = list.splice(Number(x), 1);
-      said = Number(x) === 0 ? W(`已拿掉 ${gone.name}，改去 ${list[0].name}`, `Removed ${gone.name}; now to ${list[0].name}`) : W(`已拿掉 ${gone.name}`, `Removed ${gone.name}`);
-    } else {
-      const pt = await pickPoint(add === 'first' ? W('先去哪裡', 'Where first?') : add === 'last' ? W('最後再去哪裡', 'Where last?') : W('改去哪裡', 'Where instead?'), { onMap: false });
-      if (!pt || pt.here) return;
-      const p = { name: pt.name, lat: pt.lat, lon: pt.lon, ...(pt.gid ? { gid: pt.gid } : {}) };
-      if (add === 'first') list = [p, ...list];
-      else if (add === 'last') list = [...list, p];
-      else list[Number(k)] = p;
-      said = add === 'first' ? W(`先去 ${p.name}`, `${p.name} first`) : add === 'last' ? W(`已加入：最後去 ${p.name}`, `Added: ${p.name} at the end`) : Number(k) === 0 ? W(`改去 ${p.name}`, `Now to ${p.name}`) : W(`第 ${Number(k) + 1} 站改成 ${p.name}`, `Stop ${Number(k) + 1} is now ${p.name}`);
+      list = list.filter((_, j) => j !== Number(x));
+      return changed();
     }
-    if (navNow()?.plan !== n.plan || !list.length) return;
-    // Where you're heading first unchanged: only the places after it.
-    const first = list[0];
-    if (first.lat === places[0].lat && first.lon === places[0].lon) {
-      navRetarget(first, list.slice(1));
-      // (The stretches after it planned again, the trip still one.)
-      const np = navNow()?.plan;
-      if (np?.then?.length) laterFor(np).then(later => navNow()?.plan === np && laterIn(later)).catch(() => {});
-      return ctx.status(said);
-    }
-    const now = navNow();
-    if (now.phase === 'on' && !['walk', 'bike'].includes(now.plan.legs[now.i]?.mode)) return onBoardTo(first, list.slice(1));
-    replanFromHere(first, list.slice(1), said);
+    if (k == null && !add) return;
+    const pt = await pickPoint(add === 'first' ? W('先去哪裡', 'Where first?') : add === 'last' ? W('最後再去哪裡', 'Where last?') : W('改去哪裡', 'Where instead?'), { onMap: false });
+    if (!pt || pt.here || !d.open) return;
+    const p = { name: pt.name, lat: pt.lat, lon: pt.lon, ...(pt.gid ? { gid: pt.gid } : {}) };
+    list = add === 'first' ? [p, ...list] : add === 'last' ? [...list, p] : list.map((q, j) => (j === Number(k) ? p : q));
+    changed();
   });
+  draw();
 }
 
-// 改下車站: the ride's stops from the next one to the end of its way, each
-// with when it's there; one tapped, you get off there and the rest of the
-// trip is planned again from it.
+// 改下車站: the ride's stops from the next one to the end of its way, each with when it's there; one
+// tapped, what getting off there comes to is shown (changeOut), then made.
 function changeOffSheet() {
+  navHere();
   const n = navNow();
   const rs = n?.ride;
   if (!rs) return;
   const from = Math.max(rs.i + 1, n.phase === 'on' ? nextOf(n) : rs.i + 1);
-  const rows = [];
-  for (let k = from; k < rs.stops.length; k++) {
-    const t = navStopAt(k);
-    rows.push(`<button class="ot-row-btn ot-off-stop${k === rs.j ? ' on' : ''}" type="button" data-k="${k}"><span><b>${e(rs.stops[k].name)}</b>${k === rs.j ? `<small>${W('現在的下車站', 'Current stop')}</small>` : ''}</span>${t ? `<time>${e(hm(t))}</time>` : ''}</button>`);
-  }
-  const d = sheet(`${sheetHead(W('改下車站', 'Change stop'))}<div class="ot-nav-menu">${rows.join('')}</div>`);
-  d.querySelector('.ot-off-stop.on')?.scrollIntoView?.({ block: 'center' });
-  d.addEventListener('click', async ev => {
-    const k = Number(ev.target.closest('[data-k]')?.dataset.k);
+  let pick = rs.j;
+  const d = sheet(`${sheetHead(W('改下車站', 'Change stop'), W('點一站，先看幾點到', 'Tap a stop to see when you’d arrive'))}<div class="q-rowcard ot-offs"></div><div class="ot-edit-out"></div>`);
+  const out = changeOut(d);
+  const draw = () =>
+    (d.querySelector('.ot-offs').innerHTML = rs.stops
+      .map((x, k) => (k < from ? '' : pickRow({ attrs: `data-k="${k}"`, title: x.name, small: k === rs.j ? W('現在的下車站', 'Current stop') : '', value: navStopAt(k) ? hm(navStopAt(k)) : '', on: k === pick })))
+      .join(''));
+  draw();
+  d.querySelector('.ot-pick.on')?.scrollIntoView?.({ block: 'center' });
+  d.addEventListener('click', ev => {
+    const k = Number(ev.target.closest('[data-k]')?.dataset.k ?? NaN);
     if (!Number.isFinite(k)) return;
-    d.shut();
-    if (k === rs.j) return;
+    pick = k;
+    draw();
+    if (k === rs.j) return out.clear();
     const stop = rs.stops[k];
-    const at = navStopAt(k) ?? Date.now();
-    const dest = navDest(navNow());
-    ctx.status(W(`在 ${stop.name} 下車：重新規劃之後的路…`, `Off at ${stop.name}: replanning…`));
-    navChangeOff(k, await restFrom({ name: stop.name, lat: stop.lat, lon: stop.lon }, dest, at));
-    ctx.status(W(`改在 ${stop.name} 下車`, `Getting off at ${stop.name}`));
+    out.show(x => findOff(x, navDest(x), x.plan.then || [], navDeps(), k), W(`改在 ${stop.name} 下車`, `Getting off at ${stop.name}`));
   });
-}
-// On board, somewhere else: the stop of this ride nearest it, or the one you
-// were getting off at, whichever has you there sooner; the rest planned from
-// it, the trip going on (feedback: a new plan from here on a
-// bus was no use).
-async function onBoardTo(to, then) {
-  const n = navNow();
-  if (!n) return;
-  const rs = n.ride;
-  // (Its stops not known: off where it was, the rest from there.)
-  if (!rs) {
-    const l = n.plan.legs[n.i];
-    ctx.status(W(`去 ${to.name}：重新規劃 ${l.to.name} 之後的路…`, `To ${to.name}: replanning after ${l.to.name}…`));
-    const rest = await restFrom({ name: l.to.name, lat: l.to.lat, lon: l.to.lon }, to, l.arr);
-    if (navNow()?.plan !== n.plan) return ctx.status('');
-    navRetarget(to, then);
-    navRest(rest);
-    return ctx.status(W(`去 ${to.name}：在 ${l.to.name} 下車`, `To ${to.name}: off at ${l.to.name}`));
-  }
-  const from = Math.max(rs.i + 1, nextOf(n));
-  let near = from;
-  for (let k = from; k < rs.stops.length; k++) if (meters(rs.stops[k].lat, rs.stops[k].lon, to.lat, to.lon) < meters(rs.stops[near].lat, rs.stops[near].lon, to.lat, to.lon)) near = k;
-  const ks = [...new Set([near, rs.j])].filter(k => k >= from && k < rs.stops.length);
-  ctx.status(W(`去 ${to.name}：找在哪一站下車…`, `To ${to.name}: finding the stop…`));
-  const tries = await Promise.all(
-    ks.map(async k => {
-      const st = rs.stops[k];
-      const rest = await restFrom({ name: st.name, lat: st.lat, lon: st.lon }, to, navStopAt(k) ?? Date.now());
-      return { k, rest, arr: rest.at(-1)?.arr ?? Infinity };
-    })
-  );
-  const best = tries.sort((a, b) => a.arr - b.arr)[0];
-  if (!best || navNow()?.plan !== n.plan) return ctx.status('');
-  navRetarget(to, then);
-  navChangeOff(best.k, best.rest);
-  ctx.status(W(`去 ${to.name}：在 ${rs.stops[best.k].name} 下車`, `To ${to.name}: off at ${rs.stops[best.k].name}`));
 }
 // Still on the bus (or train) past your stop: off at the next one (`k`), the rest from there.
 async function stayedOn({ k, was, stop }) {
   const n = navNow();
   if (!n?.ride) return;
   ctx.status(W(`過了 ${was}：改在 ${stop.name} 下車，重新規劃之後的路…`, `Past ${was}: off at ${stop.name}, replanning…`));
-  const rest = await restFrom({ name: stop.name, lat: stop.lat, lon: stop.lon }, navDest(n), navStopAt(k) ?? Date.now());
+  const at = navStopAt(k) ?? Date.now();
+  let q = null;
+  // (The way it had is behind you now: asked again when it couldn't be read, a walk the last resort.)
+  for (const ms of [0, 5000, 15_000]) {
+    if (ms) await wait(ms);
+    if (navNow()?.plan !== n.plan) return;
+    if ((q = await hop(stop, navDest(n), at, navDeps()))) break;
+  }
   if (navNow()?.plan !== n.plan) return ctx.status('');
-  navChangeOff(k, rest);
+  navChangeOff(k, (q || walkPlan(stop, navDest(n), at)).legs);
   ctx.status(W(`過了 ${was}：改在 ${stop.name} 下車`, `Past ${was}: off at ${stop.name}`));
 }
 // A ride ahead with none left to catch from where it boards (started half
 // way, the trip's times put right): the rest of the trip planned again from
-// there, leaving when you'll be there.
+// there, leaving when you'll be there. (Nothing found: the trip as it is.)
 async function restAfter({ k, at }) {
   const n = navNow();
   const from = n?.plan.legs[k]?.to;
   if (!from || from.lat == null) return;
-  const rest = await restFrom({ name: from.name || '', lat: from.lat, lon: from.lon }, navDest(n), at ?? Date.now());
-  if (navNow()?.plan !== n.plan) return;
-  navRest(rest, k);
+  const q = await hop(from, navDest(n), at ?? Date.now(), navDeps());
+  if (q && navNow()?.plan === n.plan) navRest(q.legs, k);
 }
 const nextOf = n => {
   const rs = n.ride;
@@ -3532,25 +3595,6 @@ const nextOf = n => {
   }
   return Math.min(best, rs.stops.length - 1);
 };
-// The rest of a trip from a stop, leaving when you get there: the planner's
-// best way; next to the place, or nothing found, a walk.
-async function restFrom(stop, dest, at) {
-  const d = meters(stop.lat, stop.lon, dest.lat, dest.lon);
-  const walk = () => {
-    const { dist, sec: dur } = walkGuess(d);
-    return [{ mode: 'walk', from: stop, to: dest, dep: at, arr: at + dur * 1000, dur, dist, straight: true }];
-  };
-  if (d < 400) return walk();
-  try {
-    const r = await planTrip(ctx.data, stop, dest, { at, by: 'depart', modes: tripModes, ebike: ebikeNow() });
-    const res = (await lastRound(r)) || r;
-    const best = ownPick(res.plans, ebikeNow());
-    return best?.legs?.length ? best.legs : walk();
-  } catch {
-    return walk();
-  }
-}
-
 // ---- Saving a trip (釘選行程): a name, an optional time, maybe every weekday ------------------------------
 
 // A point's name for a trip's end: one of your places within 300 m, else as given.
@@ -3571,7 +3615,7 @@ function saveTripSheet(c, { edit = null } = {}) {
   const alt = (x.alt || []).map(a => ({ days: new Set(a.days), time: a.time, back: a.back }));
   const WD = en ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : [...'日一二三四五六'];
   const d = sheet(`${sheetHead(edit ? W('編輯行程', 'Edit trip') : W('釘選行程', 'Pin trip'), '', tile('route', COLOR.route))}
-    <div class="ot-field"><span>${W('從哪裡到哪裡', 'From and to')}</span><div class="ot-nav-menu" id="st-ends"></div></div>
+    <div class="ot-field"><span>${W('從哪裡到哪裡', 'From and to')}</span><div class="q-rowcard" id="st-ends"></div></div>
     <label class="ot-field"><span>${W('名稱', 'Name')}</span><input id="st-name" maxlength="24" value="${e(x.name)}" placeholder="${W('上學、回家', 'School, Home')}"></label>
     <div class="ot-field"><span>${W('每週這幾天（可不選）', 'Days each week (optional)')}</span><div class="q-chips ot-weekdays" id="st-days"></div>
       <div class="q-chips ot-quick"><button class="q-chip" type="button" data-quick="12345">${W('平日', 'Weekdays')}</button><button class="q-chip" type="button" data-quick="0123456">${W('每天', 'Daily')}</button><button class="q-chip" type="button" data-quick="06">${W('週末', 'Weekends')}</button><button class="q-chip" type="button" data-quick="">${W('不固定', 'Any')}</button></div></div>
@@ -3596,7 +3640,9 @@ function saveTripSheet(c, { edit = null } = {}) {
       .join('')}${alt.length < 4 ? `<button class="q-more ot-link" type="button" data-alt-add="1">${icon('plus')}<span>${W('某幾天時間不一樣', 'Different times some days')}</span></button>` : ''}`;
   };
   const drawEnds = () =>
-    (d.querySelector('#st-ends').innerHTML = `<button class="ot-row-btn" type="button" data-end="from">${icon('pin')}<span><b>${e(from ? from.name : HERE)}</b><small>${from ? W('出發', 'From') : W('出發：每次從你在的地方', 'From: wherever you are')}</small></span></button><button class="ot-row-btn" type="button" data-end="to">${icon('pin')}<span><b>${e(shown(to.name))}</b><small>${W('目的地', 'To')}</small></span></button>`);
+    (d.querySelector('#st-ends').innerHTML =
+      pickRow({ attrs: 'data-end="from"', mark: tile('pin', COLOR.route, 'sm'), title: from ? from.name : HERE, small: from ? W('出發', 'From') : W('出發：每次從你在的地方', 'From: wherever you are') }) +
+      pickRow({ attrs: 'data-end="to"', mark: tile('pin', COLOR.place, 'sm'), title: shown(to.name), small: W('目的地', 'To') }));
   drawEnds();
   drawDays();
   drawAlt();

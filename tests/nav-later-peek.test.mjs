@@ -49,8 +49,9 @@ test('on a train, the trip’s own YouBike stations are on the map to the last p
   assert.equal(l.bare, true, 'followed, a bare bike; counts once you zoom in yourself');
 });
 
-test('the trip under way is planned again when its stretches after a stop came from an older app', () => {
-  assert.match(src, /const stale = resume && !p\.keep && p\.then\?\.length && p\.later\?\.length && p\.later\.some\(q => q\.planV !== PLAN_V\)/);
+test('the stretch after a stop is found while you ride, whenever the one there is missing, an older app’s or for the other way of leaving', () => {
+  assert.match(src, /if \(a === 'later'\) return laterFill\(\)/);
+  assert.match(src, /const parked = parkedAt\(p\);\n  if \(nextStretch\(p, parked, Date\.now\(\), PLAN_V\)\) return;/);
   assert.match(src, /laterIn\(later, \{ replace: true \}\)/);
   assert.match(src, /function laterIn\(later, opts\) \{\n  navLater\(laterNow\(later\), opts\);[^}]*navDraw\(n\.plan, n\.i\)/);
 });

@@ -58,7 +58,9 @@ export function troubleHtml(t, now = Date.now(), deadline = 0) {
   // One question, one tap: off its way, got off, heading elsewhere.
   if (t.kind === 'wrong' || t.kind === 'off' || t.kind === 'lost') {
     const q = t.kind === 'wrong' ? W('好像搭錯車了？', 'Wrong one?') : t.kind === 'off' ? W('好像已經下車了？', 'Got off already?') : W('不照這條路走了？', 'Going another way?');
-    return `<div class="ot-nav-ask ot-trouble-q" data-trouble="${t.kind}"><span>${q}</span><button type="button" data-nav="replan">${W('從這裡重新規劃', 'Replan from here')}</button>${t.kind === 'wrong' ? x : ''}</div>`;
+    // (Its two answers side by side: still aboard, asked no more for a while; or on from here.)
+    const no = t.kind === 'lost' ? '' : `<button type="button" data-nav="tr-aboard">${t.kind === 'off' ? W('還在車上', 'Still on board') : W('沒搭錯', 'It’s right')}</button>`;
+    return `<div class="ot-nav-ask ot-trouble-q" data-trouble="${t.kind}"><span>${q}</span><div class="ot-ask-acts">${no}<button class="go" type="button" data-nav="replan">${W('從這裡重新規劃', 'Replan from here')}</button></div></div>`;
   }
   // (Not whole yet: shown once it is.)
   if (t.best === undefined) return '';
@@ -72,7 +74,7 @@ export function troubleHtml(t, now = Date.now(), deadline = 0) {
   if (t.best) rows.push(`<button class="ot-trouble-row best" type="button" data-nav="tr-best">${icon(rides(t.best)[0]?.mode || (t.best.legs.some(l => l.mode === 'bike') ? 'bike' : 'walk'))}<span>${W('最快', 'Fastest')}・${e(bestText(t.best))}</span>${when(t.best.arr)}</button>`);
   // Nothing to choose: 下一班 already taken and nothing quicker (the line above says it).
   // No run to wait for and nothing found: the full replan, one tap.
-  if (!t.best && (!t.next || t.next.taken)) return t.next ? '' : `<div class="ot-nav-ask ot-trouble-q" data-trouble="${t.kind}"><span>${titleOf(t)}</span><button type="button" data-nav="replan">${W('重新規劃', 'Replan')}</button>${x}</div>`;
+  if (!t.best && (!t.next || t.next.taken)) return t.next ? '' : `<div class="ot-nav-ask ot-trouble-q" data-trouble="${t.kind}"><span>${titleOf(t)}</span>${x}<div class="ot-ask-acts"><button class="go" type="button" data-nav="replan">${W('重新規劃', 'Replan')}</button></div></div>`;
   return `<div class="ot-trouble" data-trouble="${t.kind}"><div class="ot-trouble-h"><b>${titleOf(t)}</b>${x}</div>${rows.join('')}</div>`;
 }
 const titleOf = t =>

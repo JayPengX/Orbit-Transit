@@ -14,6 +14,10 @@ export const COLOR = { bus: '#22c55e', tra: '#0ea5e9', hsr: '#f97316', metro: '#
 
 // A colour tile holding one of the app's glyphs (ui.mjs icon names), or a word (`word`).
 export const tile = (glyph, color = '', size = '', word = false) => `<span class="q-tile${size ? ` ${size}` : ''}"${color ? ` style="--t:${color}"` : ''} aria-hidden="true">${word ? e(glyph) : icon(glyph)}</span>`;
+// One of a card's choices (a stop, a departure, a way, a dock): its tile, its name, a line, a value at
+// its end, and a tick on the one it is now. `attrs`: its data-…, as html.
+export const pickRow = ({ attrs = '', mark = '', title = '', small = '', value = '', on = false }) =>
+  `<button class="q-ritem ot-pick${on ? ' on' : ''}" type="button" ${attrs}${on ? ' aria-current="true"' : ''}>${mark}<span class="q-ritem-text"><span class="q-ritem-title">${e(title)}</span>${small ? `<small>${e(small)}</small>` : ''}</span>${value ? `<span class="q-ritem-value">${e(value)}</span>` : ''}${on ? icon('check') : ''}</button>`;
 // A brand's own logo as a tile, on a white plate: TPASS 行政院通勤月票 (its wordmark from
 // tpass.tw) and YouBike (its smile-and-bike wordmark from youbike.com.tw).
 const logoTile = (name, size = '') => `<span class="q-tile ot-logo${size ? ` ${size}` : ''}" aria-hidden="true"><img src="./img/${name}.png" alt="" width="40" height="40" decoding="async"></span>`;

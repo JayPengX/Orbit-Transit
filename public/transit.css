@@ -1163,6 +1163,7 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
     left: calc(var(--ot-side-l) + var(--ot-side-w) + 12px);
   }
   .ot-map-panel :is(.ot-nav-top, .ot-nav-bottom, .ot-pickbar-box) {
+    box-sizing: border-box;
     left: var(--ot-side-l);
     right: auto;
     width: var(--ot-side-w);
@@ -1345,9 +1346,9 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
   font: 600 12.5px/16px var(--q-font);
   white-space: nowrap;
 }
-/* (家 not set yet: its tile tinted, waiting for a tap.) */
+/* (家 not set yet: its tile quiet, its glyph in its colour, waiting for a tap.) */
 .ot-fav.ghost {
-  background: color-mix(in oklab, var(--t) 20%, var(--q-surface));
+  background: var(--q-fill-3);
   color: var(--q-label);
 }
 .ot-fav.ghost .q-tile {
@@ -1374,7 +1375,7 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
   stroke-width: 2.4;
 }
 
-/* 建議's first: a solid block in its own colour (--sg), white over it (home.mjs hero). */
+/* 建議's first: a block in its own colour, white over it (home.mjs hero; ui.mjs wayStyle). */
 .ot-sgx {
   display: grid;
   gap: 12px;
@@ -1383,7 +1384,7 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
   padding: 14px 16px 16px;
   border: 0;
   border-radius: var(--q-r-card, 22px);
-  background: color-mix(in oklab, var(--sg) 74%, #000);
+  background: linear-gradient(155deg, var(--q-hc-b, var(--q-hero-b)) 30%, var(--q-hc-a, var(--q-hero-a)) 100%);
   color: #fff;
   font: inherit;
   text-align: left;
@@ -1474,10 +1475,10 @@ html[data-app][data-app] .ot-sgx .ot-count small {
 .ot-sgx .ot-bstat small {
   color: rgba(255, 255, 255, 0.8);
 }
-/* (Its legs: white chips with the line's colour as ink, walking plain white.) */
+/* (Its legs: white chips, near-black words; walking plain white.) */
 .ot-sgx .ot-leg:not(.walk) {
   background: #fff;
-  color: color-mix(in oklab, var(--c, var(--sg)) 80%, #000);
+  color: #111318;
 }
 .ot-sgx .ot-leg.walk,
 .ot-sgx .ot-leg-sep {
@@ -3517,25 +3518,33 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* Off its way, or a later way that still makes it: a question, one tap. */
-.ot-nav-ask {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px 8px 16px;
-  background: color-mix(in srgb, var(--q-orange) 16%, transparent);
-  color: var(--q-orange);
-  font: 600 13px/18px var(--q-font);
-}
-/* 停著 / 還車 settled: said quietly, the other a tap (not a warning). */
-.ot-nav-ask.ot-park-set {
+/* A question under way (off its way, keep the bike or return it): a card in the card, its words plain
+   to read, its answers capsules side by side. */
+.ot-nav-ask,
+.ot-trouble {
+  margin: 10px;
+  border-radius: 16px;
   background: var(--q-fill-3);
   color: var(--q-label);
 }
-.ot-nav-ask.ot-park-set button {
-  background: var(--q-fill-3);
-  color: var(--q-accent);
+.ot-nav-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 10px 10px 14px;
+  font: 600 15px/20px var(--q-font);
 }
+.ot-ask-acts {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 8px;
+  margin-left: -4px;
+}
+.ot-ask-acts.ot-ask-acts button {
+  flex: 1 1 auto;
+}
+/* 停著 / 還車 settled: said quietly, the other a tap (not a warning). */
 .ot-nav-ask span {
   flex: 1;
   min-width: 0;
@@ -3545,12 +3554,18 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
 }
 .ot-nav-ask button {
   flex: none;
-  padding: 6px 12px;
+  min-height: 38px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
-  background: var(--q-orange);
+  background: var(--q-fill-2);
+  color: var(--q-label);
+  font: 600 14px/18px var(--q-font);
+  white-space: nowrap;
+}
+.ot-nav-ask button.go {
+  background: var(--q-hero-b, var(--q-accent));
   color: #fff;
-  font: 600 13px/16px var(--q-font);
 }
 .ot-nav-ask button.x {
   display: grid;
@@ -3586,16 +3601,15 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
 .ot-trouble {
   display: grid;
   gap: 6px;
-  padding: 8px 10px 10px 16px;
-  background: color-mix(in srgb, var(--q-orange) 16%, transparent);
+  padding: 6px 8px 8px;
 }
 .ot-trouble-h {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 30px;
-  color: var(--q-orange);
-  font: 600 13px/18px var(--q-font);
+  min-height: 32px;
+  padding-left: 6px;
+  font: 600 15px/20px var(--q-font);
 }
 .ot-trouble-h b {
   flex: 1;
@@ -3623,17 +3637,17 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 46px;
   padding: 8px 12px;
   border: 0;
-  border-radius: var(--q-r-cell);
+  border-radius: 12px;
   background: var(--q-fill-3);
   color: var(--q-label);
-  font: 600 14px/18px var(--q-font);
+  font: 600 15px/20px var(--q-font);
   text-align: left;
 }
 .ot-trouble-row.best {
-  background: var(--q-orange);
+  background: var(--q-hero-b, var(--q-accent));
   color: #fff;
 }
 .ot-trouble-row .ot-i {
@@ -3691,6 +3705,9 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   padding: 12px;
   border-radius: 24px;
 }
+body.ot-navigating:not(.ot-nav-min) .q-toast:not([popover]) {
+  bottom: calc(var(--q-nav, 0px) + var(--ot-nav-h, 0px) + 20px);
+}
 .ot-nav-eta {
   display: flex;
   align-items: center;
@@ -3725,10 +3742,27 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
 .ot-nav-eta em.bad {
   color: var(--q-red);
 }
-.ot-nav-end {
+/* Its buttons, each on a fill of its own (12-29: bare glyphs on the card read as nothing to tap);
+   結束 a red wash, not the loudest thing on the screen. */
+.ot-nav-eta > button {
   flex: none;
-  background: var(--q-red);
-  color: #fff;
+  min-height: 42px;
+}
+.ot-nav-eta > .q-btn {
+  padding: 0 15px;
+  font-size: 16px;
+}
+.ot-nav-eta > .ot-nav-adj {
+  background: var(--q-fill-2);
+  color: var(--q-label);
+}
+.ot-nav-eta > .ot-nav-end {
+  background: color-mix(in srgb, var(--q-red) 20%, transparent);
+  color: var(--q-red);
+}
+.ot-nav-eta > .ot-nav-apps {
+  width: 42px;
+  height: 42px;
 }
 .ot-nav-bottom .ot-nav-grip {
   height: 12px;
@@ -3913,13 +3947,35 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
   display: block;
   height: 72px;
 }
-/* The ⋯ sheet, 改下車站, 改搭別班: rows, one tap each. */
-.ot-nav-menu {
-  margin-top: 8px;
+/* 調整行程's tools: one card of four or five, each its tile and its name under it. */
+.ot-nav-tools.ot-nav-tools {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0;
+  margin-top: 14px;
+  padding: 6px 4px;
+  border-radius: var(--q-r-card);
+  background: var(--o2-card, var(--q-surface));
 }
-.ot-nav-menu .q-ritem {
-  color: var(--q-label);
-  text-decoration: none;
+.ot-nav-tools > .q-tcard.q-tcard {
+  align-items: center;
+  gap: 7px;
+  min-height: 0;
+  padding: 10px 2px;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+}
+.ot-nav-tools > .q-tcard > .q-tile {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+.ot-nav-tools > .q-tcard > strong {
+  margin: 0;
+  font: 500 13px/17px var(--q-font);
 }
 @keyframes ot-nav-ping {
   0% {
@@ -4981,53 +5037,78 @@ html.mm-fulled body {
   display: grid;
   gap: 8px;
 }
-.ot-row-btn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+/* One of a card's choices (look.mjs pickRow): the one it is now ticked, in the app's colour. */
+.ot-pick {
   width: 100%;
-  min-height: 52px;
-  box-sizing: border-box;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--q-sheet-cell, var(--q-surface));
-  color: var(--q-label);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
 }
-.ot-row-btn > span {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.ot-row-btn b {
-  font: 600 16px/21px var(--q-font);
-}
-.ot-row-btn small {
-  color: var(--q-label-2);
-  font: 400 13px/17px var(--q-font);
-}
-.ot-row-btn > .ot-i {
+.ot-pick > .ot-i {
+  flex: none;
+  width: 20px;
+  height: 20px;
   color: var(--q-accent);
+  stroke-width: 2.6;
 }
-.ot-row-btn:disabled {
+.ot-pick.on .q-ritem-title {
+  color: var(--q-accent);
+  font-weight: 600;
+}
+.ot-pick:disabled {
   opacity: 0.5;
 }
-.ot-row-btn.on {
-  box-shadow: inset 0 0 0 2px var(--q-accent);
+/* A change to the trip under way, before it's made (tab-map changeOut): when you'd be there and the way,
+   at the sheet's foot whatever the list's length, its two answers under it. */
+.ot-edit-out:empty {
+  display: none;
 }
-.ot-row-btn time {
-  flex: none;
+.ot-edit-out {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  margin: 14px -20px 0;
+  padding: 14px 20px 4px;
+  border-top: 0.5px solid var(--q-sep);
+  background: var(--q-sheet);
+}
+.ot-edit-wait,
+.ot-edit-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 6px 0 10px;
   color: var(--q-label-2);
-  font: 600 15px/20px var(--q-font);
+  font: 500 15px/20px var(--q-font);
+}
+.ot-edit-none b {
+  color: var(--q-label);
+}
+.ot-edit-wait i {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.ot-edit-res {
+  display: grid;
+  gap: 8px;
+}
+.ot-edit-res p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 0;
+  color: var(--q-label-2);
+  font: 500 15px/20px var(--q-font);
+}
+.ot-edit-res p b {
+  color: var(--q-label);
+  font: 600 32px/36px var(--q-font-rounded);
   font-variant-numeric: tabular-nums;
 }
 /* 編輯行程: the places to go as one card, numbered (the one you're heading
    to now lit), a quiet × at each row's end; adding a stop is a chip under it. */
-.ot-stops {
+.ot-edit {
   margin-top: 8px;
 }
 .ot-stop {
@@ -6072,20 +6153,23 @@ html[lang='en'] .ot-sn-tap {
   font-size: 15px;
   line-height: 42px;
 }
-/* YouBike timer: the time big, then 換了一台 / 已還車. */
-.ot-rent-now {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 8px 4px 12px;
+/* YouBike timer: its card (the kit's hero), the free half hour as a bar along its foot. */
+.ot-rent-bar {
+  display: block;
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--q-hc-on) 26%, transparent);
 }
-.ot-rent-now b {
-  font: 700 40px/44px var(--q-font-rounded);
-  font-variant-numeric: tabular-nums;
+.ot-rent-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--q-hc-on);
 }
-.ot-rent-now span {
-  color: var(--q-label-2);
-  font: 500 15px/20px var(--q-font);
+.ot-rent-body > .q-section-head {
+  margin-top: 18px;
 }
 .ot-rent-acts {
   display: grid;
@@ -6632,10 +6716,8 @@ html[lang='en'] .ot-sn-tap {
   color: var(--q-label-2);
   font: 400 13px/1.2 var(--q-font);
 }
-/* 換條分支: a branch that gets there sooner says so in green (tab-map branchSheet). */
-.ot-nav-menu .q-ritem-value.ot-sooner { color: var(--q-green, #34c759); font-weight: 600; }
-/* 換條分支: a long way wraps to a second line, never cut or shrunk (feedback). */
-.ot-branch .q-ritem-title { white-space: normal; text-overflow: clip; font-size: 16px; }
+/* 換走法: a long way wraps to a second line, never cut or shrunk (feedback). */
+.ot-ways .q-ritem-title { white-space: normal; text-overflow: clip; }
 /* A notice's end, the operator's (look.mjs saidRows). */
 .ot-said-row .ot-said-until { margin-top: 6px; color: var(--q-muted); font-size: 13px; }
 
@@ -6730,7 +6812,7 @@ button.ot-plan .ot-plan-sub:not(.warn) {
 }
 .ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child,
 .ot-plan.on > .ot-plan-summary {
-  background: var(--pcb, color-mix(in oklab, var(--pc, var(--q-accent)) 62%, #000));
+  background: linear-gradient(155deg, var(--q-hc-b, var(--q-hero-b)) 30%, var(--q-hc-a, var(--q-hero-a)) 100%);
   box-shadow: none;
   color: #fff;
 }
@@ -6765,15 +6847,15 @@ button.ot-plan .ot-plan-sub:not(.warn) {
 }
 /* (html[data-app]: over the native look's tags as plain words in the app's colour, board.css.) */
 html[data-app] :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fff;
-  color: color-mix(in oklab, var(--pc, var(--q-accent)) 80%, #000);
+  color: #fff;
   font-weight: 700;
+}
+:is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-tag-ai {
+  display: none;
 }
 :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) .ot-leg:not(.walk) {
   background: #fff;
-  color: color-mix(in oklab, var(--c, var(--pc)) 80%, #000);
+  color: #111318;
 }
 :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .ot-plan.on > .ot-plan-summary) :is(.ot-leg.walk, .ot-leg-sep) {
   color: rgba(255, 255, 255, 0.86);
@@ -6781,7 +6863,7 @@ html[data-app] :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .
 
 /* Navigation shrunk: a block in the step's colour (--c), white over it, never a grey pill. */
 .ot-nav-mini-b {
-  background: color-mix(in oklab, var(--c, var(--q-accent)) 62%, #000);
+  background: var(--q-hc-b, var(--q-hero-b));
   color: #fff;
 }
 .ot-nav-mini-b .ot-nav-i,
@@ -6804,83 +6886,75 @@ html[data-app] :is(.ot-plans:not(.ot-plans-rest) > button.ot-plan:first-child, .
   font-weight: 700;
 }
 
-/* A way opened, its steps (feedback: "still plain, the two sides empty"):
-   each a block across the sheet, its glyph, what to do, its time on the right.
-   A ride is a block of its line's colour with white over it; a walk, a stop
-   and the end are grey. No line between them: the blocks follow one another. */
+/* A way opened, its steps: one card read top to bottom, each its tile, what to do, its time on the
+   right, joined by a line in its ride's colour (a walk's dotted). (12-29: each a block filled with its
+   line's colour was a stack of slabs, YouBike's brown.) */
 .ot-plan.on .ot-steps {
-  gap: 6px;
-  margin-top: 4px;
+  margin-top: 12px;
+  padding: 6px 0;
+  border-radius: 20px;
+  background: var(--q-fill-4);
 }
 .ot-plan.on .ot-steps li {
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   grid-template-areas: 'i what time';
-  align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--q-fill-3);
+  padding: 10px 14px 12px;
 }
 .ot-plan.on .ot-steps li::before {
-  display: none;
+  top: 50px;
+  bottom: -6px;
+  left: 30px;
+  width: 4px;
+  opacity: 1;
+}
+.ot-plan.on .ot-steps li.walk::before {
+  border-radius: 0;
+  background: radial-gradient(circle, var(--q-label-3) 2px, transparent 2.3px) 0 0 / 4px 9px;
 }
 .ot-plan.on .ot-step-i {
   grid-area: i;
-  align-self: start;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+.ot-plan.on .ot-step-i .ot-i {
+  width: 20px;
+  height: 20px;
+}
+.ot-plan.on .ot-steps li.walk .ot-step-i {
+  background: var(--q-fill-2);
+  color: var(--q-label);
 }
 .ot-plan.on .ot-step-what {
   grid-area: what;
 }
+.ot-plan.on .ot-step-what b {
+  font: 600 16px/21px var(--q-font);
+}
+.ot-plan.on .ot-steps :is(.end, .stop) .ot-step-what {
+  align-self: center;
+}
+.ot-plan.on .ot-step-gm {
+  margin-top: 8px;
+  padding: 6px 12px 6px 10px;
+  font-size: 13px;
+}
 .ot-plan.on .ot-step-time {
   grid-area: time;
-  align-self: start;
   padding-top: 0;
   color: var(--q-label);
-  font: 700 17px/22px var(--q-font-rounded);
+  font: 600 16px/21px var(--q-font-rounded);
   text-align: right;
 }
-.ot-plan.on .ot-steps li.walk .ot-step-i {
-  background: var(--q-fill-1);
-  color: var(--q-label);
+.ot-plan.on .ot-steps li.end .ot-step-time {
+  align-self: center;
 }
-.ot-plan.on .ot-steps li.ride {
-  background: color-mix(in oklab, var(--c) 62%, #000);
-  color: #fff;
-}
-.ot-plan.on .ot-steps li.ride :is(.ot-step-time, .ot-step-what b) {
-  color: #fff;
-}
-.ot-plan.on .ot-steps li.ride .ot-step-what small {
-  color: rgba(255, 255, 255, 0.84);
-}
-.ot-plan.on .ot-steps li.ride .ot-step-i:not(.ot-logo) {
-  background: #fff;
-  color: color-mix(in oklab, var(--c) 80%, #000);
-}
-.ot-plan.on .ot-steps li.ride .ot-live {
-  color: #ffd68a;
-}
-.ot-plan.on .ot-steps li.ride .ot-step-gm {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-}
-.ot-plan.on .ot-steps li.end {
-  background: color-mix(in oklab, #ff453a 80%, #000);
-  color: #fff;
-}
-.ot-plan.on .ot-steps li.end :is(.ot-step-time, .ot-step-what b) {
-  color: #fff;
-}
-.ot-plan.on .ot-steps li.end .ot-step-i {
-  background: #fff;
-  color: #d70015;
+/* (The step the map is on.) */
+/* (YouBike's white plate kept off a white card.) */
+.ot-plan.on .ot-step-i.ot-logo {
+  outline: 0.5px solid var(--q-sep);
 }
 .ot-plan.on .ot-steps li.lit {
-  box-shadow: 0 0 0 3px var(--q-label);
-}
-.ot-plan.on .ot-steps li.walk.lit {
-  background: var(--q-fill-2);
+  background: var(--q-fill-3);
 }

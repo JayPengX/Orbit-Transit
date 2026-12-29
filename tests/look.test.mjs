@@ -42,3 +42,10 @@ test("a route's stops: 進站中 / 即將進站 at the list's own size, no pill,
   }
 });
 
+
+test("a way opened: its ride's colour as a clean deep block; one too light for white words gets none (12-29: olive slabs)", async () => {
+  const { wayStyle } = await import('../public/lib/ui.mjs');
+  assert.equal(wayStyle(''), '');
+  assert.equal(wayStyle('#fde047'), '', 'a yellow line');
+  assert.match(wayStyle('#0070bd'), /--pc:#0070bd/);
+});

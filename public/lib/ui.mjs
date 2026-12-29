@@ -123,8 +123,13 @@ const MODE_COLOR = { walk: '#8a92a3', bike: '#f5b301', bus: '#22c55e', metro: '#
 // A line's colour deepened in its own hue just far enough for white words over it (the kit's heroColors):
 // 5900's bright green chip read at about 2:1 under its white number, and YouBike's amber went olive-brown
 // as a card (Jay 12-24, "hard to read"). An older kit without it: the colour as it is, its ink by inkOn.
-export const deepOf = c => kitBrand.heroColors?.(c)?.b || c;
-export const inkOnDeep = c => (kitBrand.heroColors ? '#fff' : inkOn(c));
+// Too light for white words (YouBike's amber, 環狀線's yellow): deepened that far it is brown, whatever its
+// hue, so it stays itself with near-black words (Jay 12-29: 路線 and its YouBike step were brown slabs).
+const tooLight = c => kitBrand.contrast(c, '#ffffff') < 2.25;
+export const deepOf = c => (tooLight(c) ? c : kitBrand.heroColors(c)?.b || c);
+export const inkOnDeep = c => (tooLight(c) ? kitBrand.INK_ON : '#fff');
+// A way's card in its main ride's colour (the kit's hero); a colour too light for one: the app's own.
+export const wayStyle = c => (!c || tooLight(c) ? '' : `--pc:${c};${kitUI.heroStyle(c)}`);
 export function inkOn(hex) {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
   if (!m) return '#fff';

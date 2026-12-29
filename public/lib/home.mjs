@@ -19,7 +19,7 @@ import { tripNow, keptLead, pinnedTrainsNext, rideNow } from './tab-go.mjs';
 import { stopsEta, etaFor } from './bus.mjs';
 import { nearBusRows, nearBikes, inTime } from './near-ui.mjs';
 import { nearStops, keptNear, keepNear, nearMoved, fitStrips } from './bus-ui.mjs';
-import { stationLabel, icon, legChips, fitLegs } from './ui.mjs';
+import { wayStyle, stationLabel, icon, legChips, fitLegs } from './ui.mjs';
 import { COLOR, PLACE_COLOR, tile, tripTile, tripIconKey, bikeTile, bikeStats, countHtml, tick, tag } from './look.mjs';
 import { tripKey } from './store.mjs';
 import { e, hm, distText, meters, shown } from './util.mjs';
@@ -182,7 +182,7 @@ export function createHome(box, ctx, act) {
   const hero = (x, s, big) => {
     const facts = s.facts.filter(Boolean).map(f => `<span>${e(f)}</span>`).join('');
     const stack = x.kind === 'bike';
-    return `<button class="ot-sgx q-press${stack ? ' is-stack' : ''}" type="button" data-sg="${e(x.key)}" style="--sg:${s.color || COLOR.route}"><span class="ot-sgx-top">${s.tile}<span class="ot-sgx-what"><small>${e(s.eyebrow)}</small><b>${e(shown(s.title))}</b></span>${s.live ? `<span class="ot-sgx-live">${W('即時', 'Live')}</span>` : ''}</span>${big || facts ? `<span class="ot-sgx-main">${big}${facts || s.warn ? `<span class="ot-sgx-facts">${facts}${s.warn ? tag(s.warn, 'red') : ''}</span>` : ''}</span>` : ''}${s.sub ? `<small class="ot-sgx-sub">${e(s.sub)}</small>` : ''}${s.body || ''}</button>`;
+    return `<button class="ot-sgx q-press${stack ? ' is-stack' : ''}" type="button" data-sg="${e(x.key)}" style="${e(wayStyle(s.color || COLOR.route))}"><span class="ot-sgx-top">${s.tile}<span class="ot-sgx-what"><small>${e(s.eyebrow)}</small><b>${e(shown(s.title))}</b></span>${s.live ? `<span class="ot-sgx-live">${W('即時', 'Live')}</span>` : ''}</span>${big || facts ? `<span class="ot-sgx-main">${big}${facts || s.warn ? `<span class="ot-sgx-facts">${facts}${s.warn ? tag(s.warn, 'red') : ''}</span>` : ''}</span>` : ''}${s.sub ? `<small class="ot-sgx-sub">${e(s.sub)}</small>` : ''}${s.body || ''}</button>`;
   };
 
   const sugHtml = list => {
