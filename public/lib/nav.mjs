@@ -23,7 +23,7 @@ import { rental, startRental, endRental, rentalStep, swapDocks, FREE_MS, WARN_MS
 import { traLive, traTrain, dayTrips, railStations, railSpan, netDates } from './raildata.mjs';
 import { metroStops } from './metro.mjs';
 import { busWhere, trainWhere, trainByTime, rideOn, rideAlong, busAhead, nearestStop, countText, trainFor, routeCum, alongRoute, offRide, ridePace, aheadByPace, pointAlong, pickBus, busGap, busComing } from './navlive.mjs';
-import { icon, MODE_NAME, legColor, wayStyle, legLabel, sheet, sheetHead, trainKind } from './ui.mjs';
+import { icon, MODE_NAME, legColor, bandStyle, wayStyle, legLabel, sheet, sheetHead, trainKind } from './ui.mjs';
 import { e, hm, minsText, meters, walkSec, decodeLine, isRide, rides, readSaved, UNREAD, writeJson, shown, distText } from './util.mjs';
 import { changed } from './underway.mjs';
 import { branchesOf } from './branch.mjs';
@@ -1289,7 +1289,7 @@ export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction
     const drift = state.done || !plan.legs.slice(state.i).some(isRide) ? 0 : Math.round((times.eta - plan.arr) / 60_000);
     const driftText = Math.abs(drift) >= 2 ? `<em class="${drift > 0 ? 'bad' : 'good'}">${drift > 0 ? W(`晚 ${drift} 分`, `${drift} min late`) : W(`早 ${-drift} 分`, `${-drift} min early`)}</em>` : '';
     const fold = state.fold;
-    const topHtml = `<div class="ot-nav-top${offNext ? ' alert' : ''}${coming ? ' coming' : ''}${on ? ' aboard' : ''}${fold.top ? ' folded' : ''}" style="--c:${e(legColor(l))}">
+    const topHtml = `<div class="ot-nav-top${offNext ? ' alert' : ''}${coming ? ' coming' : ''}${on ? ' aboard' : ''}${fold.top ? ' folded' : ''}" style="${e(`--c:${legColor(l)}${bandStyle(legColor(l))}`)}">
         ${off}${trouble}${park}
         <div class="ot-nav-main">
           <span class="ot-nav-i">${icon(state.done ? 'pin' : offNext ? 'bell' : l.mode)}</span>

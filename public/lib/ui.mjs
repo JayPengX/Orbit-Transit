@@ -127,6 +127,8 @@ const MODE_COLOR = { walk: '#8a92a3', bike: '#f5b301', bus: '#22c55e', metro: '#
 // hue, so it stays itself with near-black words (Jay 12-29: 路線 and its YouBike step were brown slabs).
 const tooLight = c => kitBrand.contrast(c, '#ffffff') < 2.25;
 export const deepOf = c => (tooLight(c) ? c : kitBrand.heroColors(c)?.b || c);
+// The navigation card's band in a step's colour (transit.css --band, --foot).
+export const bandStyle = c => (h => (h ? `;--cb:${h.b};--ca:${h.a}` : ''))(kitBrand.heroColors(c));
 export const inkOnDeep = c => (tooLight(c) ? kitBrand.INK_ON : '#fff');
 // A way's card in its main ride's colour (the kit's hero); a colour too light for one: the app's own.
 export const wayStyle = c => (!c || tooLight(c) ? '' : `--pc:${c};${kitUI.heroStyle(c)}`);
