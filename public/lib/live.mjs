@@ -600,8 +600,16 @@ export async function busLink(a, b, at = Date.now(), { fromM = 450, toM = 700, n
   if (!cands.size) return [];
   // The buses due at the stops you'd board (from the packs: those stops, one ask; else around you).
   // (Asked beside each line's stops and timetable, not before them.)
+  // (Each city's on its own: one city's feed slow or down never holds, or
+  // takes away, another's live times. A bus 2 minutes off was left out of the
+  // list, and there on the next search, Jay 12-29.)
   const boardStops = boards.flatMap(s => s.stops.filter(x => cands.has(x.routeUID) && x.scope).map(x => ({ uid: x.stopUID, scope: x.scope })));
-  const liveAsk = at - now >= 90 * MIN ? Promise.resolve([]) : (boardStops.length ? etaStops([...new Map(boardStops.map(x => [x.uid, x])).values()]) : etaNear(a.lat, a.lon, fromM)).catch(() => []);
+  const soon = at - now < 90 * MIN;
+  const near = soon && !boardStops.length ? etaNear(a.lat, a.lon, fromM).catch(() => []) : null;
+  const byCity = new Map();
+  if (soon) for (const [scope, list] of new Map(boardStops.map(x => [x.scope, boardStops.filter(y => y.scope === x.scope)]))) byCity.set(scope, etaStops([...new Map(list.map(x => [x.uid, x])).values()]).catch(() => []));
+  const scopeOf = uid => boards.flatMap(s => s.stops).find(x => x.routeUID === uid && x.scope)?.scope;
+  const liveOf = uid => near || byCity.get(scopeOf(uid)) || [];
   const out = [];
   // Each line looked at side by side (its stops and timetable are asks of their own).
   await Promise.all([...cands.values()].slice(0, routes).map(async c => {
@@ -621,7 +629,7 @@ export async function busLink(a, b, at = Date.now(), { fromM = 450, toM = 700, n
     // When the bus comes: TDX's estimate, else today's timetable at that stop.
     let dep = null;
     let isLive = false;
-    const live = await liveAsk;
+    const live = await liveOf(c.uid);
     const lt = liveTimes(live, c.route, now, { dir: w.dir, routeUID: c.uid });
     // Not running today (TDX's 今日未營運, or its operator's notice): never its timetable instead.
     if (lt.off === 4 || (!lt.times.length && stoppedNow(c.uid, c.route, now))) return void trace?.why.push(`${c.route}: not running today`);

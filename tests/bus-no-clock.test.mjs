@@ -51,6 +51,15 @@ test('how far the bus is, along its stops; past the stop, or an old fix: not sai
   assert.equal(busGap(null, st, 3, now), null);
 });
 
+test('a bus on a road that goes by the stop and loops back is not at it (12-29: 進站了 with the bus 200 m off)', () => {
+  const p = (n, e) => ({ lat: 23.5 + n / 111320, lon: 120.5 + e / 102000 });
+  // Up past the stop, 200 m on, then back down to it: along the stops the bus is by the stop, on the map 200 m off.
+  const st = [{ uid: 'A', ...p(0, 0) }, { uid: 'B', ...p(500, 200) }, { uid: 'C', ...p(500, 0) }];
+  const now = Date.now();
+  assert.ok(busGap({ ...p(500, 200), idx: 1, at: now }, st, 2, now) >= 190);
+  assert.ok(busGap({ ...p(700, 0), idx: 1, at: now }, st, 2, now) >= 190);
+});
+
 test('on the card: 即將進站 with the metres while it comes, 進站了 once it is there', () => {
   const { plan, st, rs } = busTrip({ walk1: 0, on: 3 });
   plan.legs.shift();

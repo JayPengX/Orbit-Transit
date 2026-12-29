@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { steadyPlans, samePlanAt } from '../public/lib/steady.mjs';
+import { lastRound, settled, steadyPlans, samePlanAt } from '../public/lib/steady.mjs';
 
 // Trip results never reshuffle under the person (feedback: "the trip
 // flicker … it update the trip in front of me which is bad"; "the first show
@@ -74,3 +74,16 @@ test('the open way is found again by its lines, its time moved', () => {
   assert.equal(samePlanAt([bus('182', T, 20)], open), -1);
 });
 
+
+// (12-29: one slow feed held every other bus out of the first list; the same search again showed them.)
+test('what a slow feed kept back comes as a round of its own, never holding the rest', async () => {
+  const slow = { plans: [{ id: 3 }] };
+  const second = { plans: [{ id: 2 }], later: new Promise(r => setTimeout(r, 60, slow)) };
+  const first = { plans: [{ id: 1 }], later: Promise.resolve(second) };
+  const got = await settled(first, 20);
+  assert.deepEqual(got.plans, second.plans);
+  assert.equal(await got.pending, slow);
+  assert.equal(await lastRound(first), slow);
+  assert.equal(await lastRound({ plans: [], later: Promise.resolve({ plans: [] }) }), null);
+  assert.equal(await lastRound({ plans: [] }), null);
+});

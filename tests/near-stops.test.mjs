@@ -101,3 +101,35 @@ test("a trip's walks from its end's spot on the map's grid: asked once a spot, f
     api.useSession(null);
   }
 });
+
+// (12-29: a direct bus 2 minutes off was missing from a trip's list, and there on the same
+// search again. A second city's feed was slow, and with it every city's live times were lost.)
+test("one city's live times down never take away another's: its direct bus is still found, live", async () => {
+  const api = await import('../public/lib/api.mjs');
+  const { busLink } = await import('../public/lib/live.mjs');
+  const { useWhere } = await import('../public/lib/near.mjs');
+  const a = { name: '示範車站', lat: 24.1984, lon: 121.3284 };
+  const b = { name: '示範公園', lat: 24.2284, lon: 121.3284 };
+  // Two cities' lines, both from the station to the park.
+  const packOf = (pre, uid, name) => ({ stops: { [`${pre}9A`]: [a.name, a.lat + 0.0005, a.lon], [`${pre}9B`]: [b.name, b.lat + 0.0005, b.lon] }, routes: [{ uid, name, ways: [[uid, '', 0, [`${pre}9A`, `${pre}9B`]]], sched: [] }] });
+  const PACKS = { Hsinchu: packOf('HSZ', 'HSZ9901', '晨光7號'), Taoyuan: packOf('TAO', 'TAO9902', '示範9路') };
+  const cells = Object.fromEntries([1209, 1210, 1211].flatMap(i => [6065, 6066, 6067].map(j => [`${i}_${j}`, [0, 1]])));
+  const was = globalThis.fetch;
+  globalThis.fetch = async url => {
+    const u = new URL(url);
+    const pack = Object.keys(PACKS).find(k => u.pathname.endsWith(`/bus/${k}.json`));
+    if (pack) return answer(PACKS[pack]);
+    if (u.pathname === '/transit/eta') return u.searchParams.get('city') === 'Taoyuan' ? new Response('', { status: 503 }) : answer([row('HSZ9A', 'HSZ9901', '晨光7號', 0, { EstimateTime: 420 })]);
+    return answer([]);
+  };
+  useWhere({ cell: 0.02, packs: ['Hsinchu', 'Taoyuan'], cells });
+  api.useSession({ ensureToken: async () => 'tok' });
+  try {
+    const got = await busLink(a, b);
+    assert.deepEqual(got.map(x => [x.legs.find(l => l.mode === 'bus').name, x.live]), [['晨光7號', true]]);
+  } finally {
+    globalThis.fetch = was;
+    useWhere(null);
+    api.useSession(null);
+  }
+});

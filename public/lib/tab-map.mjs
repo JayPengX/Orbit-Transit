@@ -26,7 +26,7 @@ import { stationEta, bikesAround, etaAround } from './near.mjs';
 import { nearBikes as nearBikeCards } from './near-ui.mjs';
 import { underWay } from './underway.mjs';
 import { keepBranches, branchWay } from './branch.mjs';
-import { ownWayNow, startNav, pickedPlan, navigating, canNav, NAV_LEAD, savedNav, keepNav, stopNav, forgetNav, mapsLink, mapsName, GOOGLE_ID, busPath, trainStops, navNow, setNavMin, navStopAt, navChangeOff, wayText, stageView, navRetarget, navRest, navStops, navPickTimes, navCatchUp, navCanPick, navBranches, navBranch, navBest, navLater, lateShown, nextStretch, navDot } from './nav.mjs';
+import { ownWayNow, busView, redrawNav, startNav, pickedPlan, navigating, canNav, NAV_LEAD, savedNav, keepNav, stopNav, forgetNav, mapsLink, mapsName, GOOGLE_ID, busPath, trainStops, navNow, setNavMin, navStopAt, navChangeOff, wayText, stageView, navRetarget, navRest, navStops, navPickTimes, navCatchUp, navCanPick, navBranches, navBranch, navBest, navLater, lateShown, nextStretch, navDot } from './nav.mjs';
 import { fastest } from './trouble.mjs';
 import { setNavPush, setBikePush, notifyLocal } from './alerts.mjs';
 import { rental, onRental, startRental, endRental, markWarned, rentalPush, swapDocks, FREE_MS, WARN_MS } from './rental.mjs';
@@ -34,7 +34,7 @@ import { railWay, railWayByStops, busWay } from './shapes.mjs';
 import { bikeSwap } from './tpass.mjs';
 import { pickSig, bikeTrip, finish, chainOn, keepBike, keepWins, ownPick } from './plan.mjs';
 import { steadyLead } from './chase.mjs';
-import { steadyPlans, samePlanAt, settled, SETTLE_MS } from './steady.mjs';
+import { steadyPlans, samePlanAt, settled, lastRound, SETTLE_MS } from './steady.mjs';
 import { addAlert, removeAlert, alertFor, onAlerts } from './alerts.mjs';
 import { cleanPlace, withPlace, cleanSaved, rememberTrip, tripKey, PLACE_ICONS, iconName, LAYERS, MAX_PLACES, MAX_SAVED } from './store.mjs';
 import { wentTo } from './learn.mjs';
@@ -2001,7 +2001,9 @@ async function plan(from, to, opts = {}) {
   // wait: merged into what's shown (steady.mjs: each way shown keeps its place,
   // rank and labels, only its times new; a new way quietly at the end), the
   // plan open (if one is) kept open, unless a time was picked.
-  out?.pending?.then(o => {
+  const joinIn = o => {
+    // (And the round after it, with what a slow feed kept back.)
+    o?.later?.then(joinIn);
     if (!o?.plans?.length || card !== c || navFull() || Object.keys(c.choice || {}).length) return;
     const open = c.plans[c.sel];
     // (The near stop or the further one by bike, whichever the card showed first, kept: chase.mjs steadyLead.)
@@ -2020,7 +2022,8 @@ async function plan(from, to, opts = {}) {
       drawPlan(best, { fit: false });
       roadLegs(best, { roads: 'bike' });
     } else if (c.sel >= 0) roadLegs(c.plans[c.sel]); // (The open plan is a new one now: its streets again, kept answers, not a straight line.)
-  });
+  };
+  out?.pending?.then(joinIn);
 }
 
 // 編輯行程 while navigating: the recommended way of the new plans (on a
@@ -2059,7 +2062,7 @@ async function planRest(c, { draw = true } = {}) {
     let plans = [];
     try {
       const o = await planTrip(ctx.data, prev, x, { at: Math.max(at, Date.now()), by: 'depart', modes: tripModes, ebike: ebikeNow() });
-      const later = await o.later?.catch(() => null);
+      const later = await lastRound(o);
       plans = later?.plans?.length ? later.plans : o.plans;
     } catch {}
     if (card !== c) return;
@@ -2128,7 +2131,7 @@ async function laterFor(p) {
   let at = p.arr;
   for (const x of p.then || []) {
     const o = await planTrip(ctx.data, prev, x, { at: Math.max(at, Date.now()), by: 'depart', modes: tripModes, ebike: ebikeNow() }).catch(() => null);
-    const list = ((await o?.later?.catch(() => null))?.plans?.length ? (await o.later).plans : o?.plans) || [];
+    const list = (await lastRound(o))?.plans || o?.plans || [];
     const q = ownPick(list, ebikeNow());
     if (!q) return null;
     out.push(q);
@@ -2538,16 +2541,17 @@ async function roadLegs(p, { lit = -1, roads = true } = {}) {
   // A ride the planner gave no shape: along its line (shapes.mjs: a bus its
   // route's road, a train or the metro its track), else a bus through its
   // stops; never a straight line across town.
-  const buses = legs.filter(l => l.mode === 'bus' && !l.poly && !l.path && l.from?.lat != null && l.to?.lat != null);
+  const buses = legs.filter(l => l.mode === 'bus' && noLine(l) && l.from?.lat != null && l.to?.lat != null);
   // (A train with a planner's shape too: checked against its own stops once, below.)
   // (A train's way drawn before the track was whole, straight between far stops, drawn again: TRACK_V.)
-  const rails = legs.filter(l => (l.mode === 'tra' || l.mode === 'hsr' || l.mode === 'metro') && (l.mode !== 'metro' ? l.track !== TRACK_V : !l.poly && !l.path) && l.from?.lat != null && l.to?.lat != null);
+  const rails = legs.filter(l => (l.mode === 'tra' || l.mode === 'hsr' || l.mode === 'metro') && (l.mode !== 'metro' ? l.track !== TRACK_V : noLine(l)) && l.from?.lat != null && l.to?.lat != null);
   if (!todo.length && !buses.length && !rails.length) return;
   await Promise.all([
     ...buses.map(async l => {
       const o = l.route?.uid ? l : await officialLeg(l).catch(() => l);
-      const path = (await busWay(l, o.route).catch(() => null)) || (await busPath(l).catch(() => null));
-      if (path?.length > 1) l.path = path;
+      const road = await busWay(l, o.route).catch(() => null);
+      const path = road || (await busPath(l).catch(() => null));
+      if (path?.length > 1) Object.assign(l, { path, thru: !road });
     }),
     ...rails.map(async l => {
       // A train that stops between: by its own stops, a hop at a time (the
@@ -2567,6 +2571,7 @@ async function roadLegs(p, { lit = -1, roads = true } = {}) {
       if (!path && stops) path = await railWayByStops(l.mode, stops).catch(() => null);
       if (path?.length > 1) {
         l.path = path;
+        delete l.thru;
         delete l.poly;
       }
     }),
@@ -2612,10 +2617,16 @@ function knownRoad(l) {
 const stretchesAfter = p => (p.later?.length ? p.later : card?.plans?.includes(p) ? restOf(card, p) || [] : []);
 // Every leg of the trip, to its last place.
 const tripLegs = p => [p, ...stretchesAfter(p)].flatMap(q => q.legs);
+// A ride with no line of its own yet: none at all, or only its stops joined
+// (`thru`: navigation's own first look at it, nav.mjs; kept as if it were its
+// road, the bus was drawn straight over the houses the whole trip, Jay 12-29).
+const noLine = l => !l.poly && (!l.path || l.thru);
 // A leg drawn as a straight line that has a road or a line to follow (roadLegs would find it).
-// (Asked once a leg while navigating: a walk no router can draw isn't asked again at every step.)
-const roadTried = new WeakSet();
-const needsRoad = l => !roadTried.has(l) && l.from?.lat != null && l.to?.lat != null && ((l.mode === 'bike' || (l.mode === 'walk' && !l.poly)) ? !l.road && (l.dist || 0) > 120 : l.mode === 'bus' ? !l.poly && !l.path : (l.mode === 'tra' || l.mode === 'hsr') && l.track !== TRACK_V);
+// (Asked once a minute while navigating, and at once for a new end: a walk no
+// router can draw isn't asked again at every step.)
+const roadTried = new WeakMap();
+const triedNow = l => roadTried.get(l)?.to === l.to && Date.now() - roadTried.get(l).at < 60_000;
+const needsRoad = l => !triedNow(l) && l.from?.lat != null && l.to?.lat != null && ((l.mode === 'bike' || (l.mode === 'walk' && !l.poly)) ? !l.road && (l.dist || 0) > 120 : l.mode === 'bus' || l.mode === 'metro' ? noLine(l) : (l.mode === 'tra' || l.mode === 'hsr') && l.track !== TRACK_V);
 // A leg's way on the map: its shape; no shape from the planner, through its
 // own stops when navigation has them (nav.mjs), else a straight line. → [[lat, lon]…]
 function legPath(l) {
@@ -2977,6 +2988,7 @@ async function navigate(p, resume = null, { swap = false } = {}) {
     },
     onAction: navAction,
     onBus: drawBus,
+    seeing,
     onEnd: (how = {}) => {
       drawBus(null, null);
       // Arrived at a stop with places after it: on to the next (its plans from here, ready to go).
@@ -3046,7 +3058,7 @@ function navDraw(plan, i) {
   // (And the stretches after a stop, planned once navigation had begun: their roads, never straight.)
   const need = tripLegs(plan).filter(needsRoad);
   if (need.length) {
-    need.forEach(l => roadTried.add(l));
+    need.forEach(l => roadTried.set(l, { at: Date.now(), to: l.to }));
     roadLegs(plan)
       .then(() => {
         const n = navNow();
@@ -3076,7 +3088,7 @@ function navView(plan, i, tries = 0) {
   viewAt = Date.now();
   const n = navNow();
   // (A step ahead looked at: that step alone, not you far off on another.)
-  const pts = stageView(plan, i, n?.phase, n?.ahead ? null : n?.pos || ctx.here, legPath, n?.ride ? { ...n.ride, next: n.next } : null);
+  const pts = seeing() ? busView(liveBus, liveStop, n?.pos || ctx.here) : stageView(plan, i, n?.phase, n?.ahead ? null : n?.pos || ctx.here, legPath, n?.ride ? { ...n.ride, next: n.next } : null);
   if (!pts.length) return;
   const done = map.fit(pts, navPad());
   // (No room yet, the page still laying out: again in a moment, never zoomed out to the island.)
@@ -3167,13 +3179,38 @@ let cardsTimer = 0;
 // each bus beat (30 s); none without a fix, gone once you're on it or the trip ends.
 let liveBus = null;
 let liveStop = null;
+let busRoute = null; // its leg's { uid, dir, city }: the road it comes by
+// 看車: the map kept on the bus and your stop as it comes, while you wait at
+// the stop. By itself once the bus is this near (metres); before that, or
+// not wanted, as its button says (Jay 12-29: one look and the map went back
+// to the stop, the bus off its edge 400 m away).
+const SEE_M = 1200;
+let seePick = null; // the button's, for this bus: true, false; null: by itself
+function seeing() {
+  const n = navNow();
+  if (!liveBus || liveStop?.lat == null || !navFull() || !n || n.ahead || n.phase === 'on' || n.plan.legs[n.i]?.mode !== 'bus') return false;
+  return seePick ?? meters(liveBus.lat, liveBus.lon, liveStop.lat, liveStop.lon) <= SEE_M;
+}
 function drawBus(b, rs) {
+  const was = seeing();
+  const stop = b && rs ? rs.stops[rs.i] || null : null;
+  if (!b || stop?.uid !== liveStop?.uid) seePick = null;
   liveBus = b;
-  liveStop = b && rs ? rs.stops[rs.i] || null : null;
+  liveStop = stop;
   const n = navNow();
   const l = n ? n.plan.legs.find((x, k) => k >= n.i && x.mode === 'bus') : null;
   const c = l ? legColor(l) : 'var(--q-green)';
-  map?.layer('livebus').set(b && navFull() ? [{ id: 'livebus', lat: b.lat, lon: b.lon, cls: 'livebus', z: 40, html: `<span class="ot-livebus" style="--c:${e(c)}">${icon('bus')}${b.plate ? `<b>${e(b.plate)}</b>` : ''}</span>` }] : []);
+  const show = b && navFull();
+  busRoute = l?.route || busRoute;
+  map?.layer('livebus').set(show ? [{ id: 'livebus', lat: b.lat, lon: b.lon, cls: 'livebus', z: 40, html: `<span class="ot-livebus" style="--c:${e(c)}">${icon('bus')}${b.plate ? `<b>${e(b.plate)}</b>` : ''}</span>` }] : []);
+  // The road it has left to your stop, dotted (its ride with you is the solid line).
+  if (!show || !stop) map?.lines('livebus', []);
+  else
+    busWay({ from: b, to: stop }, busRoute)
+      .catch(() => null)
+      .then(road => liveBus === b && navFull() && map?.lines('livebus', road?.length > 1 ? [{ pts: road, color: c, width: 5, dash: true, z: 4 }] : []));
+  // (Kept in view as it moves; back on the stop when it's gone.)
+  if (n && navFollow && navFull() && (seeing() || was)) navView(n.plan, n.i);
 }
 
 function navAction(a, info) {
@@ -3197,14 +3234,16 @@ function navAction(a, info) {
     if (n && needsRoad(info)) roadLegs(n.plan).then(() => navNow() === n && !navFollow && drawPlan(n.plan, { fit: false, lit: n.i })).catch(() => {});
     return map.fit(pts, navPad());
   }
-  // 看車 (feedback): the bus you're waiting for and its stop in view together, as
-  // a finger moving the map would (back on the trip by itself 10 s later).
+  // 看車: on (the map on the bus and your stop, and with it as it comes) or off
+  // (the stop alone). The map moved by a finger meanwhile: back on the bus first.
   if (a === 'seebus') {
     if (!liveBus || !navFull()) return;
-    dragged();
-    viewAt = Date.now();
-    const stop = liveStop || navNow()?.pos;
-    return map.fit([liveBus, stop].filter(x => x?.lat != null), navPad());
+    seePick = !(seeing() && navFollow);
+    clearTimeout(followBack);
+    navFollow = true;
+    const n = navNow();
+    if (n) navView(n.plan, n.i);
+    return redrawNav();
   }
   if (a === 'apps') return suite.openSwitcher?.();
   if (a === 'more') return navMore();
@@ -3504,7 +3543,7 @@ async function restFrom(stop, dest, at) {
   if (d < 400) return walk();
   try {
     const r = await planTrip(ctx.data, stop, dest, { at, by: 'depart', modes: tripModes, ebike: ebikeNow() });
-    const res = (await r.later) || r;
+    const res = (await lastRound(r)) || r;
     const best = ownPick(res.plans, ebikeNow());
     return best?.legs?.length ? best.legs : walk();
   } catch {

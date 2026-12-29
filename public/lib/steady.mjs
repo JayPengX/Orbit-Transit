@@ -68,5 +68,12 @@ export async function settled(out, ms = SETTLE_MS) {
   if (!out?.later) return { ...out, pending: null };
   const got = await Promise.race([out.later.catch(() => null), new Promise(r => setTimeout(r, ms, PAST))]);
   if (got === PAST) return { ...out, pending: out.later };
-  return got?.plans?.length ? { ...out, plans: got.plans, sources: got.sources || out.sources, error: got.error ?? null, later: null, pending: null } : { ...out, later: null, pending: null };
+  // (What a slow feed kept back is a round of its own, still coming: `got.later`.)
+  return got?.plans?.length ? { ...out, plans: got.plans, sources: got.sources || out.sources, error: got.error ?? null, later: null, pending: got.later || null } : { ...out, later: null, pending: got?.later || null };
+}
+// A planTrip answer's last round with ways in it, waited for to its end (null: none).
+export async function lastRound(out) {
+  let best = null;
+  for (let o = await out?.later?.catch(() => null); o; o = await o.later?.catch(() => null)) if (o.plans?.length) best = o;
+  return best;
 }

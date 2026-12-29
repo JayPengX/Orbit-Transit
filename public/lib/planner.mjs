@@ -13,6 +13,7 @@
 
 import { routePlans, townships, walksTo, walkTo, walkKnown, bikeRides, rideKnown } from './api.mjs';
 import { cityBikes } from './bike.mjs';
+import { lastRound } from './steady.mjs';
 import { bikesAround, stopsAround, etaStops } from './near.mjs';
 import { railNetwork, railSpan, stationPoint } from './raildata.mjs';
 import { metroPlans, metroMapAt, metroWarm } from './metroroute.mjs';
@@ -220,6 +221,10 @@ function joinPlanners(a, b) {
 const ARRIVE_EARLY = 2 * 3_600_000;
 // The longest the first plans wait on the buses' live times (ms).
 const FIRST_WAIT = 1500;
+// The second round's wait on its looks, all together (ms; under steady.mjs's
+// SETTLE_MS): what a slow feed keeps back by then comes in a round of its own
+// after, never the whole round held for it.
+const LATER_WAIT = 2200;
 // The stops near the start whose buses are asked while the planners think.
 const WARM_STOPS = 30;
 // The first round's wait for the buses' notices (the second waits for them all).
@@ -386,7 +391,11 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   // a slow TDX answer for one stop held every plan 2–3 s. What isn't in by
   // then is put in at the second round's start.)
   const twoRounds = modes.bus && by !== 'arrive';
-  const busesIn = await (twoRounds ? Promise.race([busesAsk, new Promise(r => setTimeout(r, FIRST_WAIT, null))]) : busesAsk);
+  // (The direct buses too, when in by then: the first round is what's shown when
+  // the second is slow, and the bus at the door was missing from it, Jay 12-29.)
+  const firstBy = twoRounds ? new Promise(r => setTimeout(r, FIRST_WAIT, null)) : null;
+  const busesIn = await (twoRounds ? Promise.race([busesAsk, firstBy]) : busesAsk);
+  const directIn = (twoRounds && (await Promise.race([directAsk, firstBy]))) || [];
   const linkedOk = p => allowed(p, { ...modes, bike: true });
   // A train whose bus on from the station wasn't found: no plan.
   const bused = p => !p.legs.some(l => l.bus);
@@ -485,7 +494,8 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   };
   // 1. Now (the later buses TDX's estimates gave are waited for in 2).
   const strip = list => list.map(p => (p.legs.some(l => l.nextP) ? { ...p, legs: p.legs.map(({ nextP, ...l }) => l) } : p));
-  const first = await finishOff(strip(plans), 1);
+  const okHere = p => allowed(p, { ...modes, bike: true });
+  const first = await finishOff(strip([...plans, ...directIn.filter(p => okHere(p) && !wrongWay(p, to))]), 1);
   // 2. The direct buses and every bus's later times.
   // (To be there by a time too: without YouBike, a bus to the station is
   // the way to the train, not a 5 km walk to 白鷺; feedback.)
@@ -507,57 +517,69 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
           // planners' were: their buses the official routes, the soon ones
           // live), the direct buses, and the buses to the stations too far to
           // walk (or, with YouBike, ride) to, and on from the last one.
-          const [lateLive, direct, toTrains] = await Promise.all([
+          const asks = [
             tdxLate
               ? tdxLate.then(async late => {
                   const known = new Set(plans.map(planSig));
-                  const extra = late.plans.map(tidy).filter(p => allowed(p, { ...modes, bike: true }) && !known.has(planSig(p)));
+                  const extra = late.plans.map(tidy).filter(p => okHere(p) && !known.has(planSig(p)));
                   const official = await Promise.all(extra.map(p => officialPlan(p, now).catch(() => p)));
                   res.sources = joinPlanners(res, late).sources;
                   return Promise.all(official.map(p => (by !== 'arrive' && t0 - now < 60 * 60_000 && p.legs.some(l => l.mode === 'bus' && !l.live) ? adjustPlan(p, now, { start: t0 }).catch(() => p) : p)));
                 })
-              : [],
+              : Promise.resolve([]),
             directAsk,
-            toRailAsk ? toRailAsk.then(list => list.filter(bused).filter(p => allowed(p, { ...modes, bike: true }))) : []
-          ]);
-          plans.push(...lateLive.filter(bused));
-          let list = [...plans, ...direct.filter(p => allowed(p, { ...modes, bike: true })), ...toTrains];
-          { const right = onlyOnce(list.filter(p => !wrongWay(p, to))); if (right.length) list = right; }
-          // (Once a line and stop: many plans board the same bus at the same stop.)
-          const once = new Map();
-          const key = p => {
-            const l = p.legs.find(isRide);
-            return l?.mode === 'bus' && !l.next && !l.nextP && l.from?.lat ? `${l.short || l.name}|${l.from.lat.toFixed(3)},${l.from.lon.toFixed(3)}|${Math.round(l.dep / 600_000)}` : null;
-          };
-          list = list.map(p => {
-            const k = key(p);
-            if (!k) return p;
-            if (!once.has(k)) once.set(k, busTimes(p, { now }).catch(() => []));
-            const l0 = p.legs.find(isRide);
-            return { ...p, legs: p.legs.map(l => (l === l0 ? { ...l, nextP: once.get(k) } : l)) };
-          });
-          list = await Promise.all(list.map(async p => (p.legs.some(l => l.nextP) ? { ...p, legs: await Promise.all(p.legs.map(async ({ nextP, ...l }) => (nextP ? { ...l, next: await nextP.catch(() => []) } : l))) } : p)));
-          if (direct.length) {
-            const more = (await bikesAt(bikePoints(direct, from, to))).flat();
+            toRailAsk ? toRailAsk.then(list => list.filter(bused).filter(okHere)) : Promise.resolve([])
+          ];
+          asks.forEach(a => a.catch(() => {}));
+          const addBikes = async list => {
+            const more = (await bikesAt(bikePoints(list, from, to))).flat();
             const all = await bikesNow;
             bikesNow = Promise.resolve([...new Map([...all, ...more].map(s => [s.uid, s])).values()]);
-          }
-          // 追公車: a bus you'd miss walking to it, caught further along its way by YouBike.
-          if (chase && modes.bike && by !== 'arrive' && t0 - now < 60 * 60_000) list.push(...(await chases(list, from, now, Math.max(now, t0), { prefer: ebike }).catch(() => [])).filter(p => allowed(p, modes)));
-          // A bus off (or on) at another stop of its way, when the way on from it makes that one the better
-          // stop (alight.mjs: off at the loop's far stop and a bike back, when off before the loop and a bike was the plan).
-          const moved = (await otherStops(list, from, to, { bike: modes.bike }).catch(() => [])).filter(p => allowed(p, { ...modes, bike: true }));
-          if (moved.length) {
-            list.push(...moved);
-            if (modes.bike) {
-              const more = (await bikesAt(bikePoints(moved, from, to))).flat();
-              const all = await bikesNow;
-              bikesNow = Promise.resolve([...new Map([...all, ...more].map(s => [s.uid, s])).values()]);
+          };
+          // `ms`: how long all its looks may take together (0: to their end).
+          const round = async ms => {
+            const until = performance.now() + ms;
+            let left = 0;
+            // One look's answer, or `none` when it isn't in by then (`left`: a round after this one has it).
+            const within = (ask, none = []) => {
+              const got = Promise.resolve(ask).catch(() => none);
+              if (!ms) return got;
+              return Promise.race([got, new Promise(r => setTimeout(r, Math.max(100, until - performance.now()), within))]).then(x => (x === within ? (left++, none) : x));
+            };
+            const [lateLive, direct, toTrains] = await Promise.all(asks.map(a => within(a)));
+            let list = [...plans, ...lateLive.filter(bused), ...direct.filter(okHere), ...toTrains];
+            { const right = onlyOnce(list.filter(p => !wrongWay(p, to))); if (right.length) list = right; }
+            // (Once a line and stop: many plans board the same bus at the same stop.)
+            const once = new Map();
+            const key = p => {
+              const l = p.legs.find(isRide);
+              return l?.mode === 'bus' && !l.next && !l.nextP && l.from?.lat ? `${l.short || l.name}|${l.from.lat.toFixed(3)},${l.from.lon.toFixed(3)}|${Math.round(l.dep / 600_000)}` : null;
+            };
+            list = list.map(p => {
+              const k = key(p);
+              if (!k) return p;
+              if (!once.has(k)) once.set(k, within(busTimes(p, { now })));
+              const l0 = p.legs.find(isRide);
+              return { ...p, legs: p.legs.map(l => (l === l0 ? { ...l, nextP: once.get(k) } : l)) };
+            });
+            list = await Promise.all(list.map(async p => (p.legs.some(l => l.nextP) ? { ...p, legs: await Promise.all(p.legs.map(async ({ nextP, ...l }) => (nextP ? { ...l, next: await within(nextP) } : l))) } : p)));
+            if (direct.length) await within(addBikes(direct));
+            // 追公車: a bus you'd miss walking to it, caught further along its way by YouBike.
+            if (chase && modes.bike && by !== 'arrive' && t0 - now < 60 * 60_000) list.push(...(await within(chases(list, from, now, Math.max(now, t0), { prefer: ebike }))).filter(p => allowed(p, modes)));
+            // A bus off (or on) at another stop of its way, when the way on from it makes that one the better
+            // stop (alight.mjs: off at the loop's far stop and a bike back, when off before the loop and a bike was the plan).
+            const moved = (await within(otherStops(list, from, to, { bike: modes.bike }))).filter(okHere);
+            if (moved.length) {
+              list.push(...moved);
+              if (modes.bike) await within(addBikes(moved));
             }
-          }
-          lap('later', t3);
-          const two = await finishOff(list, 2);
-          return { plans: two, sources: res.sources || {}, error: two.length ? null : stopErr() };
+            lap('later', t3);
+            const two = await finishOff(list, 2);
+            return { plans: two, sources: res.sources || {}, error: two.length ? null : stopErr(), left };
+          };
+          const two = await round(by === 'arrive' ? 0 : LATER_WAIT);
+          // (`later`: the round with what was slow, joined in quietly as the second is.)
+          return two.left ? { ...two, later: round(0).catch(() => null) } : two;
         })().catch(() => null);
   // By a time nothing gets you there for any more (07:21 for 08:00, the
   // a 上學 trip): the ways leaving now (the buses, the rides, each one's
@@ -572,7 +594,8 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   if (retry === 'now') {
     const r = await planTrip(data, from, to, { modes: only, ebike, chase, late: true });
     const mark = list => list.map(p => ({ ...p, deadline: at }));
-    const nowLater = r.later?.then(o => (o ? { ...o, plans: mark(o.plans) } : o)) || Promise.resolve(null);
+    const marked = o => (o ? { ...o, plans: mark(o.plans), ...(o.later ? { later: o.later.then(marked) } : {}) } : o);
+    const nowLater = r.later?.then(marked) || Promise.resolve(null);
     const after = (later || Promise.resolve(null)).then(o => (o?.plans?.some(inTime) ? o : nowLater));
     return { ...r, plans: mark(r.plans), later: after };
   }
@@ -614,7 +637,7 @@ export async function planAboard(data, a, to, { modes = null, ebike = null } = {
     if (meters(ride.to.lat, ride.to.lon, to.lat, to.lon) <= 700) return { first: [rideThenWalk(ride, to, now)], later: null };
     const out = await planTrip(data, ride.to, to, { at: ride.arr + 60_000, by: 'depart', modes, ebike }).catch(() => null);
     const join = list => (list || []).filter(q => q.lead !== false && !q.weak).map(q => joinRide(ride, q, now));
-    return { first: join(out?.plans), later: out?.later?.then(o => (o?.plans ? join(o.plans) : null)) || null, sources: out?.sources };
+    return { first: join(out?.plans), later: out?.later ? lastRound(out).then(o => (o?.plans ? join(o.plans) : null)) : null, sources: out?.sources };
   }));
   const done = list => {
     const all = list.filter(p => p?.legs?.length);
@@ -698,6 +721,6 @@ export async function planTicket(data, from, to, ticket, { modes = null, ebike =
   };
   const plans = done(on?.plans);
   const sources = Object.assign({}, there?.sources || {}, on?.sources || {});
-  const later = on?.later ? on.later.then(o => (o?.plans?.length ? { plans: done(o.plans), sources } : null)).catch(() => null) : null;
+  const later = on?.later ? lastRound(on).then(o => (o?.plans?.length ? { plans: done(o.plans), sources } : null)).catch(() => null) : null;
   return { plans, sources, error: plans.length ? null : new Error('none'), later };
 }

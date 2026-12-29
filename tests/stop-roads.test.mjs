@@ -38,3 +38,13 @@ test('a stretch timed on again (a fresh copy) keeps the road found for it', () =
 test('each stop on the way gets its own pin on the map', () => {
   assert.match(src, /id: `stop\$\{k\}`[^\n]*cls: 'dest stop'/);
 });
+
+// (12-29: navigating, a bus's line ran dead straight across the map: its stops,
+// joined for the map to show something, were taken for its road.)
+test('a bus drawn stop to stop still asks for its road; once it has one, not again', () => {
+  const { needsRoad } = make(null, () => null, 2);
+  const bus = { mode: 'bus', from: shop, to: park, path: [[shop.lat, shop.lon], [park.lat, park.lon]] };
+  assert.ok(needsRoad({ ...bus, thru: true }));
+  assert.ok(!needsRoad(bus));
+  assert.ok(!needsRoad({ ...bus, thru: true, poly: 'abc' }));
+});

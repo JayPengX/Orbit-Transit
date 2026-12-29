@@ -3034,7 +3034,9 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
 }
 .ot-nav-top {
   --band: color-mix(in srgb, var(--c) 80%, #0b1020);
-  top: calc(8px + env(safe-area-inset-top));
+  /* (Under the kit's status strip as it measures it, never the bare inset: a
+     strip 12 px taller cut the card's round top off flat, Jay 12-29.) */
+  top: calc(var(--q-top, env(safe-area-inset-top)) + 8px);
   overflow: hidden;
   border-radius: 24px;
 }
@@ -3184,6 +3186,20 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   background: var(--q-red);
   color: #fff;
 }
+/* 看車: a switch, lit in the bus's colour while the map is on it. */
+.ot-nav-see {
+  min-height: 34px;
+  padding: 0 14px 0 11px;
+  cursor: pointer;
+}
+.ot-nav-see .ot-i {
+  width: 16px;
+  height: 16px;
+}
+.ot-nav-see[aria-pressed='true'] {
+  background: var(--c);
+  color: #fff;
+}
 .ot-nav-bikes {
   display: flex;
   flex-wrap: wrap;
@@ -3264,7 +3280,7 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
 
 /* Waiting: the last stops before yours on a rail, the bus or train on it. */
 .ot-track {
-  padding: 10px 16px 12px;
+  padding: 14px 16px 2px;
 }
 .ot-track-say {
   display: flex;
@@ -3279,12 +3295,6 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.ot-track-see {
-  flex: none;
-  min-height: 28px;
-  padding: 0 10px;
-  font: 600 13px/1 var(--q-font);
 }
 /* The bus you're waiting for on the map (tab-map.mjs drawBus): its mark in the route's colour, its plate. */
 .ot-livebus {
@@ -3313,7 +3323,7 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
 .ot-track-line {
   position: relative;
   height: 28px;
-  margin: 6px 14px 0;
+  margin: 0 14px 8px;
 }
 .ot-track-line::before,
 .ot-track-lit {

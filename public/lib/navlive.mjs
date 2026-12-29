@@ -108,7 +108,9 @@ export function busGap(bus, stops, i, now = Date.now()) {
   const a = alongRoute(stops, bus, cum, 0, [cum[Math.max(0, bus.idx - 1)], cum[Math.min(stops.length - 1, bus.idx + 1)]]);
   if (!a || a.off > 250) return null;
   const m = cum[i] - a.d;
-  return m < -60 ? null : Math.max(0, Math.round(m));
+  // (Never nearer than it is as the crow flies: a road that goes by the stop and
+  // loops back put the bus at it, 進站了, 200 m away.)
+  return m < -60 ? null : Math.round(Math.max(0, m, meters(bus.lat, bus.lon, stops[i].lat, stops[i].lon)));
 }
 // The bus you wait for as it comes to your stop, by what's known, never a
 // clock: 'here' (its GPS at the stop, or the city says 進站中), 'due' (a minute

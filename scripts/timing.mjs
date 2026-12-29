@@ -45,6 +45,7 @@ globalThis.fetch = async (u, o = {}) => {
 const { useSession } = await import('../public/lib/api.mjs');
 useSession({ ensureToken: async () => 'dev' });
 const { planTrip } = await import('../public/lib/planner.mjs');
+const { lastRound } = await import('../public/lib/steady.mjs');
 const { emptyData } = await import('../public/lib/store.mjs');
 const pt = s => {
   const [lat, lon] = s.split(',').map(Number);
@@ -54,7 +55,7 @@ const [a, b, n] = args;
 const t0 = Date.now();
 const r = await planTrip(emptyData(), pt(a), pt(b), { at: Date.now() + 5 * 60_000 });
 const t1 = Date.now();
-const res = (await r.later) || r;
+const res = (await lastRound(r)) || r;
 await r.pending?.catch?.(() => {});
 const t2 = Date.now();
 console.log(JSON.stringify(r.ms || {}));
