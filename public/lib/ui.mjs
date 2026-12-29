@@ -12,7 +12,10 @@ import { W, en } from '#kit/lang.mjs';
 export const stationLabel = s => (!s ? '' : s.sys === 'hsr' ? W(`高鐵${s.name}`, `HSR ${s.en || shown(s.name)}`) : (en && s.en) || shown(s.name));
 // A modal sheet (the kit's look): closed by its ✕, a tap on the page
 // behind or Escape, sliding down as every app's sheets do; `d.shut()`
-// closes it the same way and `d.onclosed` runs once after.
+// closes it the same way and `d.onclosed` runs once after. A page of its own
+// (a route, a place, a station) stands beside the list on a wide screen; over
+// the map, which needs its width, it's a sheet as ever.
+const OWN_PAGE = /ot-(route|place)-sheet|mm-sheet/;
 export function sheet(html, cls = '') {
   const box = document.createElement('template');
   box.innerHTML = html;
@@ -21,7 +24,7 @@ export function sheet(html, cls = '') {
   const title = simple && !simple.children.length ? simple.textContent : '';
   if (title) first.remove();
   // The kit's sheet: ✕, Esc, a tap outside and a drag down close it. A plain title becomes its head; a head with a tile or a sub-line stays as written.
-  const k = kitUI.sheet({ title, body: [...box.content.childNodes], cls: `ot-sheet ${cls}`, closeLabel: W('關閉', 'Close'), onClose: () => d.onclosed?.() });
+  const k = kitUI.sheet({ title, body: [...box.content.childNodes], cls: `ot-sheet ${cls}`, beside: OWN_PAGE.test(cls) && document.getElementById('panel-map')?.hidden !== false, closeLabel: W('關閉', 'Close'), onClose: () => d.onclosed?.() });
   const d = k.el;
   if (!title) k.head.remove();
   d.shut = () => k.close();

@@ -14,6 +14,7 @@
 // What's recommended is never pinned by itself: ☆ pins it.
 
 import * as kitUI from '#kit/ui.mjs';
+import { screenFit } from '#kit/orbit.mjs';
 import { errorText, liveMs, tdx, whileSeen } from './api.mjs';
 import { traAlertsNow, alertsOn, slowSpec } from './slow.mjs';
 import { stopsEta, etaRank, etaFor } from './bus.mjs';
@@ -806,14 +807,20 @@ function renderBoard(ts) {
   const pins = [...boardBuses(), ...boardTrains()].join('');
   const pinsHtml = pins ? section(W('釘選', 'Pinned'), rowCard(pins), keepLink('pins', W('管理', 'Manage'))) : '';
   const placesHtml = section(W('地點', 'Places'), placeTiles(), ctx.data.places.length ? keepLink('places', W('編輯', 'Edit')) : '');
+  const top = `${noticesHtml(S.notices)}${plan}`;
+  // (A tablet or a computer: the kit's board. A phone on its side: two columns.)
+  const wide = Boolean(kitUI.board && screenFit().float);
   box.innerHTML = `<div class="ot-page ob-page">
     ${navTitle(W('交通', 'Transit'), { line: headLine(ts), act: { label: W('偏好', 'Settings'), icon: 'sliders', data: { prefs: '1' } } })}
-    <div class="q-cols ot-cols ob-cols">
-      <div class="q-span">${noticesHtml(S.notices)}${plan}</div>
+    ${wide ? `<div class="ob-top">${top}</div><div class="q-board ob-board">${[['next', hero], ['places', placesHtml], ['trips', tripsHtml], ['pins', pinsHtml]].map(([k, x]) => (x ? `<div class="ob-part" data-part="${k}">${x}</div>` : '')).join('')}</div>` : `<div class="q-cols ot-cols ob-cols">
+      <div class="q-span">${top}</div>
       <div>${hero}${placesHtml}</div>
       <div>${tripsHtml}${pinsHtml}</div>
-    </div>
+    </div>`}
   </div>`;
+  const board = box.querySelector('.ob-board');
+  const kept = tripsHtml || pinsHtml;
+  if (board) kitUI.board({ phone: ['next', 'places', 'trips', 'pins'], cols3: kept ? [['next', 'places'], ['trips'], ['pins']] : [['next'], ['places']], cols2: kept ? [['next', 'places'], ['trips', 'pins']] : [['next'], ['places']] }, board);
   kitUI.wireNavTitles(box);
   fitStrips(box);
   fitLegs(box);

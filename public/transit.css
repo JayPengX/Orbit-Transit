@@ -6576,19 +6576,16 @@ html[lang='en'] .ot-sn-tap {
 :root.q-wide .ob-cols > .q-span {
   margin-bottom: 22px;
 }
-/* 交通 with nothing pinned: the trips take the width, their cards side by side. */
-:root.q-wide .ob-cols.ob-solo > div {
-  grid-column: 1 / -1;
-}
-:root.q-wide .ob-cols.ob-solo .ob-trips {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-  align-items: start;
-}
+/* 交通 on a tablet or a computer (the kit's board: tab-go.mjs): 要去哪裡 across, then the next trip
+   and your places, your trips, what's pinned, a column each. Beside an open route: one column. */
+.ob-top { margin-bottom: 20px; }
+.ob-board { --q-board-gap: 22px; }
+.ob-board:not(.q-board-laid) > .ob-part + .ob-part { margin-top: 24px; }
 /* (A column's first heading level with the other column's top, not a section's gap below it.) */
-:root.q-wide :is(.ot-cols > div, #t-results, #tb-list) > .q-section:first-child {
+:root.q-wide :is(.ot-cols > div, .ob-part, #t-results, #tb-list) > .q-section:first-child {
   margin-top: 0;
 }
-:root.q-wide :is(.ot-cols > div, #t-results, #tb-list) > .q-section:first-child > .q-section-head {
+:root.q-wide :is(.ot-cols > div, .ob-part, #t-results, #tb-list) > .q-section:first-child > .q-section-head {
   margin-top: 0;
   padding-top: 0;
 }
