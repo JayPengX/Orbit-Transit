@@ -12,9 +12,9 @@
 import { tdx, rows } from './api.mjs';
 import { routeStops, routeSchedule, stopTimes, routeCity, runsOn, busEtaMended } from './bus.mjs';
 import { stationsAround, etaAround, etaStops } from './near.mjs';
-import { finish, walkLeg, chaseHold } from './plan.mjs';
+import { finish, walkLeg, chaseHold, endCost, bikeWaySec, placeholder, BIKE_REACH_M } from './plan.mjs';
 import { stoppedNow, ensureBus, routeStatus } from './service.mjs';
-import { meters, walkSec, zh, tw, twAt, addDays, etaAge, etaOld, ETA_GHOST, routeNorm, sameRoute, isRide, RAIL } from './util.mjs';
+import { meters, zh, tw, twAt, addDays, etaAge, etaOld, ETA_GHOST, routeNorm, sameRoute, isRide, RAIL } from './util.mjs';
 
 import { W } from '#kit/lang.mjs';
 const MIN = 60_000;
@@ -491,27 +491,40 @@ function along(way, i, j) {
   }
   return m;
 }
+// A timetable's runs, each its stops' minutes of the day by uid (worked out
+// once a timetable: a trip looks at every pair of stops near its ends).
+const runsKept = new WeakMap();
+function runsOf(sched) {
+  if (!runsKept.has(sched)) {
+    const min = s => {
+      const v = String(s?.DepartureTime || s?.ArrivalTime || '');
+      const c = v.indexOf(':');
+      const [h, m] = [Number(v.slice(0, c)), Number(v.slice(c + 1, c + 3))];
+      return c > 0 && Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+    };
+    runsKept.set(sched, sched.flatMap(r => (r.Timetables || []).map(t => {
+      const at = new Map();
+      for (const s of t.StopTimes || []) if (!at.has(s.StopUID)) at.set(s.StopUID, min(s));
+      return { dir: Number(r.Direction), t, at };
+    })));
+  }
+  return runsKept.get(sched);
+}
 // The timetable's ride from stop i to stop j (its run nearest `at`, else the
 // middle one), null when it has no run with times at both.
 function timedRide(way, i, j, sched, at) {
   const a = way.stops[i].uid;
   const b = way.stops[j].uid;
-  const hm = s => {
-    const [h, m] = String(s?.DepartureTime || s?.ArrivalTime || '').split(':').map(Number);
-    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
-  };
   const d = at != null ? tw(at) : null;
   const runs = [];
-  for (const r of sched) {
-    if (Number(r.Direction) !== way.dir) continue;
-    for (const t of r.Timetables || []) {
-      const x = hm((t.StopTimes || []).find(s => s.StopUID === a));
-      let y = hm((t.StopTimes || []).find(s => s.StopUID === b));
-      // (Past midnight: on at 23:40, there at 00:20.)
-      if (x != null && y != null && y < x - 12 * 60) y += 24 * 60;
-      if (x == null || y == null || y <= x) continue;
-      runs.push({ x, ride: (y - x) * 60, today: d ? runsOn(t, d.date, d.dow) : true });
-    }
+  for (const r of runsOf(sched)) {
+    if (r.dir !== way.dir) continue;
+    const x = r.at.get(a);
+    let y = r.at.get(b);
+    // (Past midnight: on at 23:40, there at 00:20.)
+    if (x != null && y != null && y < x - 12 * 60) y += 24 * 60;
+    if (x == null || y == null || y <= x) continue;
+    runs.push({ x, ride: (y - x) * 60, today: d ? runsOn(r.t, d.date, d.dow) : true });
   }
   if (runs.length) {
     if (d) {
@@ -556,111 +569,190 @@ export function liveRide(list, w, i, j) {
 
 // Where a direct bus is boarded and left: the pair of its stops (`on`, `off`:
 // the uids near each end) quickest door to door, a minute on foot counted as
-// a minute and a half. (Counted alike, a timetable's whole minutes put you off
-// a stop early to walk further: 11 seconds "saved", feedback.)
+// a minute and a half (plan.mjs endCost). (Counted alike, a timetable's whole
+// minutes put you off a stop early to walk further: 11 seconds "saved",
+// feedback.) `ride`: { on, off }, the ends a YouBike may be ridden at.
 // → { w, i, j, cost } | null.
-const ON_FOOT = 1.5;
-export function bestStops(ways, on, off, a, b, sched = null) {
+export function bestStops(ways, on, off, a, b, sched = null, ride = {}) {
   let best = null;
   for (const w of ways) {
-    const at = uids => w.stops.map((s, k) => (uids.has(s.uid) ? k : -1)).filter(k => k >= 0);
-    const js = at(off);
-    for (const i of at(on))
-      for (const j of js) {
-        if (j <= i) continue;
-        const [p, q] = [w.stops[i], w.stops[j]];
-        const foot = walkSec(meters(a.lat, a.lon, p.lat, p.lon)) + walkSec(meters(q.lat, q.lon, b.lat, b.lon));
-        const cost = rideTime(w, i, j, sched) + foot * ON_FOOT;
+    // (The easiest ends first, so the rest are soon known not to be better.)
+    const at = (uids, end) => w.stops.map((s, k) => (uids.has(s.uid) ? { k, s, end: end(s) } : null)).filter(Boolean).sort((x, y) => x.end - y.end);
+    const js = at(off, s => endCost(s, b, ride.off));
+    if (!js.length) continue;
+    for (const { k: i, s: p, end: there } of at(on, s => endCost(a, s, ride.on)))
+      for (const { k: j, s: q, end: onward } of js) {
+        const ends = there + onward;
+        if (best && ends >= best.cost) break;
+        // (Nor by a bus at 90 km/h the straight way: its timetable needn't be read.)
+        if (j <= i || (best && ends + meters(p.lat, p.lon, q.lat, q.lon) / 25 >= best.cost)) continue;
+        const cost = rideTime(w, i, j, sched) + ends;
         if (!best || cost < best.cost) best = { w, i, j, cost };
       }
   }
   return best;
 }
 
-// The buses from within `fromM` of a to within `toM` of b with no change,
-// leaving after `at`: up to `n` plans [walk, bus, walk], soonest there first.
-// Live times when the bus is due within 90 minutes, else the timetable's.
-export async function busLink(a, b, at = Date.now(), { fromM = 450, toM = 700, n = 2, routes = 6, now = Date.now(), trace = null } = {}) {
-  if (meters(a.lat, a.lon, b.lat, b.lon) < 800) return [];
-  const [boardSt, alightSt] = await Promise.all([stationsAround(a.lat, a.lon), stationsAround(b.lat, b.lon)]);
-  const boards = boardSt.filter(s => meters(a.lat, a.lon, s.lat, s.lon) <= fromM);
-  const alights = alightSt.filter(s => meters(b.lat, b.lon, s.lat, s.lon) <= toM);
+// Ridden to, a stop is only as good as the bus you're there for: of the way's
+// stops you could ride to (`on`), the one whose first bus you can make gets
+// you to stop j soonest, the shorter ride of two for the same bus (a stop a
+// little further on that cost less by its ride alone was a bus an hour later).
+// `x`: bestStops'. → x, its `i` that stop (as it was with no timetable).
+export function rideStop(x, on, a, at, sched) {
+  let best = null;
+  for (let i = 0; i < x.j; i++) {
+    const s = x.w.stops[i];
+    if (!on.has(s.uid)) continue;
+    const way = bikeWaySec(a, s, true) + 60;
+    const dep = departuresAt(sched, x.w, i, at + way * 1000, 1)[0];
+    if (dep == null) continue;
+    const cost = (dep - at) / 1000 + rideTime(x.w, i, x.j, sched, dep) + way;
+    if (!best || cost < best.cost) best = { i, cost };
+  }
+  return best ? { ...x, i: best.i } : x;
+}
+
+// The buses from around a to around b with no change, leaving after `at`: up
+// to `n` lines, soonest there first. Live times when the bus is due within 90
+// minutes, else the timetable's.
+//
+// How you get to the stop is part of the question, never put in after it: a
+// line's stops are looked for as far as you'd walk (`fromM`, `toM`) and, with
+// `ride` ({ on, off }: the ends a YouBike may be ridden at), as far as you'd
+// ride (BIKE_REACH_M), and its bus is the first you can be at the stop for
+// that way. (Looked for within a walk only, with a ride put in after, a line
+// whose stop is 10 minutes off by bike wasn't in the list at all, came in 100 m
+// nearer, and even then as the bus after the one you'd catch by riding;
+// feedback, 12-30.) So a line comes as up to two plans, on foot and ridden;
+// the ridden ends are placeholders until the stations are known (withBikes:
+// none there, no plan), and the ranking picks.
+export async function busLink(a, b, at = Date.now(), { fromM = 450, toM = 700, n = 2, routes = 6, now = Date.now(), ride = {}, trace = null } = {}) {
+  const whole = meters(a.lat, a.lon, b.lat, b.lon);
+  if (whole < 800) return [];
+  // (Never ridden to a stop more than half the way there: then ride it all.)
+  const reach = (on, m) => (on ? Math.max(m, Math.min(BIKE_REACH_M, whole / 2)) : m);
+  const [onM, offM] = [reach(ride.on, fromM), reach(ride.off, toM)];
+  const [boards, alights] = await Promise.all([[a, onM], [b, offM]].map(([p, m]) => stationsAround(p.lat, p.lon, m).then(list => list.map(s => ({ ...s, m: meters(p.lat, p.lon, s.lat, s.lon) })).filter(s => s.m <= m))));
   if (!boards.length || !alights.length) return [];
-  // Routes stopping at both ends.
-  const there = new Map();
-  for (const s of alights)
-    for (const x of s.stops) {
-      if (!there.has(x.routeUID)) there.set(x.routeUID, []);
-      there.get(x.routeUID).push({ ...x, st: s });
+  // Each line's stops near an end: uid → how far.
+  const linesOf = list => {
+    const by = new Map();
+    for (const s of list) for (const x of s.stops) {
+      if (!by.has(x.routeUID)) by.set(x.routeUID, { route: x.route, uid: x.routeUID, stops: new Map() });
+      by.get(x.routeUID).stops.set(x.stopUID, s.m);
     }
-  const cands = new Map();
-  for (const s of boards) for (const x of s.stops) if (there.has(x.routeUID) && !cands.has(x.routeUID)) cands.set(x.routeUID, { route: x.route, uid: x.routeUID });
+    return by;
+  };
+  const [from, there] = [linesOf(boards), linesOf(alights)];
+  const cands = [...from.values()].filter(c => there.has(c.uid));
   // What was found, for the 除錯紀錄: the lines near each end, and those at both.
-  if (trace) Object.assign(trace, { near: [...new Set(boards.flatMap(s => s.stops.map(x => x.route)))], there: [...new Set(alights.flatMap(s => s.stops.map(x => x.route)))], both: [...cands.values()].map(c => c.route), kept: [], why: [] });
-  if (!cands.size) return [];
+  if (trace) Object.assign(trace, { near: [...from.values()].map(c => c.route), there: [...there.values()].map(c => c.route), both: cands.map(c => c.route), kept: [], why: [] });
+  if (!cands.length) return [];
+  const within = (stops, m) => new Set([...stops].filter(([, d]) => d <= m).map(([uid]) => uid));
+  // Each line's stops for it, on foot and ridden, and when you'd be there by
+  // its timetable (the packs', on the phone): the likeliest lines are the ones
+  // whose live times are asked, whatever order their stops come in.
+  const lines = (await Promise.all(cands.map(async c => {
+    const route = { uid: c.uid, name: c.route, city: routeCity(c.uid) };
+    const [ways, sched] = await Promise.all([routeStops(route, a).catch(() => null), routeSchedule(route, a).catch(() => [])]);
+    if (!ways) return void trace?.why.push(`${c.route}: no stops`);
+    // (Off within a walk of the place where the line has such a stop, else ridden on from one.)
+    const pair = (on, off) => bestStops(ways, within(c.stops, on ? onM : fromM), within(there.get(c.uid).stops, off ? offM : toM), a, b, sched, { on, off });
+    const stops = on => pair(on, false) || (ride.off ? pair(on, true) : null);
+    const foot = stops(false);
+    // (A line with a stop you'd walk to is ridden to that same stop: one further
+    // on is chase.mjs's, with its own room to be there before the bus, or alight.mjs's.)
+    const far = ride.on && !foot && stops(true);
+    const wheels = ride.on ? foot || (far && rideStop(far, within(c.stops, onM), a, at, sched)) : null;
+    const picks = [];
+    if (foot) picks.push({ ...foot, bike: false });
+    if (wheels && meters(a.lat, a.lon, wheels.w.stops[wheels.i].lat, wheels.w.stops[wheels.i].lon) > 600) picks.push({ ...wheels, bike: true });
+    if (!picks.length) return void trace?.why.push(`${c.route}: not this way round`);
+    for (const p of picks) {
+      const bs = p.w.stops[p.i];
+      p.walk = walkLeg(a, bs, at);
+      // (Ridden: the first bus it could be, a minute before it, if there's a station at each end. The
+      // stations decide, withStations: one it can't be is gone, and the next ones are there, moreBuses.)
+      p.way = p.bike ? bikeWaySec(a, bs, true) + 60 : p.walk.dur;
+      p.ready = at + p.way * 1000;
+      const next = departuresAt(sched, p.w, p.i, p.ready - 30_000, 1)[0];
+      // (No run of its timetable: after the lines with one, it may still be seen on the road.)
+      p.rough = (next ?? p.ready + 90 * MIN) + p.cost * 1000;
+    }
+    const w = foot && foot.w.stops[foot.j];
+    return { route, sched, picks, far: !foot || meters(w.lat, w.lon, b.lat, b.lon) > toM, rough: Math.min(...picks.map(p => p.rough)) };
+  }))).filter(Boolean).sort((x, y) => x.rough - y.rough);
+  // (The lines only a ride gets you to or on from are counted apart, half as
+  // many: they never push out one that stops where you are.)
+  const some = (list, k) => [...list.filter(x => !x.far).slice(0, k), ...list.filter(x => x.far).slice(0, Math.ceil(k / 2))];
+  const asked = some(lines, routes);
+  for (const x of lines) if (!asked.includes(x)) trace?.why.push(`${x.route.name}: enough others sooner`);
   // The buses due at the stops you'd board (from the packs: those stops, one ask; else around you).
-  // (Asked beside each line's stops and timetable, not before them.)
   // (Each city's on its own: one city's feed slow or down never holds, or
   // takes away, another's live times. A bus 2 minutes off was left out of the
   // list, and there on the next search, Jay 12-29.)
-  const boardStops = boards.flatMap(s => s.stops.filter(x => cands.has(x.routeUID) && x.scope).map(x => ({ uid: x.stopUID, scope: x.scope })));
+  const scopes = new Map(boards.flatMap(s => s.stops).filter(x => x.scope).map(x => [x.routeUID, x.scope]));
   const soon = at - now < 90 * MIN;
-  const near = soon && !boardStops.length ? etaNear(a.lat, a.lon, fromM).catch(() => []) : null;
   const byCity = new Map();
-  if (soon) for (const [scope, list] of new Map(boardStops.map(x => [x.scope, boardStops.filter(y => y.scope === x.scope)]))) byCity.set(scope, etaStops([...new Map(list.map(x => [x.uid, x])).values()]).catch(() => []));
-  const scopeOf = uid => boards.flatMap(s => s.stops).find(x => x.routeUID === uid && x.scope)?.scope;
-  const liveOf = uid => near || byCity.get(scopeOf(uid)) || [];
+  if (soon) for (const x of asked) {
+    const scope = scopes.get(x.route.uid) || '';
+    if (!byCity.has(scope)) byCity.set(scope, new Set());
+    for (const p of x.picks) byCity.get(scope).add(p.w.stops[p.i].uid);
+  }
+  for (const [scope, uids] of byCity) byCity.set(scope, (scope ? etaStops([...uids].map(uid => ({ uid, scope }))) : etaNear(a.lat, a.lon, fromM)).catch(() => []));
   const out = [];
-  // Each line looked at side by side (its stops and timetable are asks of their own).
-  await Promise.all([...cands.values()].slice(0, routes).map(async c => {
-    const route = { uid: c.uid, name: c.route, city: routeCity(c.uid) };
-    // (Its buses on the road now, for how long the ride takes: soon ones only.)
-    const [ways, sched, onRoad] = await Promise.all([routeStops(route, a).catch(() => null), routeSchedule(route, a).catch(() => []), at - now < 90 * MIN ? busEtaMended(route.city, { route: c.uid }).then(x => x.rows, () => []) : []]);
-    if (!ways) return void trace?.why.push(`${c.route}: no stops`);
-    const boardUIDs = new Set(boards.flatMap(s => s.stops.filter(x => x.routeUID === c.uid).map(x => x.stopUID)));
-    const alightUIDs = new Set(there.get(c.uid).map(x => x.stopUID));
-    const best = bestStops(ways, boardUIDs, alightUIDs, a, b, sched);
-    if (!best) return void trace?.why.push(`${c.route}: not this way round`);
-    const { w, i, j } = best;
-    const bs = w.stops[i];
-    const as = w.stops[j];
-    const w1 = walkLeg(a, bs, at);
-    const ready = w1.arr;
-    // When the bus comes: TDX's estimate, else today's timetable at that stop.
-    let dep = null;
-    let isLive = false;
-    const live = await liveOf(c.uid);
-    const lt = liveTimes(live, c.route, now, { dir: w.dir, routeUID: c.uid });
-    // Not running today (TDX's 今日未營運, or its operator's notice): never its timetable instead.
-    if (lt.off === 4 || (!lt.times.length && stoppedNow(c.uid, c.route, now))) return void trace?.why.push(`${c.route}: not running today`);
-    // (A bus 'coming' the timetable has nowhere near: resting with its tracker on.)
-    lt.times = lt.times.filter(x => liveTrusted(sched, w, i, x.at));
-    const t = lt.times.find(x => x.at >= ready - 30_000);
-    if (t) {
-      dep = t.at;
-      isLive = !t.planned;
-    } else if (sched.length) {
-      // (Never the run a bus already seen is, gone before you're there.)
-      const seen = lt.times.filter(x => !x.planned).map(x => x.at);
-      dep = (seen.length ? nextCatchable(sched, w, i, seen, ready, now)?.at : departuresAt(sched, w, i, ready - 30_000, 1)[0]) ?? null;
+  // Each line looked at side by side (its buses on the road now, for how long the ride takes: soon ones only).
+  await Promise.all(asked.map(async ({ route, sched, picks, far }) => {
+    const [onRoad, live] = await Promise.all([soon ? busEtaMended(route.city, { route: route.uid }).then(x => x.rows, () => []) : [], byCity.get(scopes.get(route.uid) || '') || []]);
+    const plans = [];
+    for (const { w, i, j, bike, walk, way, ready } of picks) {
+      const bs = w.stops[i];
+      const as = w.stops[j];
+      // When the bus comes: TDX's estimate, else today's timetable at that stop.
+      let dep = null;
+      let isLive = false;
+      const lt = liveTimes(live, route.name, now, { dir: w.dir, routeUID: route.uid });
+      // Not running today (TDX's 今日未營運, or its operator's notice): never its timetable instead.
+      if (lt.off === 4 || (!lt.times.length && stoppedNow(route.uid, route.name, now))) return void trace?.why.push(`${route.name}: not running today`);
+      // (A bus 'coming' the timetable has nowhere near: resting with its tracker on.)
+      const times = lt.times.filter(x => liveTrusted(sched, w, i, x.at));
+      const t = times.find(x => x.at >= ready - 30_000);
+      if (t) {
+        dep = t.at;
+        isLive = !t.planned;
+      } else if (sched.length) {
+        // (Never the run a bus already seen is, gone before you're there.)
+        const seen = times.filter(x => !x.planned).map(x => x.at);
+        dep = (seen.length ? nextCatchable(sched, w, i, seen, ready, now)?.at : departuresAt(sched, w, i, ready - 30_000, 1)[0]) ?? null;
+      }
+      if (dep == null || dep - ready > 75 * MIN) {
+        trace?.why.push(`${route.name}: ${dep == null ? 'no bus now' : 'next in over 75 min'}`);
+        continue;
+      }
+      // TDX's buses on the road first, its timetable's run else.
+      const dur = (dep - now < 90 * MIN && liveRide(onRoad, w, i, j)) || rideTime(w, i, j, sched, dep);
+      // (`seen`: every time TDX gave there, live or 預計; the rest are the timetable's, moreBuses. The
+      // way there made anew with its real stations catches its bus from them too, catchBus.)
+      const bus = { mode: 'bus', name: route.name, short: route.name, headsign: w.headsign, from: { name: bs.name, lat: bs.lat, lon: bs.lon }, to: { name: as.name, lat: as.lat, lon: as.lon }, dep, arr: dep + dur * 1000, dur, stops: j - i, dist: Math.round(meters(bs.lat, bs.lon, as.lat, as.lon) * 1.3), agency: '', route: { uid: route.uid, city: route.city, dir: w.dir, stopUID: bs.uid }, seen: times.map(x => ({ at: x.at, planned: Boolean(x.planned), last: Boolean(x.last) })), ...(isLive ? { live: { at: dep } } : {}) };
+      // The buses after it (its card's times): TDX's, else the timetable's, else its headway.
+      const later = times.filter(x => x.at > dep + MIN).map(x => x.at);
+      for (const x of departuresAt(sched, w, i, dep + MIN, 4)) if (later.length < 3 && !later.some(y => Math.abs(x - y) < 3 * MIN)) later.push(x);
+      bus.next = later.sort((x, y) => x - y).slice(0, 3);
+      const legs = [];
+      if (bike) legs.push(placeholder(a, bus.from, dep - way * 1000, dep - MIN, 'arr'));
+      else if (walk.dist > 20) legs.push({ ...walk, dep: dep - MIN - walk.dur * 1000, arr: dep - MIN });
+      legs.push(bus);
+      const off = meters(as.lat, as.lon, b.lat, b.lon);
+      if (off > toM) legs.push(placeholder(bus.to, b, bus.arr, bus.arr + bikeWaySec(as, b) * 1000, 'dep'));
+      else {
+        const w2 = walkLeg(as, b, bus.arr);
+        if (w2.dist > 20) legs.push(w2);
+      }
+      plans.push(finish({ src: 'bus', legs, live: isLive }));
     }
-    if (dep == null || dep - ready > 75 * MIN) return void trace?.why.push(`${c.route}: ${dep == null ? 'no bus now' : 'next in over 75 min'}`);
-    // TDX's buses on the road first, its timetable's run else.
-    const ride = (dep - now < 90 * MIN && liveRide(onRoad, w, i, j)) || rideTime(w, i, j, sched, dep);
-    const bus = { mode: 'bus', name: c.route, short: c.route, headsign: w.headsign, from: { name: bs.name, lat: bs.lat, lon: bs.lon }, to: { name: as.name, lat: as.lat, lon: as.lon }, dep, arr: dep + ride * 1000, dur: ride, stops: j - i, dist: Math.round(meters(bs.lat, bs.lon, as.lat, as.lon) * 1.3), agency: '', route: { uid: c.uid, city: route.city, dir: w.dir, stopUID: bs.uid }, ...(isLive ? { live: { at: dep } } : {}) };
-    // The buses after it (its card's times): TDX's, else the timetable's, else its headway.
-    const later = lt.times.filter(x => x.at > dep + MIN).map(x => x.at);
-    for (const t of departuresAt(sched, w, i, dep + MIN, 4)) if (later.length < 3 && !later.some(x => Math.abs(x - t) < 3 * MIN)) later.push(t);
-    bus.next = later.sort((x, y) => x - y).slice(0, 3);
-    // (Which of them TDX gave, live or 預計: the rest are the timetable's, moreBuses.)
-    bus.nextSeen = lt.times.filter(x => bus.next.includes(x.at)).map(x => ({ at: x.at, planned: Boolean(x.planned) }));
-    const legs = [];
-    if (w1.dist > 20) legs.push({ ...w1, dep: dep - 60_000 - w1.dur * 1000, arr: dep - 60_000 });
-    legs.push(bus);
-    const w2 = walkLeg(as, b, bus.arr);
-    if (w2.dist > 20) legs.push(w2);
-    out.push(finish({ src: 'bus', legs, live: isLive }));
-    trace?.kept.push(c.route);
-    }));
-  return out.sort((x, y) => x.arr - y.arr).slice(0, n);
+    if (!plans.length) return;
+    out.push({ plans, far, arr: Math.min(...plans.map(p => p.arr)) });
+    trace?.kept.push(route.name);
+  }));
+  return some(out.sort((x, y) => x.arr - y.arr), n).flatMap(x => x.plans);
 }

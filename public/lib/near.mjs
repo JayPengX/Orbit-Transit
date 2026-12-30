@@ -79,8 +79,8 @@ export async function stopsAround(lat, lon, r = 1000, { packFn = pack } = {}) {
 
 // Stations as TDX's NearBy gives them (bus.mjs stationsNear), one a stop:
 // [{ uid, name, lat, lon, stops: [{ stopUID, routeUID, route, scope }] }].
-export async function stationsAround(lat, lon, opts) {
-  const list = await stopsAround(lat, lon, 1000, opts).catch(() => null);
+export async function stationsAround(lat, lon, r = 1000) {
+  const list = await stopsAround(lat, lon, r).catch(() => null);
   if (!list) return stationsNear(lat, lon);
   return list.map(s => ({ uid: s.uid, id: '', name: s.name, lat: s.lat, lon: s.lon, cityCode: '', bearing: '', routes: s.routes.map(r => r.name), stops: s.routes.map(r => ({ stopUID: s.uid, routeUID: r.uid, route: r.name, scope: s.scope })) }));
 }

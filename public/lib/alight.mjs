@@ -15,19 +15,10 @@
 //   onElsewhere   the plan's first bus boarded at other stops (pure)
 //   otherStops    both, for a list of plans, the ways asked for (the planner)
 
-import { meters, walkSec, isRide } from './util.mjs';
-import { finish, walkLeg, rideSec, DOCK_SEC } from './plan.mjs';
+import { meters, isRide } from './util.mjs';
+import { finish, walkLeg, endCost, BIKE_REACH_M } from './plan.mjs';
 import { rideTime, wayAt } from './live.mjs';
 
-// Further than this from the place, a stop isn't one to get off at for it.
-const NEAR_M = 2500;
-// A minute on foot counts as a minute and a half (live.mjs bestStops' own
-// weight); a YouBike costs its ride, the two docks and a few minutes to the
-// station and from it.
-const ON_FOOT = 1.5;
-const BIKE_EXTRA_SEC = 2 * DOCK_SEC + 180;
-// What getting from a stop to a place m metres off (or to it from there) costs, in seconds.
-export const endCost = (m, bike) => Math.min(walkSec(m) * ON_FOOT, bike && m > 500 ? rideSec(m) + BIKE_EXTRA_SEC : Infinity);
 // Another stop is tried only when it looks this much better.
 const BETTER_SEC = 120;
 // How many other stops to offer, per plan and end.
@@ -66,19 +57,18 @@ export function offElsewhere(p, d, x, { bike = true } = {}) {
   const j = nearest(w.stops, l.to, i + 1);
   if (j < 0 || meters(l.to.lat, l.to.lon, w.stops[j].lat, w.stops[j].lon) > 400) return [];
   const dur = Math.max(60, Math.round((l.arr - l.dep) / 1000));
-  const own = dur + endCost(meters(w.stops[j].lat, w.stops[j].lon, d.lat, d.lon), bike);
+  const own = dur + endCost(w.stops[j], d, bike);
   const cands = [];
   for (let k = i + 1; k < w.stops.length; k++) {
     const s = w.stops[k];
     if (k === j || !ok(s)) continue;
-    const m = meters(s.lat, s.lon, d.lat, d.lon);
-    if (m > NEAR_M) continue;
+    if (meters(s.lat, s.lon, d.lat, d.lon) > BIKE_REACH_M) continue;
     const ride = k < j ? share(x, i, k, i, j, dur, l.dep) : (() => {
       const more = share(x, j, k, i, j, dur, l.dep);
       return more == null ? null : dur + more;
     })();
     if (ride == null || ride < 60) continue;
-    const cost = ride + endCost(m, bike);
+    const cost = ride + endCost(s, d, bike);
     if (cost <= own - BETTER_SEC) cands.push({ k, ride, cost });
   }
   // (One stop of a kind: the best few, never two next to each other.)
@@ -106,20 +96,19 @@ export function onElsewhere(p, o, x, { bike = true } = {}) {
   const j = nearest(w.stops, l.to, i + 1);
   if (j < 0) return [];
   const dur = Math.max(60, Math.round((l.arr - l.dep) / 1000));
-  const own = dur + endCost(meters(o.lat, o.lon, w.stops[i].lat, w.stops[i].lon), bike);
+  const own = dur + endCost(o, w.stops[i], bike);
   const cands = [];
   for (let k = 0; k < j; k++) {
     const s = w.stops[k];
     if (k === i || !ok(s)) continue;
-    const m = meters(o.lat, o.lon, s.lat, s.lon);
-    if (m > NEAR_M) continue;
+    if (meters(o.lat, o.lon, s.lat, s.lon) > BIKE_REACH_M) continue;
     // (Seconds the bus is there after it's at the plan's stop: before it, less than nothing.)
     const at = k > i ? share(x, i, k, i, j, dur, l.dep) : (() => {
       const back = share(x, k, i, i, j, dur, l.dep);
       return back == null ? null : -back;
     })();
     if (at == null || dur - at < 60) continue;
-    const cost = dur - at + endCost(m, bike);
+    const cost = dur - at + endCost(o, s, bike);
     if (cost <= own - BETTER_SEC) cands.push({ k, at, cost });
   }
   const picked = [];
@@ -128,7 +117,7 @@ export function onElsewhere(p, o, x, { bike = true } = {}) {
     const s = w.stops[k];
     // (Its live times and the later buses were the old stop's: the later ones
     // moved with it, the live ones gone, never shown as live at a stop they weren't seen at.)
-    const { poly, fmt, path, live, seen, nextP, nextSeen, ...rest } = l;
+    const { poly, fmt, path, live, seen, nextP, ...rest } = l;
     const dep = l.dep + at * 1000;
     const bus = { ...rest, from: place(s), dep, dur: Math.round((l.arr - dep) / 1000), stops: j - k, dist: Math.round(meters(s.lat, s.lon, l.to.lat, l.to.lon) * 1.3), path: pathOf(w, k, j), route: { ...l.route, stopUID: s.uid }, ...(Array.isArray(l.next) ? { next: l.next.map(t => t + at * 1000) } : {}) };
     const walk = walkLeg(o, s, 0);
@@ -143,12 +132,14 @@ export function onElsewhere(p, o, x, { bike = true } = {}) {
 export async function otherStops(plans, o, d, { bike = true, routes = 6, way = wayAt } = {}) {
   const ends = [];
   for (const p of plans) {
-    if (!p?.legs?.length || p.legs.some(l => l.placeholder)) continue;
+    if (!p?.legs?.length) continue;
     const rs = p.legs.filter(isRide);
     const first = rs[0];
     const last = rs.at(-1);
-    if (last?.mode === 'bus' && last.route?.uid) ends.push({ p, l: last, off: true });
-    if (first?.mode === 'bus' && first.route?.uid && !p.legs.slice(0, p.legs.indexOf(first)).some(isRide)) ends.push({ p, l: first, off: false });
+    // (An end already ridden to its best stop, busLink's: that end is settled.)
+    const ridden = legs => legs.some(l => l.placeholder);
+    if (last?.mode === 'bus' && last.route?.uid && !ridden(p.legs.slice(p.legs.indexOf(last)))) ends.push({ p, l: last, off: true });
+    if (first?.mode === 'bus' && first.route?.uid && !ridden(p.legs.slice(0, p.legs.indexOf(first)))) ends.push({ p, l: first, off: false });
   }
   const key = l => `${l.route.uid}|${l.route.dir}|${l.route.stopUID}`;
   const keys = [...new Set(ends.map(e => key(e.l)))].slice(0, routes * 2);

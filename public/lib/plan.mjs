@@ -48,6 +48,24 @@ const roadM = (a, b) => {
   return x ? Math.max(m * 1.25, (m + x) * 1.15) : m * 1.25;
 };
 
+// How far a stop may be for a YouBike to take you to it (or on from it): a
+// ride of a quarter of an hour, one number wherever a bus's stops are looked
+// for. Not a line a bus drops off the list at: past ten minutes a ride's
+// effort (rideEffort) has long had the ranking put it last.
+export const BIKE_REACH_M = 2500;
+// A ride from a to b before its stations are known, in seconds: the docks, and
+// a few minutes to the first station and from the last one; at the very
+// `least`, a station at each end.
+export const bikeWaySec = (a, b, least = false) => rideSec(roadM(a, b) / 1.25) + 2 * DOCK_SEC + (least ? 0 : 180);
+// What getting between a stop and a place costs when a bus's stops are
+// chosen, in seconds: a minute on foot counts as a minute and a half, or a
+// YouBike where it may be ridden and is less.
+const ON_FOOT = 1.5;
+export const endCost = (a, b, bike = false) => {
+  const m = meters(a.lat, a.lon, b.lat, b.lon);
+  return Math.min(walkSec(m) * ON_FOOT, bike && m > 500 ? bikeWaySec(a, b) : Infinity);
+};
+
 // A station (bike.mjs): { uid, name, lat, lon, kind, bikes, ebike, ret, ok }.
 // Plans go by where stations are, never by the bikes or docks there at the
 // moment (too live to plan on: if one's empty when
@@ -571,12 +589,12 @@ export function moreBuses(plan, now = Date.now(), { n = 3 } = {}) {
     .filter(Boolean);
 }
 // A later bus is live only when TDX's estimates had it (the leg's `seen`, or
-// `nextSeen` from busLink); a timetable time stays a timetable time. (Every
+// busLink's too); a timetable time stays a timetable time. (Every
 // later time was marked live: 月港站's 7302 at 17:00, 17:20 and 17:40, all
 // the timetable's, showed 即時, in green, and were left for 2 minutes before
 // the bus, a live bus's slack, not a timetable bus's 5.)
 const liveAt = (l, t) => {
-  const s = [...(l.seen || []), ...(l.nextSeen || [])].find(x => Math.abs(x.at - t) < 30_000);
+  const s = (l.seen || []).find(x => Math.abs(x.at - t) < 30_000);
   return s ? { at: t, ...(s.planned ? { planned: true } : {}) } : null;
 };
 
@@ -673,7 +691,7 @@ export function dayTimes(list, net, now = Date.now(), { use = () => true } = {})
   return out;
 }
 
-const placeholder = (from, to, dep, arr, fix) => ({ mode: 'bike', placeholder: true, fix, name: 'YouBike', from: { name: from.name || '', lat: from.lat, lon: from.lon }, to: { name: to.name || '', lat: to.lat, lon: to.lon }, dep, arr, dur: Math.round((arr - dep) / 1000), dist: Math.round(meters(from.lat, from.lon, to.lat, to.lon) * 1.25) });
+export const placeholder = (from, to, dep, arr, fix) => ({ mode: 'bike', placeholder: true, fix, name: 'YouBike', from: { name: from.name || '', lat: from.lat, lon: from.lon }, to: { name: to.name || '', lat: to.lat, lon: to.lon }, dep, arr, dur: Math.round((arr - dep) / 1000), dist: Math.round(meters(from.lat, from.lon, to.lat, to.lon) * 1.25) });
 
 // What a plan costs you, in minutes: the time from your door to there (the
 // wait before leaving only a third while it's short: it's spent at home;

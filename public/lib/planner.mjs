@@ -99,7 +99,7 @@ const walkOf = (from, to) => Promise.race([walkTo(spotOf(from), to, { line: true
 // (Off at the station a plan changes trains at too, on by bus from there instead of the next train:
 // a train to 青嵐 and the 晨光7號, not only the 楓林線 to 楓林 and a bus, feedback.)
 const TRAIN_BUS_TRIES = 6;
-async function trainThenBus(plans, to, now) {
+async function trainThenBus(plans, to, now, bike) {
   const jobs = [];
   const tried = new Set();
   const offs = [];
@@ -120,7 +120,7 @@ async function trainThenBus(plans, to, now) {
     if (tried.has(key) || tried.size >= TRAIN_BUS_TRIES) continue;
     tried.add(key);
     // (Off the bus as far from the place as the direct buses may be, 1.1 km: 晨光7號 from 青嵐 to 示範路口 was 900 m short of it.)
-    jobs.push(busLink(off.to, to, off.arr + 2 * 60_000, { now, toM: 1100, n: 3 }).then(links => links.map(b => finish({ ...p, src: 'rail+bus', legs: [...p.legs.slice(0, k + 1), ...b.legs], live: b.live })), () => []));
+    jobs.push(busLink(off.to, to, off.arr + 2 * 60_000, { now, toM: 1100, n: 3, ride: { off: bike } }).then(links => links.map(b => finish({ ...p, src: 'rail+bus', legs: [...p.legs.slice(0, k + 1), ...b.legs], live: b.live })), () => []));
   }
   return (await Promise.all(jobs)).flat();
 }
@@ -189,7 +189,7 @@ async function busToRail(net, from, to, at, { use, now, trace, bike = false }) {
   const chase = railStarts(net, from, at, { bike });
   await Promise.all(stations.map(async ({ s }) => {
     const st = stationPoint(s);
-    const buses = await busLink(from, st, at, { fromM: 900, toM: 800, n: 2, routes: 8, now }).catch(() => []);
+    const buses = await busLink(from, st, at, { fromM: 900, toM: 800, n: 2, routes: 8, now, ride: { on: bike } }).catch(() => []);
     if (!buses.length) return void trace.push(`${st.name}: no bus`);
     // Each bus there (the soonest two), with the trains after it gets in.
     for (const b of buses) {
@@ -306,7 +306,7 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   // so a look begun only after the first round added its seconds to every
   // trip (月港站 → 月港高中: 2.4 s, then 5 more; 2026-11-14).
   const laterTrace = {};
-  const directAsk = modes.bus ? busLink(from, to, tS, { fromM: 900, toM: 1100, n: 8, routes: 14, now, trace: laterTrace }).catch(err => ((laterTrace.error = String(err?.message || err)), [])) : null;
+  const directAsk = modes.bus ? busLink(from, to, tS, { fromM: 900, toM: 1100, n: 8, routes: 14, now, ride: { on: modes.bike, off: modes.bike }, trace: laterTrace }).catch(err => ((laterTrace.error = String(err?.message || err)), [])) : null;
   const toRailAsk =
     modes.bus && useRail
       ? netAsk
@@ -314,7 +314,7 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
             // (By a time: the buses from the start of the window and from half way through it.)
             const starts = by === 'arrive' ? [tS, (tS + t0) / 2] : [t0];
             const toRail = (await Promise.all(starts.map(s => busToRail(n, from, to, s, { use: useTrain, now, bike: modes.bike, trace: (laterTrace.rail ||= []) }).catch(() => [])))).flat();
-            const on = await trainThenBus(toRail, to, now).catch(() => []);
+            const on = await trainThenBus(toRail, to, now, modes.bike).catch(() => []);
             return [...toRail, ...on];
           })
           .catch(() => [])
@@ -372,7 +372,7 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   const t1 = performance.now();
   let busTrace = null;
   // (Its buses looked for now, beside the official names below.)
-  const linkedAsk = modes.bus ? trainThenBus(trains, to, now) : [];
+  const linkedAsk = modes.bus ? trainThenBus(trains, to, now, modes.bike) : [];
   // The planners' buses as the official routes (their names, ids, timetables).
   plans = await Promise.all(plans.map(p => (/^(google|tdx)/.test(p.src || '') ? officialPlan(p, now).catch(() => p) : p)));
   lap('official', t1);
@@ -409,7 +409,7 @@ export async function planTrip(data, from, to, { at = null, by = 'depart', modes
   if (busesIn) putBuses(busesIn);
   else plans = plans.filter(bused);
   lap('buses', t1);
-  let bikesNow = modes.bike ? bikesFirst.then(async first => [...new Map([...first, ...(await bikesAt(bikePoints(busesIn?.[0] || [], from, to))).flat()].map(s => [s.uid, s])).values()]) : Promise.resolve([]);
+  let bikesNow = modes.bike ? bikesFirst.then(async first => [...new Map([...first, ...(await bikesAt(bikePoints([...(busesIn?.[0] || []), ...directIn], from, to))).flat()].map(s => [s.uid, s])).values()]) : Promise.resolve([]);
   const cost = p => fareOf(p, coverage(p, pass, cityOf)).cost;
   // Both ends inside your TPASS's area: only what the pass takes (no 高鐵, no 普悠瑪), unless there's nothing else.
   const keep = passTrip ? p => passOk(p, pass, cityOf) : null;

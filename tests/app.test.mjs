@@ -2706,8 +2706,8 @@ test('a later bus is live only when TDX had it: the timetable’s later runs are
     assert.equal(busEarly(p.legs[1]), 5 * 60_000);
   }
   // TDX's: one estimate live, one 預計; the timetable's third stays the timetable's.
-  const seen = [{ at: T('16:40'), planned: false }, { at: T('16:55'), planned: false }];
-  const mixed = finish({ legs: [walk, { mode: 'bus', short: '7302', from: stop, to: d, dep: T('16:40'), arr: T('17:00'), dur: 1200, live: { at: T('16:40') }, seen, nextSeen: [{ at: T('17:10'), planned: true }], next: [T('16:55'), T('17:10'), T('17:20')] }] });
+  const seen = [{ at: T('16:40'), planned: false }, { at: T('16:55'), planned: false }, { at: T('17:10'), planned: true }];
+  const mixed = finish({ legs: [walk, { mode: 'bus', short: '7302', from: stop, to: d, dep: T('16:40'), arr: T('17:00'), dur: 1200, live: { at: T('16:40') }, seen, next: [T('16:55'), T('17:10'), T('17:20')] }] });
   const [a, b, c] = moreBuses(mixed, T('16:30'));
   assert.deepEqual(a.legs[1].live, { at: T('16:55') });
   assert.equal(busEarly(a.legs[1]), 2 * 60_000, 'a live bus: 2 minutes');
