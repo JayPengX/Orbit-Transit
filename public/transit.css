@@ -3081,6 +3081,10 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   color: rgb(255 255 255 / 0.8);
   font: 500 13px/18px var(--q-font);
 }
+/* (Broken between its parts, never inside a stop's name.) */
+.ot-nav-text small > span {
+  display: inline-block;
+}
 .ot-nav-big {
   display: grid;
   flex: none;
@@ -3154,6 +3158,24 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ot-nav-pt small {
+  width: 100%;
+  color: var(--q-label-2);
+  font: 500 13px/18px var(--q-font);
+}
+/* Waiting for a bus or train: its time first, where it is now under it. */
+.ot-nav-pace.wait {
+  padding: 12px 14px 8px 16px;
+}
+.ot-nav-pace.wait .ot-nav-pt {
+  align-items: baseline;
+  row-gap: 1px;
+}
+.ot-nav-pace.wait .ot-nav-pt > span:first-child {
+  color: var(--q-label);
+  font: 700 17px/22px var(--q-font);
+  font-variant-numeric: tabular-nums;
 }
 .ot-nav-dot {
   flex: none;
@@ -3281,23 +3303,6 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
 }
 
 /* Waiting: the last stops before yours on a rail, the bus or train on it. */
-.ot-track {
-  padding: 14px 16px 2px;
-}
-.ot-track-say {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  color: var(--q-label-2);
-  font: 500 13px/18px var(--q-font);
-}
-.ot-track-say span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 /* The bus you're waiting for on the map (tab-map.mjs drawBus): its mark in the route's colour, its plate. */
 .ot-livebus {
   display: inline-flex;
@@ -3317,78 +3322,6 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
   width: 18px;
   height: 18px;
 }
-.ot-track-say b {
-  flex: none;
-  color: var(--q-label);
-  font-variant-numeric: tabular-nums;
-}
-.ot-track-line {
-  position: relative;
-  height: 28px;
-  margin: 0 14px 8px;
-}
-.ot-track-line::before,
-.ot-track-lit {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  height: 4px;
-  margin-top: -2px;
-  border-radius: 2px;
-}
-.ot-track-line::before {
-  content: '';
-  left: 0;
-  background: var(--q-fill-2);
-}
-.ot-track-lit {
-  background: var(--c);
-  transition: left 0.9s var(--q-spring-smooth);
-}
-.ot-track-line i {
-  position: absolute;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 2px var(--q-fill-1);
-}
-.ot-track-line i.past {
-  background: var(--q-fill-1);
-}
-.ot-track-line i.you {
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
-  border: 4px solid var(--c);
-  box-sizing: border-box;
-}
-.ot-track-car {
-  position: absolute;
-  top: 50%;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
-  border-radius: 50%;
-  background: var(--c);
-  color: #fff;
-  box-shadow: 0 0 0 3px var(--q-surface), 0 3px 10px rgb(0 0 0 / 0.3);
-  transition: left 0.9s var(--q-spring-smooth);
-  --ping: var(--c);
-}
-.ot-track-car .ot-i {
-  width: 17px;
-  height: 17px;
-}
-.ot-track-car.there {
-  animation: ot-nav-ping 1.4s ease-out infinite;
-}
-
 /* On board: the stops still to go down a line in the ride's colour. */
 .ot-stops {
   display: grid;
@@ -3711,6 +3644,16 @@ html[data-app] .q-rowcard .ot-rec .q-icon-btn.ot-rec-x:is(:active, [data-q-press
 body.ot-navigating:not(.ot-nav-min) .q-toast:not([popover]) {
   bottom: calc(var(--q-nav, 0px) + var(--ot-nav-h, 0px) + 20px);
 }
+/* Google's name and the map's credit, over the card and whole (its foot cut them in half, 12-30).
+   On a wide screen the credit stands clear of the cards; the name too where the tab rail has them moved right. */
+html:not(.q-tabrail:not(.q-desk)) body.ot-navigating:not(.ot-nav-min) #map .gm-style > div > div:has(> a[href*='maps.google.com']) {
+  translate: 0 calc(-14px - var(--ot-nav-h, 0px));
+}
+@media not all and (min-width: 640px) {
+  body.ot-navigating:not(.ot-nav-min) #map .gm-style > div > div:has(> .gm-style-cc) {
+    translate: 0 calc(-14px - var(--ot-nav-h, 0px));
+  }
+}
 .ot-nav-eta {
   display: flex;
   align-items: center;
@@ -3746,7 +3689,7 @@ body.ot-navigating:not(.ot-nav-min) .q-toast:not([popover]) {
   color: var(--q-red);
 }
 /* Its buttons, each on a fill of its own (12-29: bare glyphs on the card read as nothing to tap);
-   結束 a red wash, not the loudest thing on the screen. */
+   結束 its word red on the same fill, never a wash (red over the dark card was brown, 12-30). */
 .ot-nav-eta > button {
   flex: none;
   min-height: 42px;
@@ -3760,12 +3703,14 @@ body.ot-navigating:not(.ot-nav-min) .q-toast:not([popover]) {
   color: var(--q-label);
 }
 .ot-nav-eta > .ot-nav-end {
-  background: color-mix(in srgb, var(--q-red) 20%, transparent);
+  background: var(--q-fill-2);
   color: var(--q-red);
 }
 .ot-nav-eta > .ot-nav-apps {
   width: 42px;
   height: 42px;
+  background: var(--q-fill-2);
+  color: var(--q-label);
 }
 .ot-nav-bottom .ot-nav-grip {
   height: 12px;
@@ -3787,6 +3732,9 @@ body.ot-navigating:not(.ot-nav-min) .q-toast:not([popover]) {
   scrollbar-width: none;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+}
+.ot-nav-chips[hidden] {
+  display: none;
 }
 .ot-nav-chips::-webkit-scrollbar {
   display: none;
@@ -3820,8 +3768,6 @@ body.ot-navigating:not(.ot-nav-min) .q-toast:not([popover]) {
 }
 /* A step behind you: a tick, quiet but plainly there (at 45% it read as broken, feedback). */
 .ot-nav-chip.done {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--q-fill-2);
   pointer-events: none;
 }
 .ot-nav-chip.done .ot-i {
@@ -4005,15 +3951,10 @@ body.ot-navigating:not(.tab-map) .ot-scroll::after {
 }
 @media (prefers-reduced-motion: reduce) {
   .ot-nav-dot,
-  .ot-track-car.there,
   .ot-nav-top.coming .ot-nav-i,
   .ot-nav-top.alert,
   .ot-nav-top.alert .ot-nav-i .ot-i {
     animation: none;
-  }
-  .ot-track-lit,
-  .ot-track-car {
-    transition: none;
   }
 }
 
@@ -6184,6 +6125,17 @@ html[lang='en'] .ot-sn-tap {
 /* ==== 10. The narrowest phone ===================================================================== */
 
 @media (max-width: 360px) {
+  .ot-nav-eta {
+    gap: 6px;
+  }
+  .ot-nav-eta > .q-btn {
+    padding: 0 11px;
+    font-size: 15px;
+  }
+  .ot-nav-eta small {
+    font-size: 12px;
+    white-space: normal;
+  }
   .ot-nav-text b {
     font-size: 17px;
     line-height: 22px;

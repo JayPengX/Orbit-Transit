@@ -3086,7 +3086,9 @@ function navDraw(plan, i) {
     roadLegs(plan)
       .then(() => {
         const n = navNow();
-        if (n?.plan === plan && !n.min) drawPlan(plan, { fit: false, lit: n.i });
+        if (n?.plan !== plan) return;
+        redrawNav();
+        if (!n.min) drawPlan(plan, { fit: false, lit: n.i });
       })
       .catch(() => {});
   }
@@ -3349,6 +3351,9 @@ function navMore() {
   if (!n) return;
   const ways = navBranches();
   const eta = navEta();
+  // (A walk in place of the YouBike: its streets asked now, while you choose, so a tap shows the walk
+  // itself at once; Jay 12-30: "It takes seconds to update to walk only".)
+  for (const b of ways) roadLegs({ legs: b.legs.filter(l => l.foot) }).catch(() => {});
   const row = (b, k) => {
     const diff = Math.round((b.arr - eta) / 60_000);
     const vs = diff === 0 ? W('一樣快', 'Same time') : diff < 0 ? W(`早 ${-diff} 分`, `${-diff} min sooner`) : W(`晚 ${diff} 分`, `${diff} min later`);

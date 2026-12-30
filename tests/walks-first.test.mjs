@@ -63,3 +63,37 @@ test("a walk Google didn't give waits for OpenStreetMap's, as before", async () 
     api.useSession(null);
   }
 });
+
+test("a walk with its line asks OpenStreetMap's way beside Google's, and once however many want it (30 Dec: a walk picked over the YouBike stood a straight line for seconds)", async () => {
+  const api = await import('../public/lib/api.mjs');
+  const from = { lat: 23.469, lon: 120.899 };
+  const to = { name: '示範公園', lat: 23.467, lon: 120.898 };
+  const was = globalThis.fetch;
+  const asked = [];
+  let google;
+  globalThis.fetch = async url => {
+    const u = new URL(url);
+    if (u.pathname.endsWith('/transit/walk')) {
+      asked.push('google');
+      await new Promise(r => (google = r));
+      return answer({ walks: [{ dist: 480, dur: 400, poly: 'g' }], src: 'google' });
+    }
+    asked.push(u.pathname.includes('/route/v1/') ? 'way' : 'table');
+    return answer({ routes: [{ geometry: 'o', distance: 300, duration: 200 }], waypoints: [{ distance: 5 }, { distance: 5 }] });
+  };
+  api.useSession({ ensureToken: async () => 'tok' });
+  try {
+    const two = [api.walkTo(from, to, { line: true }), api.walkTo(from, to, { line: true })];
+    await new Promise(r => setTimeout(r, 50));
+    assert.deepEqual([...asked].sort(), ['google', 'way'], 'both at once, once each');
+    google();
+    const [a, b] = await Promise.all(two);
+    assert.equal(a.poly, 'o', "the shorter's own line");
+    assert.equal(a.dist, 310, 'to the doors, not only the path');
+    assert.equal(b, a);
+    assert.equal(asked.length, 2, 'nothing asked after');
+  } finally {
+    globalThis.fetch = was;
+    api.useSession(null);
+  }
+});

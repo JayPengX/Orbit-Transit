@@ -14,9 +14,9 @@ test('a road the router refused once is asked again, not held as none', async ()
     const a = { lat: 23.49839, lon: 120.92839 };
     const b = { lat: 23.49569, lon: 120.92419 };
     assert.equal(await roadPath('walk', a, b), null, 'refused: no road now');
-    assert.deepEqual(await roadPath('walk', a, b), { poly: 'abc', dist: 420, dur: 300 }, 'asked again');
+    assert.deepEqual(await roadPath('walk', a, b), { poly: 'abc', dist: 420, dur: 300, snap: 0 }, 'asked again');
     assert.equal(n, 2);
-    assert.deepEqual(await roadPath('walk', a, b), { poly: 'abc', dist: 420, dur: 300 });
+    assert.deepEqual(await roadPath('walk', a, b), { poly: 'abc', dist: 420, dur: 300, snap: 0 });
     assert.equal(n, 2, 'one found is kept');
   } finally {
     globalThis.fetch = was;

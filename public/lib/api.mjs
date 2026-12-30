@@ -624,6 +624,7 @@ async function osmWalks(from, tos) {
   const snap = Number(j.sources?.[0]?.distance) || 0;
   return tos.map((_, i) => (row[i + 1] == null ? null : Math.round(row[i + 1] + snap + (Number(j.destinations?.[i + 1]?.distance) || 0))));
 }
+const osmLines = (from, tos) => Promise.race([Promise.all(tos.map(t => roadPath('walk', from, t).then(r => (r ? r.dist + r.snap : null)))), new Promise(r => setTimeout(r, OSM_MS, tos.map(() => null)))]);
 // Each walk the shorter of Google's and OpenStreetMap's: a router misses
 // paths, it never makes one up (Google's 210 m by the lane to 示範國中 where
 // OpenStreetMap goes round the block, 485; OpenStreetMap's 344 m into 示範體育場
@@ -655,7 +656,9 @@ export const OSM_GRACE_MS = 400;
 const LATE = Symbol('late');
 async function askWalks(from, tos, need, line) {
   const google = get(`/transit/walk?from=${p5(from)}&to=${need.map(i => p5(tos[i])).join(';')}${line ? '&line=1' : ''}`).catch(() => null);
-  const osmAsk = osmWalks(from, need.map(i => tos[i]));
+  // (Its line wanted: OpenStreetMap's route itself, its length and its line in one ask beside Google's.
+  // Asked after, once its table said it was the shorter, the walk stood a straight line meanwhile.)
+  const osmAsk = line ? osmLines(from, need.map(i => tos[i])) : osmWalks(from, need.map(i => tos[i]));
   const asked = await google;
   // (A walk Google didn't give is OpenStreetMap's alone: waited for, as before.)
   const allGoogle = need.every((_, k) => asked?.walks?.[k]);
@@ -697,7 +700,15 @@ async function settleWalks(from, tos, need, line, asked, osm) {
   );
   keepWalks();
 }
-export const walkTo = (from, to, opts) => walksTo(from, [to], opts).then(r => r[0]);
+// (With its line, asked again while it's on its way: the same ask, never a second.)
+const lining = new Map();
+export function walkTo(from, to, opts) {
+  const k = opts?.line ? walkKey(from, to) : '';
+  if (lining.has(k)) return lining.get(k);
+  const job = walksTo(from, [to], opts).then(r => r[0]);
+  if (k) lining.set(k, job.finally(() => lining.delete(k)));
+  return k ? lining.get(k) : job;
+}
 
 // ---- YouBike rides by the roads ------------------------------------------------------------------
 // The metres a YouBike rides between stations (and from a station to a
@@ -758,7 +769,7 @@ export function bikeLaneFirst(routes) {
   const short = Math.min(...routes.map(r => r.distance));
   return routes.filter(r => r.distance <= short * 1.1).reduce((best, r) => (lane(r) > lane(best) + 200 ? r : best), routes[0]);
 }
-// → { poly (Google-encoded), dist (m), dur (s) } or null.
+// → { poly (Google-encoded), dist (m), dur (s), snap (m) } or null.
 export function roadPath(mode, a, b) {
   const base = OSRM[mode];
   if (!base || a?.lat == null || b?.lat == null) return Promise.resolve(null);
@@ -775,7 +786,8 @@ export function roadPath(mode, a, b) {
         })
         .then(j => {
           const r = bikeLaneFirst(j?.routes || []);
-          return r ? { poly: r.geometry, dist: Math.round(r.distance), dur: Math.round(r.duration) } : null;
+          // (`snap`: each end's metres to the nearest path, which its length leaves out.)
+          return r ? { poly: r.geometry, dist: Math.round(r.distance), dur: Math.round(r.duration), snap: Math.round((j.waypoints || []).reduce((n, w) => n + (Number(w?.distance) || 0), 0)) } : null;
         })
         .catch(() => (roads.delete(k), null))
     );
