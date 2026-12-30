@@ -807,12 +807,15 @@ function renderBoard(ts) {
   const pins = [...boardBuses(), ...boardTrains()].join('');
   const pinsHtml = pins ? section(W('釘選', 'Pinned'), rowCard(pins), keepLink('pins', W('管理', 'Manage'))) : '';
   const placesHtml = section(W('地點', 'Places'), placeTiles(), ctx.data.places.length ? keepLink('places', W('編輯', 'Edit')) : '');
-  const top = `${noticesHtml(S.notices)}${plan}`;
-  // (A tablet or a computer: the kit's board. A phone on its side: two columns.)
-  const wide = Boolean(kitUI.board && screenFit().float);
+  // (A phone on its side: 要去哪裡 in the title's row.)
+  const side = screenFit().side;
+  const title = navTitle(W('交通', 'Transit'), { line: headLine(ts), act: { label: W('偏好', 'Settings'), icon: 'sliders', data: { prefs: '1' } } });
+  const top = `${noticesHtml(S.notices)}${side ? '' : plan}`;
+  // (A wide screen: the kit's board.)
+  const wide = Boolean(kitUI.board && (screenFit().float || side));
   box.innerHTML = `<div class="ot-page ob-page">
-    ${navTitle(W('交通', 'Transit'), { line: headLine(ts), act: { label: W('偏好', 'Settings'), icon: 'sliders', data: { prefs: '1' } } })}
-    ${wide ? `<div class="ob-top">${top}</div><div class="q-board ob-board">${[['next', hero], ['places', placesHtml], ['trips', tripsHtml], ['pins', pinsHtml]].map(([k, x]) => (x ? `<div class="ob-part" data-part="${k}">${x}</div>` : '')).join('')}</div>` : `<div class="q-cols ot-cols ob-cols">
+    ${side ? `<div class="q-slim">${title}</div><div class="q-slim-rest">${plan}</div>` : title}
+    ${wide ? `${top ? `<div class="ob-top">${top}</div>` : ''}<div class="q-board ob-board">${[['next', hero], ['places', placesHtml], ['trips', tripsHtml], ['pins', pinsHtml]].map(([k, x]) => (x ? `<div class="ob-part" data-part="${k}">${x}</div>` : '')).join('')}</div>` : `<div class="q-cols ot-cols ob-cols">
       <div class="q-span">${top}</div>
       <div>${hero}${placesHtml}</div>
       <div>${tripsHtml}${pinsHtml}</div>

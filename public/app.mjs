@@ -218,7 +218,9 @@ watchUpdates({ current: VERSION, key: 'orbitTransit', cachePrefix: 'orbit-transi
 topActions(q, { refresh: () => (bar?.current === 'go' ? goTab.pull?.() : undefined) });
 $('panel-map')?.setAttribute('data-no-ptr', '');
 // 查時刻's large title (the kit's navTitle, in the panel that scrolls; 交通 draws its own).
-$('panel-times')?.insertBefore(kitUI.navTitle(W('查時刻', 'Times')), $('panel-times').querySelector('.ot-page'));
+const timesTitle = kitUI.navTitle(W('查時刻', 'Times'));
+timesTitle.classList.add('q-slim');
+$('panel-times')?.querySelector('.ot-page').prepend(timesTitle);
 
 async function boot() {
   bar = tabBar({ tabs: TABS, onSelect: (id, o) => select(id, o), onShow: frame, label: W('分頁', 'Tabs') });

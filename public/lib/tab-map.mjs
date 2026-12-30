@@ -254,7 +254,7 @@ function showPlan(p, from, to, resume = null) {
     return navigate(card.plans[0], resume);
   }
   card.sel = 0;
-  if (msheet && msheet.detent !== half()) msheet.set(half());
+  if (msheet && msheet.detent !== 'medium') msheet.set('medium');
   renderCard();
   drawPlan(p, { fit: true });
 }
@@ -1217,16 +1217,11 @@ function pickOnMap(text, near) {
 // Its room is the panel above the tab bar (above the shrunk ride's bar while
 // one is followed); the large stop leaves the account buttons showing above it.
 // On a wide screen (a phone on its side, a tablet, a computer) the sheet is a
-// panel at the map's left, as Maps on an iPad; on a tall one (not a phone on
-// its side) it is pinned there whole (transit.css: the same two questions).
+// panel at the map's left, as Maps on an iPad, pinned there whole (transit.css:
+// the same question).
 const NAV_BAR = 74;
 const SIDE_Q = '(min-width: 640px)';
-const PIN_Q = '(min-width: 640px) and (min-height: 521px)';
 const sideMode = () => Boolean(globalThis.matchMedia?.(SIDE_Q).matches);
-const pinMode = () => Boolean(globalThis.matchMedia?.(PIN_Q).matches);
-// Where a card or a trip sits: at half, the map above it; on a phone on its side the sheet is beside the
-// map and half of a short screen hid even the first plan (feedback), so there it opens tall.
-const half = () => (sideMode() && !pinMode() ? 'large' : 'medium');
 const navBar = () => (document.body.classList.contains('ot-nav-min') ? NAV_BAR : 0);
 const sheetRoom = () => $('panel-map').clientHeight - navBar();
 const sheetTop = () => {
@@ -1302,7 +1297,7 @@ function frameStep(k) {
   const was = box.querySelector('.ot-steps li.lit');
   const li = Number.isFinite(k) && k >= 0 ? box.querySelector(`.ot-steps li[data-leg="${k}"]`) : Number.isNaN(k) ? box.querySelector('.ot-steps li.end') : null;
   was?.classList.remove('lit');
-  if (msheet.detent !== half()) msheet.set(half());
+  if (msheet.detent !== 'medium') msheet.set('medium');
   const end = (later.at(-1) || p).legs.at(-1)?.to;
   const whole = () => legs.flatMap(l => legPath(l).map(([lat, lon]) => ({ lat, lon })));
   if (!li || li === was) return void map.fit(whole(), fitPad(30, 0.5));
@@ -1321,7 +1316,7 @@ function buildSheet() {
     grab: $('ms-grab'),
     room: sheetRoom,
     top: sheetTop,
-    pinned: pinMode,
+    pinned: sideMode,
     // (A trip opened sits at half, its steps scrolling there, the map above showing its route.)
     scrolls: d => d === 'large' || (d === 'medium' && $('msheet').classList.contains('ot-trip')),
     onChange: d => {
@@ -1344,11 +1339,11 @@ function buildSheet() {
     // A card sits at half, the map above it showing what was tapped: from the lowest stop it lifts the sheet,
     // from the top (the shelves scrolled up, a nearby YouBike tapped) it lowers it. Closed, it goes to the lowest.
     if (mode === 'card') {
-      liftedFor = msheet.detent !== half() || backToPeek;
+      liftedFor = msheet.detent !== 'medium' || backToPeek;
       backToPeek = false;
-      if (msheet.detent !== half()) msheet.set(half());
+      if (msheet.detent !== 'medium') msheet.set('medium');
     } else if (was === 'card') {
-      if (liftedFor && msheet.detent === half() && mode === 'home') msheet.set('peek');
+      if (liftedFor && msheet.detent === 'medium' && mode === 'home') msheet.set('peek');
       liftedFor = false;
     }
     // (The shelves showing again: read now if their last read is past its 20 s; kept as they were under the card.)
@@ -1666,7 +1661,7 @@ async function chooseResult(r) {
   const from = searchFrom;
   closeResults({ keep: true });
   if (msheet.detent === 'large') {
-    if (half() !== 'large') msheet.set(half());
+    msheet.set('medium');
     backToPeek = from === 'peek';
   }
   const known = p => {
@@ -2536,9 +2531,9 @@ function selectPlan(i) {
   // the lowest stop it showed nothing, pulled up it hid the map). Closed, the list goes back where it was.
   if (card.sel >= 0) {
     if (listDetent == null) listDetent = msheet.detent;
-    if (msheet.detent !== half()) msheet.set(half());
+    if (msheet.detent !== 'medium') msheet.set('medium');
   } else if (listDetent != null) {
-    if (msheet.detent === half() && listDetent !== 'peek') msheet.set(listDetent);
+    if (msheet.detent === 'medium' && listDetent !== 'peek') msheet.set(listDetent);
     listDetent = null;
   }
   renderCard();

@@ -19,7 +19,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 - 11-06 Google's places on the map keep Google's own colours; a tap on one opens it at once. Google's own bus stops stay off (ours have live times). A place's or spot's card shows the YouBike near it, never its bus stops.
 - Bus times: TDX's live estimates are right, TDX's timetables between the ends are often wrong, Google's planner's ride time is right (`busLink`, `liveRide`). The islands (金門, 馬祖) stay supported.
 - Every real choice is shown, with official names, times and live data first. There is always a recommendation. Taxis never.
-- The map opens on where you are and follows you, and never pulls you back once a finger has moved it. Navigation never takes the app over: the tabs stay, it shrinks to a bar. On a phone on its side a card or a trip opens tall: half of a short screen hid the first plan. Status bar `default`, as the family.
+- The map opens on where you are and follows you, and never pulls you back once a finger has moved it. Navigation never takes the app over: the tabs stay, it shrinks to a bar. On a wide screen, a phone on its side too, the panel beside it is whole, top to foot. Status bar `default`, as the family.
 - Logs hold places: keep them in `captures/` (git-ignored).
 
 **Planning.**
@@ -54,7 +54,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 - 12-29 The stretch after a stop is ready before you're there (`laterFill`): arriving goes straight on to it, no look at the stop unless none could be found on the way.
 - 12-29 A way opened on 路線 is one block in its main ride's colour, deepened clean and never brown (`ui.mjs wayStyle`); a colour too light for white words gets a plain card. Its steps are rows on one plain card.
 - 12-21 Nothing over the map is see-through (navigation's cards, the shrunk bar: solid); shrunk on 地圖, the bar sits on a strip of the sheet's colour and the sheet ends above it; a step behind you is a tick, never faded out. Not plain (Jay: "the ugly come from too plain"): 比較路線's first way, and a way opened, is a solid block in its main ride's colour deepened in its own hue for white words (the kit's heroColors, `ui.mjs deepOf`; 12-24: amber went olive-brown), white chips on it (as 建議's); the other ways a light tint of their colour with dark words (every card a block was "hard to read"); no bar of its length;  the shrunk bar a block in the colour of what you're on or walking to.
-- Every screen: on a wide screen the map's sheet is a panel at the map's left (pinned whole on a tablet or computer); 交通 is the kit's board on a tablet or computer (the next trip and 地點, 行程, 釘選: `renderBoard`), two columns on a phone's side; 查時刻 keeps its question beside the trains (`transit.css` §11). A bus route, a place or a metro station opens beside the list there (`OWN_PAGE`, `lib/ui.mjs`), over the map as a sheet.
+- Every screen: on a wide screen the map's sheet is a panel at the map's left (pinned whole); 交通 is the kit's board (the next trip and 地點, 行程, 釘選: `renderBoard`); 查時刻 keeps its question beside the trains (`transit.css` §11). A bus route, a place or a metro station opens beside the list there (`OWN_PAGE`, `lib/ui.mjs`), over the map as a sheet.
 - 12-29 Opened again, a trip goes on at the step it was at, whatever the clock says; only a fix moves it on, never onto a YouBike by the clock. A bus whose own road isn't known is never judged off its way by the line between its stops (`awayM`).
 
 ## How it works

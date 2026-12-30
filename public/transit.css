@@ -1130,8 +1130,7 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
 
 /* A wide screen (a phone on its side, a tablet, a computer): the sheet is a
    panel at the map's left, beside the tab rail, as Maps on an iPad; the map
-   fills the rest. A phone on its side keeps the three stops (up from the foot);
-   a tall screen pins it whole, top to foot (tab-map.mjs SIDE_Q, PIN_Q). What
+   fills the rest, pinned whole, top to foot (tab-map.mjs SIDE_Q). What
    else stands over the map (the rental chip, navigation's cards) keeps to the
    map's side of it or stands in the panel's place. */
 @media (min-width: 640px) {
@@ -1170,7 +1169,7 @@ html.q-in-suite:not(.q-tabrail) .ot-map-chips {
     margin: 0;
   }
 }
-@media (min-width: 640px) and (min-height: 521px) {
+@media (min-width: 640px) {
   .ot-msheet {
     top: calc(var(--q-top, 0px) + 12px);
     bottom: auto;
@@ -6275,10 +6274,9 @@ html[lang='en'] .ot-sn-tap {
   width: 1px;
 }
 
-/* 查時刻's large title sits straight in its panel: the page's margin is its to bring. */
-#panel-times > .q-nav-title {
-  box-sizing: border-box;
-  padding-inline: 16px;
+/* 查時刻's large title keeps 16 from the edge on a phone upright. */
+:root:not(.q-wide, .q-side) #panel-times .ot-page > .q-nav-title {
+  margin-inline: calc(16px - var(--q-margin));
 }
 /* 交通's large title sits in the page's own margin (the kit's title brings one too: not twice). */
 .ot-page > .q-nav-title,
@@ -6596,20 +6594,39 @@ html[lang='en'] .ot-sn-tap {
   margin-inline: 0;
   padding-inline: 0;
 }
+/* A phone on its side: 查車次 in the title's row, after 火車 公車 捷運 (it's in 火車's own page,
+   so it's put there: the picker ends by 300). */
+:root.q-side #panel-times .ot-page {
+  position: relative;
+}
+:root.q-side #panel-times :is(#panel-train, #times-bus, #panel-metro) {
+  clear: both;
+  margin-top: 0;
+}
+:root.q-side #panel-train > .ot-tn-bar.ot-tn-bar {
+  position: absolute;
+  top: 0;
+  left: 300px;
+  right: var(--q-margin);
+  width: auto;
+  min-width: 0;
+  min-height: 38px;
+  margin: 0;
+}
 /* A phone on its side: the metro map fills the screen once scrolled to (or full screen, its button). */
 @media (max-height: 520px) {
   .ot-metro-view:not(.mm-full) {
     height: max(300px, calc(100svh - 24px));
   }
 }
+/* A phone on its side: the map's panel to 8 of the top and the foot. */
+:root.q-side .ot-msheet {
+  top: 8px;
+  max-height: calc(100% - 16px);
+  border-radius: 20px;
+}
 /* A phone on its side: a trip's first plan whole under its from, to and options (the map's sheet beside it). */
 @media (max-height: 520px) {
-  .ot-ms-grab {
-    height: 14px;
-  }
-  .ot-ms-grab i {
-    top: 5px;
-  }
   #card .ot-opts {
     margin-top: 6px;
   }
