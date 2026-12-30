@@ -8,6 +8,7 @@
 // round when yours is next; off it, what's next. Each step moves on by itself
 // when you get there.
 
+import * as kitUI from '#kit/ui.mjs';
 import { emptyNote, pickRow, bikeTile } from './look.mjs';
 import * as kit from '#kit/orbit.mjs';
 import { watchPosition, getPosition, roadPath, liveMs } from './api.mjs';
@@ -1077,6 +1078,8 @@ const inOrbit = () => typeof document !== 'undefined' && document.documentElemen
 // Back from the background this long: found again as when opened (state.onShow).
 export const AWAY_SETTLE_MS = 60_000;
 export function startNav(plan, { box, mini = null, draw, follow, onEnd, onAction = null, onBus = null, seeing = null, here = null, resume = null, push = null, dest = null, swap30 = false }) {
+  // (Which ways of travel are ridden with it: never where.)
+  if (!resume) for (const m of new Set(['trip', ...(plan.legs || []).map(l => l.mode)])) kitUI.usageCount?.('ride', m);
   // Started by a tap (mostly): the iPhone's chime may sound from now on.
   primeBuzz();
   stopNav();

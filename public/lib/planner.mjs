@@ -11,6 +11,7 @@
 //      inside your TPASS's area only by what the pass takes.
 // Only the ways of moving the person allows (交通 → 偏好) are used.
 
+import * as kitUI from '#kit/ui.mjs';
 import { routePlans, townships, walksTo, walkTo, walkKnown, bikeRides, rideKnown } from './api.mjs';
 import { cityBikes } from './bike.mjs';
 import { lastRound } from './steady.mjs';
@@ -247,6 +248,7 @@ export const missedRetry = (at, now, wide = false) => (wide ? null : at - now > 
 // `ebike`: 偏好電輔車, this trip's own (withBikes); not said, the person's own in 偏好.
 // `chase: false`: no YouBike to a bus further on (a trip replanned under way).
 export async function planTrip(data, from, to, { at = null, by = 'depart', modes: only = null, wide = false, ebike = null, chase = true, late = false } = {}) {
+  kitUI.usageCount?.('plan', at ? by : 'now');
   ebike ??= data.prefs?.ebike === true;
   const prefs = only ? { ...data.prefs, modes: { ...data.prefs.modes, ...only } } : data.prefs;
   const modes = prefs.modes;
