@@ -1939,7 +1939,7 @@ test('a way whose first bus comes before you can be at its stop is set aside; on
 });
 
 test('search results: one row a place (the same name at the same spot, or the same Google place), branches kept', async () => {
-  const { uniqueResults } = await import('../public/lib/tab-map.mjs');
+  const { uniqueResults } = await import('../public/lib/results.mjs');
   const rows = uniqueResults([
     { kind: 'trip', name: '星城購物中心', lat: 23.4904, lon: 120.9252 },
     { kind: 'google', id: 'g1', name: '星城購物中心', sub: '新竹市示範區琥珀路229號' },
@@ -3169,7 +3169,7 @@ test("a station's board: every live train each way, soonest first, then the time
 });
 
 test('place search: the store before the shops in it, any case (桃園sogo, feedback)', async () => {
-  const { mainFirst } = await import('../public/lib/tab-map.mjs');
+  const { mainFirst } = await import('../public/lib/results.mjs');
   const rows = ['JINS遠東SOGO百貨桃園中壢店', 'IKIGAI燒肉專門店-中壢SOGO店', '九亀製麵 桃園SOGO中壢店 烏龍麵餐廳', '遠東SOGO 中壢店', '饗食天堂 桃園中壢店'].map(name => ({ name }));
   assert.equal(mainFirst(rows, '桃園sogo')[0].name, '遠東SOGO 中壢店');
 });

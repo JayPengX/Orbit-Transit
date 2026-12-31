@@ -77,6 +77,8 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 | File | What |
 | --- | --- |
 | `app.mjs` | The frame: Pass, tabs, location. 查時刻 (`lib/tab-times.mjs` with its train and metro tabs) is read when first opened and once the opening's tab is up, never imported by the opening's code (`tests/first-code.test.mjs`) |
+| `../ask.mjs` | What an AI app is told (the door's `mcp/transit.js` asks it by name): the screens' own readers, said in words; public answers only, deployed as `orbit-ask-transit` (Core's `deploy/cf-ask.mjs`). A new feature gets its answer there too |
+| `lib/results.mjs` | A place search's rows: the place before its parts and shops, each place once |
 | `lib/api.mjs` | The proxy: TDX, places, plans, walks; caches |
 | `lib/book.mjs` | 高鐵訂票 and 台鐵訂票 (11-26): a ride's booking, filled in (Core `/transit/book`, TDX 訂票導訂, `sys`; 台鐵's to railway.gov.tw's applink, its 台鐵e訂通 app): a small sheet with the T Express app's link first (ets.thsrc.com.tw, its universal link, tapped for real so iOS can open the app) and 高鐵's website beside it (the Pass's way for links: quick view or Safari); each railway's buttons hidden until confirmed on each opening (`checkBooking`, the proxy's `?check=1`, 12-15) |
 | `lib/planner.mjs`, `plan.mjs`, `live.mjs` | Planning; YouBike ideas, score and ranking; live re-timing, the direct buses on foot or by YouBike (`busLink`) |
