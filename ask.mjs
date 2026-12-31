@@ -8,7 +8,7 @@
 import { searchPlaces, placeDetails, townships, useSession, tdx } from './public/lib/api.mjs';
 import { planTrip } from './public/lib/planner.mjs';
 import { settled } from './public/lib/steady.mjs';
-import { emptyData, MODES } from './public/lib/store.mjs';
+import { emptyData, MODES, rideItem } from './public/lib/store.mjs';
 import { mainFirst, uniqueResults } from './public/lib/results.mjs';
 import { cityRoutes, findRoutes, routeStops, routeSchedule, stopTimes, routeEtaMended, etaMap, etaText, etaFor, norm, INTERCITY, stopGroups, routeCity } from './public/lib/bus.mjs';
 import { stationsAround, etaStops, bikesAround } from './public/lib/near.mjs';
@@ -205,8 +205,8 @@ function timesSaid(sched, stop, way, date) {
 const WHO = { adult: '全票', student: '學生', child: '兒童', elder: '敬老', care: '愛心', half: '半票' };
 const fareSaid = f => (!f ? undefined : f.kind === 'free' ? '免費' : fareRows(f.fares).map(r => `${WHO[r.who] || r.who} ${r.cash ?? r.card} 元${r.card != null && r.cash != null ? `（電子票證 ${r.card} 元）` : ''}`).join('、') || undefined);
 
-async function bus({ route, city, near, stop, to, date }) {
-  if (date && !isDay(date)) throw say('date is YYYY-MM-DD (Taiwan).');
+// The route asked for: a city's when it's given or known from a place; several by one name, the one with the stops asked for.
+async function routePicked({ route, city, near, stop, to }) {
   if (!route) throw say('Give the route: its number or name (307, 紅5, 1610).');
   let cities = [];
   if (city) {
@@ -234,6 +234,11 @@ async function bus({ route, city, near, stop, to, date }) {
     }
   if (!ways.length) throw say(`${routeLine(picked)}: its stops couldn’t be read just now. Try again in a minute.`);
   if (stop && !ways.some(w => wayStop(w, stop))) throw say(`${routeLine(picked)} has no stop like "${stop}". Its stops: ${ways[0].stops.map(s => s.name).join('、').slice(0, 600)}`);
+  return { picked, ways, list };
+}
+async function bus({ route, city, near, stop, to, date }) {
+  if (date && !isDay(date)) throw say('date is YYYY-MM-DD (Taiwan).');
+  const { picked, ways, list } = await routePicked({ route, city, near, stop, to });
   const today = tw().date;
   const day = date || today;
   await within(Promise.all([ensureBus([routeCity(picked.uid) || '']), ensureRunning(picked.city)]), 2500);
@@ -277,6 +282,18 @@ async function bus({ route, city, near, stop, to, date }) {
     others: list.filter(r => r !== picked).slice(0, 8).map(routeLine),
     link: `${APP}#times`
   });
+}
+
+// A route's stop as 公車站牌 keeps it (store.mjs rideItem): `to` where the person gets off, or the end it goes toward.
+async function busStop({ route, city, near, stop, to }) {
+  if (!stop) throw say('Give the stop’s name.');
+  const { picked, ways } = await routePicked({ route, city, near, stop });
+  const on = ways.filter(w => wayStop(w, stop));
+  if (!to) return rideItem(picked, ways, on[0], wayStop(on[0], stop));
+  const ride = on.find(w => w.stops.indexOf(wayStop(w, to)) > w.stops.indexOf(wayStop(w, stop)));
+  const way = ride || on.find(w => norm(w.headsign).includes(norm(to)));
+  if (!way) throw say(`${routeLine(picked)} doesn’t run from "${stop}" to "${to}".`);
+  return rideItem(picked, ways, way, wayStop(way, stop), ride ? wayStop(ride, to) : null);
 }
 
 // ---- What's around a place ------------------------------------------------------------------------
@@ -494,4 +511,4 @@ async function notices({ city, near: at }) {
 
 const passes = async () => ({ passes: TPASSES.map(p => tidy({ id: p.id, name: p.name, price: p.price, cities: p.cities.map(cityName) })) });
 
-export default { plan, bus, near, places, rail, metro, notices, passes, point: async ({ place }) => point(place, 'place') };
+export default { plan, bus, busStop, near, places, rail, metro, notices, passes, point: async ({ place }) => point(place, 'place') };

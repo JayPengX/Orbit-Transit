@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { rideItem } from '../public/lib/store.mjs';
 
 const DAY = '2026-11-05';
 const clock = Date.now;
@@ -93,4 +94,18 @@ test('notices: running as usual only when they were read; a source that couldn�
   down = false;
   Date.now = () => Date.parse(`${DAY}T10:00:00+08:00`);
   assert.match((await ask.notices({})).note, /running as usual/);
+});
+
+test('a stop followed keeps the ride and the same ride back, as 公車站牌 does', () => {
+  const st = (n, d) => ({ uid: `${n}${d}`, name: n, lat: 25, lon: 121.5 });
+  const ways = [
+    { dir: 0, headsign: '往丙', stops: [st('甲', 0), st('乙', 0), st('丙', 0)] },
+    { dir: 1, headsign: '往甲', stops: [st('丙', 1), st('乙', 1), st('甲', 1)] }
+  ];
+  const r = { city: 'Taipei', uid: 'TPE1', name: '示範1' };
+  const x = rideItem(r, ways, ways[0], ways[0].stops[0], ways[0].stops[2]);
+  assert.equal(x.n, 2);
+  assert.deepEqual([x.off.stop, x.back.stop, x.back.dir, x.back.off.stop], ['丙', '丙', 1, '甲']);
+  const one = rideItem(r, ways, ways[0], ways[0].stops[1]);
+  assert.deepEqual([one.stop, one.off, one.back], ['乙', undefined, undefined]);
 });

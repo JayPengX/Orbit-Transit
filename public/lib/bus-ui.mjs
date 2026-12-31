@@ -11,7 +11,7 @@ import { cityRoutes, routeStops, routeEta, routeEtaMended, routeEtaAt, etaKey, e
 import { fitNumbers } from '#kit/orbit.mjs';
 import { errorText, liveMs, busEta, whileSeen } from './api.mjs';
 import { CITY_CODES, cityShort } from './city.mjs';
-import { cleanItem, MAX_GROUPS, MAX_ITEMS } from './store.mjs';
+import { cleanItem, rideItem, MAX_GROUPS, MAX_ITEMS } from './store.mjs';
 import { sheet, sheetHead, icon, ago } from './ui.mjs';
 import { gripHtml, reorder } from '#kit/ui.mjs';
 import { e, uid, meters, tw, twAt, zh, addDays, hm, dayLabel, readJson, writeJson, shown } from './util.mjs';
@@ -535,30 +535,16 @@ export async function openRoute(c, route, { stopUID = '', stopName = '', dir = n
     const x = ctx.data.groups.flatMap(g => g.items).find(rideAt(uid));
     return x && x.back?.stopUID === uid ? { ...x, off: x.back.off } : x;
   };
-  // A ride pinned: on at `on`, off at `off` (null: just the stop), and the
-  // way back: the other direction, on where you got off, off where you got on.
+  // A ride pinned: on at `on`, off at `off` (null: just the stop) (store.mjs rideItem).
   const saveRide = (w, on, off) => {
     // (Into the first group with room: each holds MAX_ITEMS, and cleanData drops what's past it.)
     const g = ctx.data.groups.length ? ctx.data.groups.find(x => x.items.length < MAX_ITEMS) : (ctx.data.groups[0] = { id: 'g' + uid(), name: W('常用', 'Favorites'), items: [] });
     if (!g) return ctx.status(W('釘選的公車太多了，先刪掉一些', 'Too many pinned buses; remove some first'));
-    const pt = s => ({ stopUID: s.uid, stop: s.name, lat: s.lat, lon: s.lon });
-    let back = null;
-    if (off) {
-      for (const o of ways.filter(x => x.dir !== w.dir)) {
-        const b = o.stops.findIndex(x => x.name === off.name);
-        const f = o.stops.findIndex((x, i) => i > b && x.name === on.name);
-        if (b >= 0 && f > b) {
-          back = { ...pt(o.stops[b]), dir: o.dir, headsign: o.headsign, off: pt(o.stops[f]) };
-          break;
-        }
-      }
-    }
-    const n = off ? w.stops.indexOf(off) - w.stops.indexOf(on) : 0;
-    const item = cleanItem({ id: 'i' + uid(), city: route.city, routeUID: route.uid, route: route.name, dir: w.dir, stopUID: on.uid, stop: on.name, headsign: w.headsign, lat: on.lat, lon: on.lon, ...(off ? { off: pt(off), n, back } : {}) });
+    const item = rideItem(route, ways, w, on, off);
     g.items.push(item);
     ctx.save();
     ctx.refreshTabs?.();
-    ctx.status(off ? W(`已釘選 ${route.name}：${on.name} → ${off.name}${back ? '，回程自動對調' : ''}`, `Pinned ${route.name}: ${on.name} → ${off.name}${back ? ', back flips' : ''}`) : W(`已釘選 ${route.name} ${on.name}`, `Pinned ${route.name} at ${on.name}`));
+    ctx.status(off ? W(`已釘選 ${route.name}：${on.name} → ${off.name}${item.back ? '，回程自動對調' : ''}`, `Pinned ${route.name}: ${on.name} → ${off.name}${item.back ? ', back flips' : ''}`) : W(`已釘選 ${route.name} ${on.name}`, `Pinned ${route.name} at ${on.name}`));
   };
   const refresh = async () => {
     try {

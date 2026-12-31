@@ -60,6 +60,20 @@ export function cleanItem(x) {
     ...(x.back && cleanStop(x.back) && cleanStop(x.back.off) ? { back: { ...cleanStop(x.back), dir: [0, 1, 2, 10, 255].includes(Number(x.back.dir)) ? Number(x.back.dir) : 1, headsign: str(x.back.headsign, 40), off: cleanStop(x.back.off) } } : {})
   };
 }
+// A ride followed: route `r`'s way `w`, on at `on`, off at `off` (null: just the stop), and the way back:
+// the other direction, on where you got off, off where you got on.
+export function rideItem(r, ways, w, on, off = null) {
+  const pt = s => ({ stopUID: s.uid, stop: s.name, lat: s.lat, lon: s.lon });
+  let back = null;
+  for (const o of off ? ways.filter(x => x.dir !== w.dir) : []) {
+    const b = o.stops.findIndex(x => x.name === off.name);
+    const f = o.stops.findIndex((x, i) => i > b && x.name === on.name);
+    if (b < 0 || f <= b) continue;
+    back = { ...pt(o.stops[b]), dir: o.dir, headsign: o.headsign, off: pt(o.stops[f]) };
+    break;
+  }
+  return cleanItem({ id: 'i' + uid(), city: r.city, routeUID: r.uid, route: r.name, dir: w.dir, ...pt(on), headsign: w.headsign, ...(off ? { off: pt(off), n: w.stops.indexOf(off) - w.stops.indexOf(on), back } : {}) });
+}
 // A stop of a ride: { stopUID, stop, lat, lon }.
 function cleanStop(x) {
   if (!x || typeof x !== 'object' || !x.stopUID) return null;
